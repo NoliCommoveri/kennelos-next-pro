@@ -2,14 +2,15 @@
 //   Today and the day's date, then a pill per open litter or pairing naming its stage (D28);
 //   six tiles, three that follow the stages and three that stay (data/homeStages.js);
 //   Needs you: live's nudges as rows, each opening a sheet with its buttons and Dismiss (the
-//   owner's departure, 2026-11-25: the prototype's Home has no nudges); This week (reminders
-//   overdue or due in seven days, and what's dated in them) and Coming up (dogs away from
+//   owner's departure, 2026-11-25: the prototype's Home has no nudges); This week (to-dos
+//   overdue, reminders overdue or due in seven days, and what's dated in them; a due or
+//   overdue to-do opens a sheet with Done) and Coming up (dogs away from
 //   home, then what's dated after), with All reminders and Calendar; the cloud backup line.
 //
 // Everything is read from her records when Home opens (in the active kennel's scope) and
 // drawn in one paint. Nudges redraw by themselves when a family's message or action comes
 // in while Home is open.
-import { eventRepo } from '../data/eventRepo.js';
+import { eventRepo, eventDueState } from '../data/eventRepo.js';
 import { getAwayBoardRows } from '../data/awayBoard.js';
 import { computeNudges } from '../data/nudges.js';
 import { isDismissed, dismiss } from '../data/nudgeState.js';
@@ -107,6 +108,41 @@ function openNudge(key) {
   host.querySelector('.primary-btn, .btn-2')?.focus();
 }
 
+// This week's to-do that's due or overdue: a sheet with Done and Open (main's "events can be
+// marked done", carried into the forest Home). Done drops the row.
+let weekByKey = new Map();
+function openWeekRow(key) {
+  const r = weekByKey.get(key);
+  if (!r) return;
+  const host = document.createElement('div');
+  host.className = 'sheet-back';
+  host.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(r.title)}">
+      <div class="sheet-h"><h2>${esc(r.title)}</h2><button type="button" class="ghost" data-close>${icon('x')}Close</button></div>
+      <p class="lede">${esc(r.sub)}</p>
+      <button type="button" class="primary-btn" data-done>${icon('check')}Done</button>
+      <div class="actions-2"><button type="button" class="btn-2" data-open>Open</button></div>
+    </div>`;
+  const close = () => host.remove();
+  host.addEventListener('click', async (e) => {
+    if (e.target === host || e.target.closest('[data-close]')) return close();
+    if (e.target.closest('[data-open]')) { location.href = r.href; return; }
+    const b = e.target.closest('[data-done]');
+    if (!b) return;
+    b.disabled = true;
+    try {
+      await eventRepo.markDone(r.doneId);
+      close();
+      weekByKey.delete(key);
+      const row = screen.querySelector(`[data-week="${CSS.escape(key)}"]`);
+      const rows = row?.parentElement;
+      row?.remove();
+      if (rows && !rows.children.length) rows.innerHTML = emptyLine('Nothing due this week.');
+    } catch (err) { b.disabled = false; close(); showError(err.message || String(err)); }
+  });
+  document.getElementById('app').appendChild(host);
+  host.querySelector('.primary-btn')?.focus();
+}
+
 async function runNudgeAction(key, action) {
   try {
     // An action that can't be undone asks first (Lite's permanent departure).
@@ -195,7 +231,7 @@ function openInstallTip() {
 // --- loading and drawing -------------------------------------------------------------------
 async function load() {
   const today = todayYMD();
-  const [allDogs, litters, pairings, sales, contacts, upcoming, reminders, away, nudgeList] = await Promise.all([
+  const [allDogs, litters, pairings, sales, contacts, upcoming, reminders, overdue, away, nudgeList] = await Promise.all([
     dogRepo.getAll({ includeArchived: true }),
     litterRepo.getAll(),
     pairingRepo.getAll(),
@@ -203,6 +239,7 @@ async function load() {
     contactRepo.getAll(),
     eventRepo.getUpcoming(),
     eventRepo.getReminders(),
+    eventRepo.getOverdue(),
     getAwayBoardRows(),
     computeNudges(),
   ]);
@@ -224,7 +261,7 @@ async function load() {
   // Balances owed matter only while pups are going home; the money code loads only then.
   const priceTable = stages.some((s) => s.k === 'gohome') ? (await import('../data/incomeView.js')).priceTable : null;
   nudges = nudgeList;
-  return { priceTable, today, dogs, dogsById, contacts, stages, pickups, weights, upcoming: upcoming.filter(inScope), reminders: reminders.filter(inScope), away, ...scoped, maps };
+  return { priceTable, today, dogs, dogsById, contacts, stages, pickups, weights, upcoming: upcoming.filter(inScope), reminders: reminders.filter(inScope), overdue: overdue.filter(inScope), away, ...scoped, maps };
 }
 
 function steadyTiles(d) {
@@ -255,10 +292,12 @@ function draw(d) {
   const subject = (ev) => (ev.subject_type === 'dog' ? d.dogsById.get(ev.subject_id)?.call_name || '—'
     : pairName(d.maps[ev.subject_type]?.get(ev.subject_id), d.dogsById));
   const { week, later } = agendaRows({
-    reminders: d.reminders, upcoming: d.upcoming, away: d.away, today: d.today,
+    reminders: d.reminders, upcoming: d.upcoming, overdue: d.overdue, away: d.away, today: d.today,
     label: subject, typeLabel, dogName: (id) => d.dogsById.get(id)?.call_name || '—',
   });
-  const weekRows = week.map((r) => rowHtml({ ...r, end: r.pill ? pill(r.pill) : '' })).join('');
+  weekByKey = new Map(week.map((r) => [r.key, r]));
+  const canDone = !isReadOnly();
+  const weekRows = week.map((r) => rowHtml({ ...r, end: r.pill ? pill(r.pill) : '', ...(r.doneId && canDone ? { href: '', attrs: ` data-week="${esc(r.key)}"` } : {}) })).join('');
   const laterRows = later.slice(0, 6).map((r) => rowHtml(r)).join('');
   const html = `
     <div class="pups-strip">${stagePills(d.stages).map(pill).join('')}</div>
@@ -300,9 +339,10 @@ async function websiteLinked() {
 }
 
 screen.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-href], [data-nudge], [data-install], [data-needs-all]');
+  const b = e.target.closest('[data-href], [data-nudge], [data-week], [data-install], [data-needs-all]');
   if (!b || !screen.contains(b)) return;
   if (b.hasAttribute('data-needs-all')) { needsAll = true; redrawNeedsYou(); } else if (b.hasAttribute('data-nudge')) openNudge(b.dataset.nudge);
+  else if (b.hasAttribute('data-week')) openWeekRow(b.dataset.week);
   else if (b.hasAttribute('data-install')) openInstallTip();
   else location.href = b.dataset.href;
 });

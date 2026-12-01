@@ -6,7 +6,7 @@
 // never re-fetches a stale precached file on its own; only a CACHE_NAME change
 // (which changes these bytes, so the browser detects a new service worker,
 // installs it, and purges the old cache in `activate`) rolls it over.
-const CACHE_NAME = 'kennelos-pro-shell-v181-next-c13caf9';
+const CACHE_NAME = 'kennelos-pro-shell-v188-next-746203b';
 
 const PRECACHE_URLS = [
   './',
@@ -116,7 +116,7 @@ const PRECACHE_URLS = [
   'assets/waitlistEmailUI.js',
   'assets/waitlistPicksPanel.js',
   'assets/picksPreviewModal.js',
-  'assets/sideSaleUI.js',
+  'assets/saleBuyers.js',
   'assets/waitlistUI.js',
   'assets/programIcons.js',
   'assets/wizardUI.js',
@@ -191,6 +191,7 @@ const PRECACHE_URLS = [
   'data/extraCharges.js',
   'data/familyExtras.js',
   'data/familyMoney.js',
+  'data/familyPayMethods.js',
   'data/transportFee.js',
   'data/pickupSlots.js',
   'data/familyPickup.js',
@@ -256,6 +257,11 @@ const PRECACHE_URLS = [
   'data/birthRecords.js',
   'data/birthRecordRepo.js',
   'data/paymentLinks.js',
+  'data/payMethods.js',
+  'data/costCover.js',
+  'data/discounts.js',
+  'data/costCoverCalc.js',
+  'assets/costCoverUI.js',
   'data/pedigreeEdit.js',
   'data/pedigreeWalk.js',
   'data/pedigreeImport.js',
@@ -617,6 +623,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
+  // The design prototype the next build carries (build/nextChannel.mjs) stays a web page:
+  // never cached, so each deploy shows its latest.
+  if (url.pathname.startsWith('/prototype/')) return;
 
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cached) => {

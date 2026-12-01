@@ -226,11 +226,24 @@ export const eventIcon = (type) => EVENT_ICON[type] || 'calendar-check';
  *   week has overdue reminders and anything dated in the next seven days, soonest first;
  *   later has the dogs away, then what's dated after that.
  */
-export function agendaRows({ reminders = [], upcoming = [], away = [], today, label, typeLabel, dogName }) {
+export function agendaRows({ reminders = [], upcoming = [], overdue = [], away = [], today, label, typeLabel, dogName }) {
   const weekEnd = addDays(today, WEEK_DAYS - 1);
   const week = [];
   const later = [];
   const seen = new Set();
+  // To-dos past their date and still not done (eventRepo.getOverdue): first, with Done.
+  for (const ev of overdue) {
+    const d = ymd(ev.event_date);
+    if (!d || d >= today) continue;
+    seen.add(ev.id);
+    week.push({
+      key: `o:${ev.id}`, icon: eventIcon(ev.event_type), tone: 'red', date: d, doneId: ev.id,
+      title: `${label(ev)} · ${ev.title || typeLabel(ev.event_type)}`,
+      sub: `Was due ${dayDate(d)}`,
+      pill: { label: 'Overdue', tone: 'red' },
+      href: subjectHref(ev, `&openEvent=${encodeURIComponent(ev.id)}`),
+    });
+  }
   for (const ev of reminders) {
     const d = ymd(ev.reminder_date);
     if (!d || d > weekEnd) continue;
@@ -254,6 +267,8 @@ export function agendaRows({ reminders = [], upcoming = [], away = [], today, la
       sub: d === today ? 'Today' : dayDate(d),
       href: subjectHref(ev, `&openEvent=${encodeURIComponent(ev.id)}`),
     };
+    // Done only once it's due: ticking off next week's vet visit early is an edit.
+    if (d === today) row.doneId = ev.id;
     (d <= weekEnd ? week : later).push(row);
   }
   week.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
