@@ -373,6 +373,16 @@ const TEMPLATE_ENTITY = {
   'stud-service-import.html': 'stud_service', 'expense-import.html': 'expense', 'waitlist-import.html': 'waitlist'
 };
 const KENNEL_TESTS_SAMPLE = '../resources/common_tests_by_breed_seed.csv';
+// Export dogs (the old Dogs page's CSV export): every dog in the active kennel's scope.
+document.getElementById('btn-export-dogs')?.addEventListener('click', async () => {
+  const [{ dogRepo }, { contactRepo }, { dogInScope }, { dogCsvTable }, { downloadCsv }, { default: Papa }] = await Promise.all([
+    import('../data/dogRepo.js'), import('../data/contactRepo.js'), import('../data/kennelScope.js'),
+    import('../data/dogCsv.js'), import('../assets/listView.js'), import('../vendor/papaparse.min.mjs')
+  ]);
+  const [dogs, contacts] = await Promise.all([dogRepo.getAll(), contactRepo.getAll({ includeArchived: true })]);
+  downloadCsv(`dogs-${new Date().toISOString().slice(0, 10)}.csv`, Papa.unparse(dogCsvTable(dogs.filter(dogInScope), contacts)));
+});
+
 const templateSelect = document.getElementById('csv-template-select');
 for (const o of [...csvSelect.options].filter((x) => x.value)) {
   const value = o.value === 'kennel-tests-import.html' ? 'sample' : TEMPLATE_ENTITY[o.value];

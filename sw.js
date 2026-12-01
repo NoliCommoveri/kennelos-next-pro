@@ -6,7 +6,7 @@
 // never re-fetches a stale precached file on its own; only a CACHE_NAME change
 // (which changes these bytes, so the browser detects a new service worker,
 // installs it, and purges the old cache in `activate`) rolls it over.
-const CACHE_NAME = 'kennelos-pro-shell-v188-next-746203b';
+const CACHE_NAME = 'kennelos-pro-shell-v189-next-5c8d0ec';
 
 const PRECACHE_URLS = [
   './',
@@ -22,6 +22,8 @@ const PRECACHE_URLS = [
   'assets/forest-shell.css',
   'assets/icon.js',
   'assets/hubRows.js',
+  'assets/filterSheet.js',
+  'assets/forestToast.js',
   'assets/appShell.js',
   'assets/breedTestPicker.js',
   'assets/cloudBackupUI.js',
@@ -183,6 +185,9 @@ const PRECACHE_URLS = [
   'data/shellNav.js',
   'data/navHistory.js',
   'data/homeStages.js',
+  'data/dogLists.js',
+  'data/dogCsv.js',
+  'data/listState.js',
   'data/searchIndex.js',
   'data/kennelSections.js',
   'data/editionTour.js',
@@ -375,6 +380,8 @@ const PRECACHE_URLS = [
   'pages/dog-cards.js',
   'pages/dogs.html',
   'pages/dogs.js',
+  'pages/dog-stud.html',
+  'pages/dog-stud.js',
   'pages/event-import.html',
   'pages/event-import.js',
   'pages/expense-import.html',

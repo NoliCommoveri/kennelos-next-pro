@@ -92,7 +92,7 @@ function liftedTitle() {
 
 function titleText() {
   const scr = document.getElementById('screen');
-  if (scr?.dataset.shellTitle) return { text: scr.dataset.shellTitle, ic: scr.dataset.shellIcon || '' };
+  if (scr?.dataset.shellTitle) return { text: scr.dataset.shellTitle, ic: scr.dataset.shellIcon || '', sub: scr.dataset.shellSub || '' };
   const h1 = liftedTitle();
   if (h1) return { text: h1.textContent.trim(), ic: '', from: h1 };
   return { text: (document.title || '').split(' — ')[0], ic: '' };
@@ -110,10 +110,21 @@ function drawAppbar(bar, tabs) {
   const t = titleText();
   // A tab's own screen shows the tab's icon beside its title when it's the first screen.
   const tab = tabs.find((x) => fileOf(x.path) === file);
-  const ic = stack.length <= 1 ? (t.ic || tab?.icon || '') : '';
+  // data-shell-icon="none": a screen inside the tab (a dog list), drawn without it.
+  const ic = stack.length <= 1 && t.ic !== 'none' ? (t.ic || tab?.icon || '') : '';
   // Search's own screen has the box itself, not the button (the prototype's S.search).
   const onSearch = file === fileOf(SEARCH_PATH);
-  bar.innerHTML = `${backBtn()}<h1>${ic ? icon(ic) : ''}<span class="shell-title">${esc(t.text)}</span></h1>${onSearch ? '' : searchBtn}`;
+  // A converted screen may name a line under its title (data-shell-sub: the dog a section is
+  // about) and one action beside it (data-shell-action, its label; data-shell-action-go, the
+  // page it opens from the app's root; data-shell-action-icon, default plus): the prototype's
+  // bar(title, { sub, action }).
+  const scr = document.getElementById('screen');
+  const sub = t.sub ? `<span class="sub">${esc(t.sub)}</span>` : '';
+  const act = scr?.dataset.shellAction && scr.dataset.shellActionGo
+    ? `<button type="button" class="bar-btn" data-go="${esc(scr.dataset.shellActionGo)}">${icon(scr.dataset.shellActionIcon || 'plus')}${esc(scr.dataset.shellAction)}</button>` : '';
+  // data-shell-more: an icon-only More beside the action; tapping it sends kennelos:shell-more.
+  const more = scr?.dataset.shellMore ? `<button type="button" class="bar-btn icon" aria-label="More" title="More" data-shell-more>${icon('ellipsis')}</button>` : '';
+  bar.innerHTML = `${backBtn()}<h1>${ic ? icon(ic) : ''}<span class="shell-title">${esc(t.text)}${sub}</span></h1>${act}${more}${onSearch ? '' : searchBtn}`;
   if (t.from) mirrorTitle(t.from, bar.querySelector('.shell-title'));
 }
 
@@ -186,9 +197,10 @@ function restoreScroll(y) {
 
 function wire(host) {
   host.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-back], [data-go], [data-search]');
+    const b = e.target.closest('[data-back], [data-go], [data-search], [data-shell-more]');
     if (!b || !host.contains(b)) return;
-    if (b.hasAttribute('data-back')) back();
+    if (b.hasAttribute('data-shell-more')) document.dispatchEvent(new CustomEvent('kennelos:shell-more'));
+    else if (b.hasAttribute('data-back')) back();
     else if (b.hasAttribute('data-go')) open(b.getAttribute('data-go'));
     else openSearch();
   });
@@ -214,6 +226,13 @@ function onKey(e) {
   if (document.querySelector('dialog[open], .modal-overlay, .sheet-back')) return;
   e.preventDefault();
   openSearch();
+}
+
+/** Draws the header band again, for a converted page that names its title, line or action
+ *  once its records are read (data-shell-* on #screen). */
+export function redrawAppbar() {
+  const bar = document.getElementById('appbar');
+  if (bar) drawAppbar(bar, shellTabs());
 }
 
 let wired = false;
@@ -268,4 +287,16 @@ export function renderNav() {
     });
   }
   if (restoreY) restoreScroll(restoreY);
+  // A save that came back here left a line to show (forestToast.toastNext); the toast's code
+  // loads only then, so no page pays for it.
+  let waiting = null;
+  try { waiting = sessionStorage.getItem('kennelOS.toastNext'); } catch { /* none */ }
+  if (waiting) import('./assets/forestToast.js').then((m) => m.showPendingToast()).catch(() => {});
+}
+
+/** The back arrow's move, for a converted screen's Cancel or a save that returns. */
+export function shellBack(fallback = null) {
+  const { target } = goBack(loadHistory());
+  if (target) back();
+  else if (fallback) location.href = fallback;
 }

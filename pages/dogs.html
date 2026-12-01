@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dogs — KennelOS</title>
   <link rel="stylesheet" href="../assets/app.css">
-  <link rel="stylesheet" href="../assets/forest-shell.css">
+  <link rel="stylesheet" href="../assets/forest.css">
   <link rel="manifest" href="../manifest.json">
   <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
@@ -20,41 +20,12 @@
     <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
     <div class="main">
       <header class="appbar" id="appbar"></header>
-      <div class="screen legacy" id="screen" tabindex="-1">
-    <div id="app-nav" hidden></div>
-  <main>
-    <div class="page-header">
-      <div>
-        <h1>Dogs</h1>
-        <p class="page-subtitle">Breeding stock, puppies, and external dogs.</p>
-      </div>
-      <div class="pill-row">
-        <!-- At most three buttons in view: Kels, the primary action, and More ▾ for the rest. -->
-        <a class="btn" href="kels.html?task=add-dogs">✨ Add your dogs with Kels</a>
-        <a class="btn btn-primary" href="dog.html?new=1">+ Add Dog</a>
-        <div class="action-menu" id="dogs-more">
-          <button class="btn" type="button" aria-haspopup="menu" aria-expanded="false">More ▾</button>
-          <div class="action-menu-list" role="menu" hidden>
-            <button type="button" role="menuitem" id="btn-log-several">Log events for several dogs</button>
-            <a role="menuitem" href="kels.html?task=dog-checkin">✨ Check in on my dogs</a>
-            <hr>
-            <a role="menuitem" href="pedigree.html?view=kennel">Family tree</a>
-            <hr>
-            <a role="menuitem" href="dog-cards.html#receive" id="btn-dog-card" hidden>Add dogs from a card</a>
-            <a role="menuitem" href="pedigree-import.html">Import pedigrees</a>
-          </div>
-        </div>
-      </div>
-    </div>
-    <nav class="seg-tabs" id="dogs-bucket-tabs" aria-label="Dog buckets">
-      <a class="seg-tab" href="dogs.html?bucket=puppies">Puppies</a>
-      <a class="seg-tab" href="dogs.html?bucket=breeding">Breeding</a>
-      <a class="seg-tab" href="dogs.html?bucket=not_breeding">Not breeding</a>
-      <a class="seg-tab" href="dogs.html?bucket=external">External</a>
-      <a class="seg-tab" href="dogs.html">All</a>
-    </nav>
-    <div id="dog-list"></div>
-  </main>
+      <!-- The Dogs tab in the forest look (UI Redesign plan Phase 3; the prototype's S.dogs and
+           S.doglist): count cards and rows, or one dog list (?list=) with List / Tiles. Drawn by
+           ./dogs.js once her records are read. -->
+      <div class="screen forest" id="screen" tabindex="-1" data-shell-title="Dogs" data-shell-icon="dog" data-shell-action="Add dog" data-shell-action-go="pages/dog.html?new=1" data-shell-more="1">
+        <div id="app-nav" hidden></div>
+        <div id="page-error" hidden></div>
       </div>
     </div>
   </div></div>

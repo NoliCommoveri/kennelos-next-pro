@@ -10,7 +10,7 @@ import { editionFlags } from '../data/editionConfig.js';
 import { mountScopeChip } from './kennelScopeUI.js';
 import Papa from '../vendor/papaparse.min.mjs';
 
-function downloadCsv(filename, text) {
+export function downloadCsv(filename, text) {
   const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

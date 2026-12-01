@@ -124,6 +124,10 @@ i[data-lucide], svg.lucide { width: 18px; height: 18px; flex: none; }
 .appbar .sub { display: block; font-family: var(--font-body); font-size: 12.5px; font-weight: 500; color: var(--forest-muted); margin-top: 2px; }
 .bar-btn { border: 1px solid rgba(255,255,255,.55); background: transparent; color: var(--forest-ink); border-radius: 9px; padding: 7px 11px; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
 .bar-btn:hover { background: rgba(255,255,255,.1); }
+/* an icon-only header button beside the action (More: the tab's less-used tools, in a sheet) */
+.bar-btn.icon { padding: 7px 8px; }
+.bar-btn.icon i[data-lucide], .bar-btn.icon svg.lucide { width: 18px; height: 18px; }
+.menu-sheet .card { margin: 0; }
 .icon-btn { border: 0; background: transparent; color: var(--forest-ink); padding: 6px; border-radius: 8px; cursor: pointer; display: inline-flex; }
 .icon-btn:hover { background: rgba(255,255,255,.1); }
 /* the back arrow sits close to the edge and to the title (owner, 2026-11-20) */
@@ -224,6 +228,10 @@ i[data-lucide], svg.lucide { width: 18px; height: 18px; flex: none; }
 .dav { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; font-family: var(--font-display); font-weight: 800; font-size: 15px; }
 .dav.m { background: var(--p-blue-bg); color: var(--p-blue-fg); }
 .dav.f { background: var(--p-rose-bg); color: var(--p-rose-fg); }
+/* a pup's collar (live's collar colors): a dot on its badge's corner */
+.dav { position: relative; }
+.dav .collar-dot { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: var(--collar); border: 2px solid var(--surface); box-sizing: border-box; }
+.dtile-h .dav .collar-dot { width: 11px; height: 11px; }
 .vswitch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; flex: none; }
 .vswitch button { border: 0; background: var(--surface); color: var(--muted); width: 38px; display: grid; place-items: center; cursor: pointer; }
 .vswitch button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
@@ -948,7 +956,8 @@ button.tl-card:hover { border-color: var(--line-strong); }
 
     <h3>The Dogs tab</h3>
     <p>Dogs opens on where her program stands, not a table. <b>Count cards</b> come first, each opening its own list: <b>Breeding dogs</b> (dams and sires, co-owned ones included), <b>Next generation</b> (dogs she's keeping to breed: the ones she bred and the ones she bought from outside lines), <b>For sale</b> (every pup not kept, placed or dead, with sold pups still going home listed last until they're delivered), <b>Co-owns &amp; leases</b>, <b>On your website</b> (only while a KennelPort site is linked) and <b>At stud</b> (only while stud services are on and a male is offered). A card with nothing to count is hidden. Cards are lenses, not boxes: a co-owned stud counts under all three that fit. Then full-width rows: <b>All my dogs</b> (Sires, Dams, Next generation, Puppies, Retired, Pet &amp; guardian homes, then Co-owns &amp; leases on their own, and the archived link), <b>Current puppies</b> (by litter), <b>Past pups</b> (pups who've gone home, by litter, with the family; delivering a sale moves the pup here unless she switches it off), <b>Guardian homes</b>, <b>Outside studs &amp; dams</b> (studs she's used, females bred to her studs, dogs in pedigrees only) and <b>In memory</b>.</p>
-    <p>Every dog list is drawn like People: a round badge with the dog's initial in its sex's color (no photos are kept), the call name, a pill and one line that fits the list (a pup's price and family, a bought dog's kennel and cost, a co-own's terms). A <b>List / Tiles</b> switch on the search bar turns the rows into fact cards, two across on a phone and four on desktop, each with the three or four facts that list is about; the phone remembers the choice. Search and Filter work on every list. Add dog from a list starts in the right place: Co-owns starts a co-owned breeding dog, Outside an external dog, Next generation a dog she's keeping to breed, bought.</p>
+    <p>Every dog list is drawn like People: a round badge with the dog's initial in its sex's color (no photos are kept), the call name, a pill and one line that fits the list (a pup's price and family, a bought dog's kennel and cost, a co-own's terms). A <b>List / Tiles</b> switch on the search bar turns the rows into fact cards, two across on a phone and four on desktop, each with the three or four facts that list is about; the phone remembers the choice. Search and Filter work on every list. Add dog from a list starts in the right place: Co-owns starts a co-owned breeding dog, Outside an external dog, Next generation a dog she's keeping to breed, bought. Filter is <b>Sort &amp; filter</b> on dog lists: name, registered name, breed, oldest or youngest first, status, disposition, on your website first; and Born, Show, Status, Sex, Disposition, Ownership, Dam, Sire and Breed. A pup with a collar shows it as a dot on its badge.</p>
+    <p>The old Dogs page's tools keep a door (the owner, 2026-12-01): <b>More</b> (the ⋯ beside Add dog) holds Log events for several dogs; <b>Family tree</b> is a row on Dogs; <b>Export dogs</b> and <b>Pedigrees</b> (paste or upload one) are on Import / Export.</p>
     <p><b>At stud</b> is on every intact male she owns or co-owns that's breeding: Offered to outside females, with the fee, how he's available (natural, chilled, frozen) and who he's open to (any breeder or approved breeders), then his bookings. Only an offered male can be shared, listed on her profile or Kennel Atlas, and booked; turning it off keeps the bookings he has. Studs lists her offered males first.</p>
 
     <h3>Adding and changing a dog</h3>
@@ -1108,12 +1117,12 @@ button.tl-card:hover { border-color: var(--line-strong); }
 /* ================= sample data (Thornfield Kennels; names from the Demo seed) ================= */
 const TODAY = '2026-11-18';
 const DOGS = [
-  { id: 'fern',   name: 'Fern',   sex: 'f', status: 'puppy', disp: 'placed',      born: '2026-09-24', litter: 'wa' },
-  { id: 'hazel',  name: 'Hazel',  sex: 'f', status: 'puppy', disp: 'placed',      born: '2026-09-24', litter: 'wa' },
-  { id: 'poppy',  name: 'Poppy',  sex: 'f', status: 'puppy', disp: 'placed',      born: '2026-09-24', litter: 'wa' },
-  { id: 'birch',  name: 'Birch',  sex: 'm', status: 'puppy', disp: 'available',     born: '2026-09-24', litter: 'wa' },
-  { id: 'cedar',  name: 'Cedar',  sex: 'm', status: 'puppy', disp: 'available',   born: '2026-09-24', litter: 'wa' },
-  { id: 'wren',   name: 'Wren',   sex: 'f', status: 'puppy', disp: 'health_hold', born: '2026-09-24', litter: 'wa' },
+  { id: 'fern',   name: 'Fern',   sex: 'f', status: 'puppy', disp: 'placed',      born: '2026-09-24', litter: 'wa', collar: 'red' },
+  { id: 'hazel',  name: 'Hazel',  sex: 'f', status: 'puppy', disp: 'placed',      born: '2026-09-24', litter: 'wa', collar: 'pink' },
+  { id: 'poppy',  name: 'Poppy',  sex: 'f', status: 'puppy', disp: 'placed',      born: '2026-09-24', litter: 'wa', collar: 'purple' },
+  { id: 'birch',  name: 'Birch',  sex: 'm', status: 'puppy', disp: 'available',     born: '2026-09-24', litter: 'wa', collar: 'blue' },
+  { id: 'cedar',  name: 'Cedar',  sex: 'm', status: 'puppy', disp: 'available',   born: '2026-09-24', litter: 'wa', collar: 'green' },
+  { id: 'wren',   name: 'Wren',   sex: 'f', status: 'puppy', disp: 'health_hold', born: '2026-09-24', litter: 'wa', collar: 'yellow' },
   { id: 'ash',    name: 'Ash',    sex: 'm', status: 'active_breeding', born: '2020-03-11', reg: "Thornfield's Ash in Autumn" },
   { id: 'gunnar', name: 'Gunnar', sex: 'm', status: 'active_breeding', born: '2022-06-02', reg: "Thornfield's Northern Gunnar", stud: { fee: 1500, how: ['Natural', 'Chilled', 'Frozen'], who: 'Approved breeders' } },
   { id: 'willow', name: 'Willow', sex: 'f', status: 'active_breeding', born: '2021-05-14', reg: "Thornfield's Willow in the Wind" },
@@ -1601,9 +1610,20 @@ const PEOPLE_SORTS = [
   ['az', 'Name A–Z', (a, b) => a.n.localeCompare(b.n)],
   ['za', 'Name Z–A', (a, b) => b.n.localeCompare(a.n)],
 ];
+/* the dog lists' orders (live's Dogs table sorted by these columns); each list keeps its sections */
+const DOG_SORTS = [
+  ['name', 'Name A–Z', (a, b) => a.name.localeCompare(b.name)],
+  ['reg', 'Registered name', (a, b) => (a.reg || '~').localeCompare(b.reg || '~')],
+  ['breed', 'Breed', (a, b) => a.name.localeCompare(b.name)],
+  ['old', 'Oldest first', (a, b) => (a.born || '~').localeCompare(b.born || '~')],
+  ['young', 'Youngest first', (a, b) => (b.born || '').localeCompare(a.born || '')],
+  ['status', 'Status', (a, b) => Object.keys(STATUS).indexOf(a.status) - Object.keys(STATUS).indexOf(b.status) || a.name.localeCompare(b.name)],
+  ['disp', 'Disposition', (a, b) => (a.disp || '~').localeCompare(b.disp || '~') || a.name.localeCompare(b.name)],
+  ['site', 'On your website first', (a, b) => Number(onSite(b)) - Number(onSite(a)) || a.name.localeCompare(b.name)],
+];
 const sortOf = (key) => { const def = FDEF[key], f = F(key); return def.sorts && (def.sorts.find((x) => x[0] === f.sort) || def.sorts[0]); };
 const FDEF = {
-  dogs: { date: 'Born', dd: ['Dam', 'Sire'], items: () => [...DOGS, ...ARCH_DOGS], get: { Show: (d) => (ARCH_DOGS.includes(d) ? 'Archived' : 'Current'), date: (d) => d.born, Status: (d) => STATUS[d.status][0], Sex: (d) => (d.sex === 'm' ? 'Male' : 'Female'), Disposition: (d) => (d.disp ? DISP[d.disp][0] : 'None'), Dam: (d) => (damOf(d.id) ? pedName(damOf(d.id)) : 'Not entered'), Sire: (d) => (sireOf(d.id) ? pedName(sireOf(d.id)) : 'Not entered') }, text: (d) => d.name + ' ' + (d.reg || '') },
+  dogs: { date: 'Born', dd: ['Dam', 'Sire', 'Breed'], items: () => [...DOGS, ...ARCH_DOGS], sorts: DOG_SORTS, get: { Ownership: (d) => (isOut(d) ? 'External' : COOWNS.find((c) => c.dog === d.id)?.kind === 'Lease' ? 'Leased in' : COOWNS.find((c) => c.dog === d.id) ? 'Co-owned' : 'Owned'), Breed: () => BREEDS[0], Show: (d) => (ARCH_DOGS.includes(d) ? 'Archived' : 'Current'), date: (d) => d.born, Status: (d) => STATUS[d.status][0], Sex: (d) => (d.sex === 'm' ? 'Male' : 'Female'), Disposition: (d) => (d.disp ? DISP[d.disp][0] : 'None'), Dam: (d) => (damOf(d.id) ? pedName(damOf(d.id)) : 'Not entered'), Sire: (d) => (sireOf(d.id) ? pedName(sireOf(d.id)) : 'Not entered') }, text: (d) => d.name + ' ' + (d.reg || '') },
   history: { date: 'Date', dd: ['Type'], get: { date: (e) => e.d, Category: (e) => e.cat, Type: (e) => e.type[0] }, text: (e) => e.t + ' ' + e.body + ' ' + e.type[0] },
   litters: { date: 'Whelped or due', dd: ['Dam', 'Sire'], items: () => [...LITTERS, ...ARCH_LITTERS], get: { Show: (l) => (ARCH_LITTERS.includes(l) ? 'Archived' : 'Current'), date: (l) => l.whelp || l.due, Status: (l) => l.status[0], Dam: (l) => l.dam, Sire: (l) => l.sire }, text: litterName },
   wl: { date: 'Joined', items: () => WL, get: { date: (f) => f.joined, Status: (f) => WL_ST[f.st][0], Wants: (f) => WANTS[f.wants], Use: (f) => f.use, Flags: (f) => [f.paused && 'Paused', f.listen && 'Listening only', f.passes && 'Has a pass', f.program && 'In a program'].filter(Boolean) }, text: (f) => f.n },
@@ -1662,8 +1682,11 @@ function ddBox(g, label, value, open, inner) {
     <button type="button" class="dd-btn${value.on ? ' on' : ''}" data-dd="${esc(g)}" aria-expanded="${open}" aria-labelledby="dd-h-${esc(g)}">${value.text}${icon(open ? 'chevron-up' : 'chevron-down')}</button>
     ${open ? `<div class="dd-list">${inner}</div>` : ''}</div>`;
 }
+/* a tab's More: its less-used tools as rows in a sheet (the Dogs tab: Log events for several dogs) */
+function openMenu(title, rows) { ui.menu = { title, rows }; renderSheet(); }
 function renderSheet() {
   const host = $('#sheet');
+  if (ui.menu && !ui.sheet) { host.innerHTML = `<div class="sheet-back" data-sclose><div class="sheet menu-sheet" role="dialog" aria-label="${ui.menu.title}"><div class="sheet-h"><h2>${ui.menu.title}</h2><button type="button" class="ghost" data-sclose>${icon('x')}Close</button></div><section class="card"><div class="rows">${ui.menu.rows}</div></section></div></div>`; icons(); return; }
   if (!ui.sheet) { host.innerHTML = ''; return; }
   const { key, draft, dd, ddq = '' } = ui.sheet, def = FDEF[key];
   const count = (g, o) => sheetItems.filter((it) => { const v = def.get[g](it); return Array.isArray(v) ? v.includes(o) : v === o; }).length;
@@ -1699,7 +1722,7 @@ const TAB_OF = { adddoc: 'more', tagdocs: 'more', invgen: 'business', invdoc: 'b
 let hist = [{ s: 'home' }];
 const top = () => hist[hist.length - 1];
 function saveScroll() { top().y = $('#screen').scrollTop; }
-function push(entry) { ui.selOpen = null; saveScroll(); hist.push(entry); if (hist.length > 60) hist.shift(); render(); $('#screen').scrollTop = 0; }
+function push(entry) { ui.selOpen = null; ui.menu = null; saveScroll(); hist.push(entry); if (hist.length > 60) hist.shift(); render(); $('#screen').scrollTop = 0; }
 function go(tab) { if (top().s === tab && hist.length) { $('#screen').scrollTop = 0; return; } push({ s: tab }); }
 function open(spec) { const i = spec.indexOf(':'); const s = i < 0 ? spec : spec.slice(0, i), p = i < 0 ? undefined : spec.slice(i + 1); push({ s, p }); }
 function back() { ui.selOpen = null; if (hist.length > 1) { hist.pop(); render(); $('#screen').scrollTop = top().y || 0; } }
@@ -2912,7 +2935,9 @@ function dogSay(d, k) {
   const nl = LITTERS.filter((l) => l.dam === d.name || l.sire === d.name).length;
   return [`${esc(d.reg || '')} · ${age(d.born)}`, '', c ? pill([c.kind, c.kind === 'Lease' ? 'amber' : 'green']) : d.guardian ? pill(['Guardian home', 'amber']) : d.status === 'active_breeding' ? '' : pill(STATUS[d.status]), [['Age', age(d.born)], ['Litters', String(nl)], ['Next', next ? esc(next) : 'Nothing due'], ['Health tests', tests]]];
 }
-const dav = (d) => `<span class="dav ${d.sex}" aria-hidden="true">${esc(d.name[0])}</span>`;
+const COLLAR_HEX = { red: '#d4483b', blue: '#3b6fd8', green: '#3a9a5b', yellow: '#e8c13a', purple: '#8a5bc8', orange: '#ec8a2f', pink: '#ec8fb5', black: '#222222', white: '#ffffff', brown: '#7a4f2e', teal: '#1f9a99', lime: '#9acd32' };
+const collarDot = (d) => (d.collar && d.status === 'puppy' && COLLAR_HEX[d.collar] ? `<span class="collar-dot" style="--collar:${COLLAR_HEX[d.collar]}" role="img" aria-label="${d.collar[0].toUpperCase() + d.collar.slice(1)} collar"></span>` : '');
+const dav = (d) => `<span class="dav ${d.sex}" aria-hidden="true">${esc(d.name[0])}${collarDot(d)}</span>`;
 const dogGo = (d, k) => (ARCH_DOGS.includes(d) ? `archived:dog|${d.id}` : k === 'coowns' && coOf(d) ? `coown:${d.id}` : k === 'stud' ? `dogsec:${d.id}|stud` : `dog:${d.id}`);
 function dogRow(d, k) {
   const [s, end, pl] = dogSay(d, k);
@@ -2986,7 +3011,7 @@ S.dogs = () => {
   const all = DOG_LISTS.all.items().filter((d) => !ARCH_DOGS.includes(d)), pups = DOG_LISTS.pups.items(), past = DOG_LISTS.pastpups.items(), gu = DOG_LISTS.guardian.items(), out = DOG_LISTS.outside.items(), mem = DOG_LISTS.memory.items();
   const pastL = uniq(past.map((d) => d.litter)).length;
   return {
-    bar: bar('Dogs', { ic: 'dog', action: addBtn('Add dog', 'adddog') }),
+    bar: bar('Dogs', { ic: 'dog', action: addBtn('Add dog', 'adddog') + `<button type="button" class="bar-btn icon" aria-label="More" title="More" data-dogmore>${icon('ellipsis')}</button>` }),
     body: `${dupRow('dogs')}<div class="dcards">${cards}</div>
       <section class="card big-rows"><div class="rows">
         ${row({ ic: 'dog', t: 'All my dogs', s: `${all.length} dogs${co.length ? ` · co-owns and leases kept separate` : ''}`, go: 'doglist:all' })}
@@ -2994,6 +3019,7 @@ S.dogs = () => {
         ${row({ ic: 'house', t: 'Past pups', s: past.length ? `${past.length} placed from ${plural(pastL, 'litter')}` : 'Pups who’ve gone home land here', go: 'doglist:pastpups' })}
         ${gu.length ? row({ ic: 'hand-heart', t: 'Guardian homes', s: gu.map((d) => `${d.name} with the ${d.guardian}`).join(' · '), go: 'doglist:guardian' }) : ''}
         ${row({ ic: 'building-2', t: 'Outside studs & dams', s: [outsideStuds().length && `${plural(outsideStuds().length, 'stud')} used`, outsideDams().length && `${plural(outsideDams().length, 'female')} bred to yours`, out.length - outsideStuds().length && `${out.length - outsideStuds().length} in pedigrees`].filter(Boolean).join(' · ') || 'Dogs from other kennels', go: 'doglist:outside' })}
+        ${row({ ic: 'git-fork', t: 'Family tree', s: 'Your whole program, generation by generation', go: 'stub:family-tree' })}
         ${mem.length ? row({ ic: 'flower-2', t: 'In memory', s: mem.map((d) => d.name).join(', '), go: 'doglist:memory' }) : ''}
       </div></section>`,
   };
@@ -6888,12 +6914,14 @@ S.impexp = () => {
     body: `<section class="card"><div class="section-h"><h2>${icon('sheet')}Import from a spreadsheet</h2></div>
         <p class="lede" style="padding:0 14px">Upload a CSV file. You'll see every row before anything is saved: what's new, and what matches records you have.</p>
         <div class="rows">${row({ ic: 'list-checks', tone: 'green', t: 'Several files at once', s: 'Imported in the right order for you', go: 'importmany' })}
-        ${list.map(([t, ic, s]) => row({ ic, t, s, go: t === 'Waitlist applications' ? 'wlimport' : 'import:' + t.toLowerCase() })).join('')}</div></section>
+        ${list.map(([t, ic, s]) => row({ ic, t, s, go: t === 'Waitlist applications' ? 'wlimport' : 'import:' + t.toLowerCase() })).join('')}
+        ${row({ ic: 'git-fork', t: 'Pedigrees', s: 'Paste or upload one; its ancestors come in as outside dogs', go: 'stub:pedigree-import' })}</div></section>
       ${formCard('Blank templates', `<p class="f-hint">The columns each import reads, ready to fill in.</p><div class="chips wrap">${list.map(([t]) => `<button type="button" class="chip" data-toast="Downloaded ${t.toLowerCase().replace(/ /g, '-')}.csv">${t}</button>`).join('')}</div>`)}
       <section class="card"><div class="section-h"><h2>${icon('copy')}Duplicates</h2>${ui.dupScan ? `<span class="fcount">${dupLeft('all').length} found</span>` : ''}</div>
         ${ui.dupScan ? `<div class="rows">${Object.entries(DUP_KINDS).map(([k, [t, ic]]) => { const l = dupLeft(k); return l.length ? row({ ic, tone: 'amber', t, s: dupLine(l), go: `dupes:${k}` }) : ''; }).join('') || '<p class="lede" style="padding:4px 14px 12px">No possible duplicates.</p>'}</div>`
         : `<p class="lede" style="padding:0 14px">Finds dogs, people and kennels entered twice.</p><div style="padding:0 14px 14px"><button type="button" class="btn-2" data-mo="scan">${icon('search')}Find duplicates</button></div>`}</section>
-      <section class="card"><div class="rows">${row({ ic: 'save', t: 'Export everything', s: 'One backup file with every record', go: 'backup' })}</div></section>`,
+      <section class="card"><div class="rows">${row({ ic: 'save', t: 'Export everything', s: 'One backup file with every record', go: 'backup' })}
+        <button type="button" class="row" data-toast="Downloaded dogs.csv"><span class="row-ic">${icon('sheet')}</span><span class="row-main"><span class="row-t">Export dogs</span><span class="row-s">A spreadsheet, one dog a row</span></span><span class="row-end">${chev}</span></button></div></section>`,
   };
 };
 
@@ -10197,7 +10225,7 @@ S.puprecord = (id) => {
 
 /* ================= events ================= */
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-ln],[data-aalso],[data-dtag],[data-dfile],[data-dsave2],[data-rf],[data-ig],[data-studdo],[data-wls],[data-offline],[data-autooffer],[data-openday],[data-closed],[data-lost],[data-fampage],[data-addo],[data-showarch],[data-hidearch],[data-archgo],[data-salearch2],[data-unarchive],[data-showended],[data-reopen],[data-bringback],[data-salearch],[data-personarch],[data-askok],[data-askno],[data-fselopen],[data-fsel],[data-borpick],[data-bcolor],[data-wlimp],[data-mailtext],[data-salenew],[data-personsave],[data-dnsdo],[data-ctdo],[data-ctsend],[data-ctsave],[data-cttab],[data-paydo],[data-year],[data-acsave],[data-acdo],[data-ledgerby],[data-ldsave],[data-schstep],[data-schsave],[data-schdel],[data-salesave],[data-prsave],[data-prdel],[data-trmiles],[data-trsave],[data-prtsave],[data-plsave],[data-pldel],[data-planstep],[data-grpsave],[data-grpdel],[data-addonsave],[data-addondel],[data-sado],[data-sreset-price],[data-lpset],[data-lpown],[data-pact],[data-pp],[data-bo],[data-comm],[data-commpick],[data-wlcomm],[data-commnext],[data-mailask],[data-msgsave],[data-msgpage],[data-msgins],[data-autoon],[data-bor-out],[data-ss],[data-hx],[data-tlg],[data-ghdo],[data-sx],[data-pdo],[data-famsave],[data-sidesave],[data-progset],[data-progdone],[data-dd],[data-ddclear],[data-pairsave],[data-litsave],[data-expsave],[data-fc],[data-fother],[data-fown],[data-dcolor],[data-dsave],[data-archive],[data-evsave],[data-tsave],[data-pedgen],[data-cardhow],[data-toast],[data-rem],[data-remtab],[data-calday],[data-calmove],[data-gcal],[data-kennel],[data-coiedit],[data-coimethod],[data-coisave],[data-coidel],[data-ptmain],[data-ptalso],[data-topen],[data-tset],[data-bf],[data-tpup],[data-ckind],[data-clink],[data-cadd],[data-sterm],[data-smore],[data-go],[data-open],[data-back],[data-dogview],[data-studoffer],[data-littab],[data-fintab],[data-peopletab],[data-filter],[data-unf],[data-sr],[data-ssort],[data-sg],[data-sapply],[data-sreset],[data-sclose],[data-qopen],[data-qset],[data-feat],[data-wl],[data-psave],[data-qother],[data-qown],[data-catjump],[data-mo],[data-dup],[data-b4],[data-siteupdate],[data-msgsend],[data-welcomedone],[data-handoff],[data-conn],[data-twin],[data-mm]');
+  const el = e.target.closest('[data-ln],[data-aalso],[data-dtag],[data-dfile],[data-dsave2],[data-rf],[data-ig],[data-studdo],[data-wls],[data-offline],[data-autooffer],[data-openday],[data-closed],[data-lost],[data-fampage],[data-addo],[data-showarch],[data-hidearch],[data-archgo],[data-salearch2],[data-unarchive],[data-showended],[data-reopen],[data-bringback],[data-salearch],[data-personarch],[data-askok],[data-askno],[data-fselopen],[data-fsel],[data-borpick],[data-bcolor],[data-wlimp],[data-mailtext],[data-salenew],[data-personsave],[data-dnsdo],[data-ctdo],[data-ctsend],[data-ctsave],[data-cttab],[data-paydo],[data-year],[data-acsave],[data-acdo],[data-ledgerby],[data-ldsave],[data-schstep],[data-schsave],[data-schdel],[data-salesave],[data-prsave],[data-prdel],[data-trmiles],[data-trsave],[data-prtsave],[data-plsave],[data-pldel],[data-planstep],[data-grpsave],[data-grpdel],[data-addonsave],[data-addondel],[data-sado],[data-sreset-price],[data-lpset],[data-lpown],[data-pact],[data-pp],[data-bo],[data-comm],[data-commpick],[data-wlcomm],[data-commnext],[data-mailask],[data-msgsave],[data-msgpage],[data-msgins],[data-autoon],[data-bor-out],[data-ss],[data-hx],[data-tlg],[data-ghdo],[data-sx],[data-pdo],[data-famsave],[data-sidesave],[data-progset],[data-progdone],[data-dd],[data-ddclear],[data-pairsave],[data-litsave],[data-expsave],[data-fc],[data-fother],[data-fown],[data-dcolor],[data-dsave],[data-archive],[data-evsave],[data-tsave],[data-pedgen],[data-cardhow],[data-toast],[data-rem],[data-remtab],[data-calday],[data-calmove],[data-gcal],[data-kennel],[data-coiedit],[data-coimethod],[data-coisave],[data-coidel],[data-ptmain],[data-ptalso],[data-topen],[data-tset],[data-bf],[data-tpup],[data-ckind],[data-clink],[data-cadd],[data-sterm],[data-smore],[data-go],[data-open],[data-back],[data-dogview],[data-studoffer],[data-littab],[data-fintab],[data-peopletab],[data-filter],[data-unf],[data-sr],[data-ssort],[data-sg],[data-sapply],[data-sreset],[data-sclose],[data-dogmore],[data-qopen],[data-qset],[data-feat],[data-wl],[data-psave],[data-qother],[data-qown],[data-catjump],[data-mo],[data-dup],[data-b4],[data-siteupdate],[data-msgsend],[data-welcomedone],[data-handoff],[data-conn],[data-twin],[data-mm]');
   if (!el || !el.closest('#app')) return;
   const d = el.dataset;
   if (d.mm) return mmAct(d.mm);
@@ -10213,7 +10241,8 @@ document.addEventListener('click', (e) => {
   if ('handoff' in d) { const f = ui.form, dg = dogById(f.dog); ui.formSpec = null; back(); playHandoff(dg.name, f.who); return; }
   if (d.conn) { DEMO.conn = d.conn; applyConn(); applyScene(); syncDemo(); ui.twinAsk = null; render(); toast(d.conn === 'cloud' ? 'Using the cloud' : 'On your devices'); return; }
   if (d.twin) { const [act, off] = d.twin.split('|'); if (act === 'stop') FEAT[off] = false; ui.twinAsk = null; render(); if (act === 'stop') toast(`${featName(off)} off`); return; }
-  if ('sclose' in d) { if (e.target !== el && el.classList.contains('sheet-back')) return; ui.sheet = null; renderSheet(); return; }
+  if ('sclose' in d) { if (e.target !== el && el.classList.contains('sheet-back')) return; ui.sheet = null; ui.menu = null; renderSheet(); return; }
+  if ('dogmore' in d) { openMenu('More', row({ ic: 'list-checks', t: 'Log events for several dogs', s: 'One event for each dog you tick, such as this month’s preventatives', go: 'stub:log-several' })); return; }
   if (d.fc != null) {
     const [k, v, flag] = d.fc.split('|'), f = ui.form;
     if (flag === 'multi') { const a = (f[k] ||= []); const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); }

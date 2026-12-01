@@ -80,7 +80,11 @@ export const SYNC_REGISTRY = Object.freeze({
       // Its Dog Card id (Shared Dogs Plan §3.1): a random kosd1_ id, minted when it first
       // goes on a card or received with one. Cloud so every device of hers matches the
       // same dog on the next card.
-      'public_id'
+      'public_id',
+      // His At stud setting ({ offered, fee, how[], open_to }; the Dogs tab's At stud list and
+      // setting, UI Redesign plan Phase 3). Cloud, fee included: it's meant for outside
+      // breeders (owner decision 2026-11-25).
+      'at_stud'
     ],
     private: ['notes'],
     pending: []

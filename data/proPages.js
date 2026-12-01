@@ -16,6 +16,8 @@ export const PRO_ONLY_PAGES = [
   'kennels.html', 'kennel.html', 'kennel-import.html', 'kennel-tests-import.html',
   // Stud services
   'stud-services.html', 'stud-service.html', 'stud-service-import.html',
+  // A male's At stud setting (Dogs tab, forest look): offered with stud services
+  'dog-stud.html',
   // Contracts
   'contracts.html', 'contract.html',
   // Reports (all)

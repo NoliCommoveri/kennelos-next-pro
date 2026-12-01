@@ -90,6 +90,7 @@
           <option value="kennel-import.html">Kennels (import first)</option>
           <option value="contact-import.html">Contacts</option>
           <option value="dog-import.html">Dogs</option>
+          <option value="pedigree-import.html">Pedigrees (paste or upload one)</option>
           <option value="pairing-import.html">Pairings</option>
           <option value="litter-import.html">Litters</option>
           <option value="sale-import.html">Sales</option>
@@ -109,6 +110,12 @@
       </div>
     </section>
 
+    <!-- Export dogs: the old Dogs page's CSV export (owner, 2026-12-01: its door is here). -->
+    <section class="card" style="margin-top:16px;" id="csv-export">
+      <h2 style="margin-top:0;">CSV export</h2>
+      <p class="muted">Your dogs as a spreadsheet, one dog a row.</p>
+      <button class="btn" type="button" id="btn-export-dogs">⬇ Export dogs</button>
+    </section>
     <section class="card" style="margin-top:16px; border-color:#e0a0a0;" id="danger-zone-section">
       <h2 style="margin-top:0;">Danger zone</h2>
       <p class="muted" id="reset-app-status">Checking…</p>
