@@ -961,7 +961,7 @@ button.tl-card:hover { border-color: var(--line-strong); }
     <p><b>At stud</b> is on every intact male she owns or co-owns that's breeding: Offered to outside females, with the fee, how he's available (natural, chilled, frozen) and who he's open to (any breeder or approved breeders), then his bookings. Only an offered male can be shared, listed on her profile or Kennel Atlas, and booked; turning it off keeps the bookings he has. Studs lists her offered males first.</p>
 
     <h3>Adding and changing a dog</h3>
-    <p><b>Add dog</b> asks first what kind of dog it is (a puppy she bred, a dog she's keeping to breed, her breeding dog, an outside dog, a pet or retired dog), which puts the right questions first: a puppy starts from its litter, which fills in the sire, dam and birth date; any other dog of hers asks <b>Did you buy them?</b> (from which kennel, when and the price, which goes in her expenses), the way live's setup records a purchase. Papers and ownership open on request. A call name she already uses gets a warning with a way to that dog, never a block. <b>Edit</b> (on Profile) is the same questions, all open, plus status, the puppy's plan, ownership, what shows online, and Archive at the bottom. <b>Add event</b> starts with what it is: the four she adds most, then the rest by kind; types that don't fit the dog are left out (no heat cycle for a male). Each type asks its own questions, a cost becomes an expense, and Remind me puts it in Reminders (a vaccination offers "when it's due again"). Health tests go through <b>Log a test</b>: what's still to do first, then her usual tests; the name says how it's filed, the result is chips plus her own, and Overall (Normal or Abnormal) decides what families see. The <b>Pedigree</b> shows 3, 4 or 5 generations; tapping a dog shows its own, and + on a gap adds the missing parent. A <b>Dog card</b> shows who it went to, exactly what travels and what never does, and sends it again.</p>
+    <p><b>Add dog</b> asks first what kind of dog it is (a puppy she bred, a dog she's keeping to breed, her breeding dog, an outside dog, a pet or retired dog), which puts the right questions first: a puppy starts from its litter, which fills in the sire, dam and birth date; any other dog of hers asks <b>Did you buy them?</b> (from which kennel, when and the price, which goes in her expenses), the way live's setup records a purchase. Papers and ownership open on request. A call name she already uses gets a warning with a way to that dog, never a block. <b>Edit</b> (on Profile) is the same questions, all open, plus status, the puppy's plan (with its intended registration), ownership, what shows online, and Archive at the bottom, with "Entered by mistake? Delete it" under it (a dog anything points to can't be deleted; it says what, and Archive is the way). Edit also keeps every field live has (the owner, 2026-12-01): notes and Birth date estimated in Who; other registrations and the breeder kennel in Papers; co-owners in In your program; the photos link, health tests on family pages and a female's heats on your website in Online. In Lite the archive row reads <b>Remove from program</b>: Lite's one way a dog leaves, for good, asked plainly first. A <b>pedigree-only</b> dog (an ancestor typed into a pedigree, like Duke) has a Pedigree only pill and only Details and Pedigree; its hub's <b>Bring into use</b> opens Edit with ownership and status empty, to be chosen, and saving makes it one of her dogs. Every dog she owns has a <b>Sale</b> tile (an adult can be sold too); her breeding dogs always have <b>Litters</b> and <b>Pairings</b> (a female's bookings with outside studs count under Pairings); a co-owned or leased dog has <b>Contracts</b>. <b>Add event</b> starts with what it is: the four she adds most, then the rest by kind; types that don't fit the dog are left out (no heat cycle for a male). Each type asks its own questions, a cost becomes an expense, and Remind me puts it in Reminders (a vaccination offers "when it's due again"). Health tests go through <b>Log a test</b>: what's still to do first, then her usual tests; the name says how it's filed, the result is chips plus her own, and Overall (Normal or Abnormal) decides what families see. The <b>Pedigree</b> shows 3, 4 or 5 generations; tapping a dog shows its own, and + on a gap adds the missing parent. A <b>Dog card</b> shows who it went to, exactly what travels and what never does, and sends it again.</p>
 
     <h3>Adding litters, pairings and expenses</h3>
     <p><b>Add litter</b> starts from the pairings that don't have a litter yet (or "Not planned here", with the parents and a quick pair check). Not born yet asks for the breeding date or the due date, each worked out from the other (63 days); born asks for the whelping date, how many were born alive and lost, and the delivery, with each pup recorded in Births afterwards. Her usual prices apply unless she sets this litter's own (now or later, on the litter's Pricing: male, female, deposit and full registration, each "your usual" until she picks another), and it's offered to her waitlist unless she says not this one. Saving opens the new litter, with its pairing moved along. <b>Add pairing</b> (on Litters › Pairings, and "Plan this pairing" on a pair check) shows the pair check's warnings as soon as both dogs are picked, then where it is: planned (her next heat offered as the date), bred (the dates, how, and the due date it gives) or confirmed. <b>Add expense</b> (from a litter's or dog's Expenses) takes the amount, what it was for, a category and who was paid, each with a + for her own, and what it counts toward; picking more than one shares it.</p>
@@ -1143,7 +1143,7 @@ const DOGS = [
   { id: 'briony', name: 'Briony', sex: 'f', status: 'puppy', disp: 'placed', born: '2025-04-02', litter: 'ia', gone: '2025-06-07', to: 'Calloway family' },
   { id: 'bramble', name: 'Bramble', sex: 'f', status: 'deceased', born: '2013-03-02', died: '2025-08-14', reg: "Thornfield's Bramble Rose" },
   { id: 'titan',  name: 'Titan',  sex: 'm', status: 'external_reference', born: '2019-11-03', reg: 'Meadow Ridge Titan of the Hill' },
-  { id: 'duke',   name: 'Duke',   sex: 'm', status: 'external_reference', born: '2018-07-15', reg: 'Briar Hollow Iron Duke' },
+  { id: 'duke',   name: 'Duke',   sex: 'm', status: 'external_reference', born: '2018-07-15', reg: 'Briar Hollow Iron Duke', ped: 1 },
   { id: 'cassius', name: 'Cassius', sex: 'm', status: 'external_reference', born: '2021-09-12', reg: 'Briar Hollow Cassius' },
 ];
 const STATUS = { puppy: ['Puppy', 'blue'], active_breeding: ['Active breeding', 'green'], retired_breeding: ['Retired breeding', 'amber'], pet_home: ['Pet home', 'gray'], external_reference: ['External', 'gray'], deceased: ['Deceased', 'gray'] };
@@ -1427,7 +1427,7 @@ const REPORTS = [
 ];
 
 /* features she uses: the one place with on/off switches (Setup › What you use) */
-const FEAT = { lineTools: true, waitlist: true, waitlistOnline: true, contracts: true, studServices: true, shows: true, invoicing: true, foster: false, multiKennel: false, companion: true, furever: false, assistant: false, liveSync: true, portal: true };
+const FEAT = { lineTools: true, waitlist: true, waitlistOnline: true, contracts: true, studServices: true, shows: true, invoicing: true, foster: false, multiKennel: false, companion: true, furever: false, assistant: false, liveSync: true, portal: true, manualDogArchive: true };
 const FEATURES = [
   ['waitlist', 'Waitlist', 'Applications, the rolling list, offers and picks'],
   ['waitlistOnline', 'Waitlist online', 'Online applications, family status pages, emails'],
@@ -3054,15 +3054,20 @@ function dogSectionsBase(d) {
   const ls = LITTERS.filter((l) => l.dam === d.name || l.sire === d.name);
   const ps = PAIRINGS.filter((p) => p.dam === d.name || p.sire === d.name);
   const sale = SALES.find((s) => s.pup === d.name);
+  /* a pedigree-only ancestor shows what it is, not what running a kennel needs (Bring into use first) */
+  if (d.ped) return [[base + 'profile', 'id-card', 'Details', `${d.reg ? 'Registered' : 'Not registered'} · pedigree only`], [base + 'pedigree', 'git-fork', 'Pedigree', `${x.sire} × ${x.dam}`]];
+  const breeding = ['active_breeding', 'retired_breeding'].includes(d.status), owned = !isOut(d) && d.status !== 'deceased';
+  const books = d.sex === 'f' ? Object.values(STUD_BOOK).filter((b) => b.our === d.id) : [], co = coOf(d);
   const out = [
     [base + 'profile', 'id-card', 'Details', `${d.reg ? 'Registered' : 'Not registered yet'} · microchipped`],
     [base + 'history', 'history', 'History', `${evs.length} events · last ${short(evs[0].d)}`],
     [base + 'health', 'shield-check', 'Health tests', x.tests.length ? `${x.tests.length} done${x.planned.length ? ` · ${x.planned.length} planned` : ''}` : 'None yet'],
   ];
   out.push(...lineSections(d));
-  if (d.status === 'puppy') out.push([base + 'sale', 'tag', 'Sale', sale ? `${fam(sale.fam).n.replace(' family', '')} · ${saleTotal(sale) > sale.paid ? `${money(saleTotal(sale) - sale.paid)} due` : 'paid in full'}` : DISP[d.disp][0]]);
-  if (ls.length) out.push([base + 'litters', 'paw-print', 'Litters', `${ls.length} · ${ls.reduce((n, l) => n + (l.m || 0) + (l.f || 0), 0)} puppies so far`]);
-  if (ps.length) out.push([base + 'pairings', 'heart-handshake', 'Pairings', ps.map((p) => p.status[0]).join(' · ')]);
+  if (owned) out.push([base + 'sale', 'tag', 'Sale', sale ? `${fam(sale.fam).n.replace(' family', '')} · ${saleTotal(sale) > sale.paid ? `${money(saleTotal(sale) - sale.paid)} due` : 'paid in full'}` : d.status === 'puppy' ? DISP[d.disp][0] : 'Not for sale']);
+  if (ls.length || breeding) out.push([base + 'litters', 'paw-print', 'Litters', ls.length ? `${ls.length} · ${ls.reduce((n, l) => n + (l.m || 0) + (l.f || 0), 0)} puppies so far` : 'None yet']);
+  if (ps.length || books.length || breeding) out.push([base + 'pairings', 'heart-handshake', 'Pairings', [ps.length && ps.map((p) => p.status[0]).join(' · '), books.length && plural(books.length, 'stud booking')].filter(Boolean).join(' · ') || 'None yet']);
+  if (FEAT.contracts && co) out.push([`coown:${d.id}`, 'file-pen-line', 'Contracts', `${co.kind} with ${personOf(co.who).n}`]);
   if (FEAT.studServices && canStud(d)) out.push([base + 'stud', 'concierge-bell', 'At stud', d.stud ? `Offered · ${money(d.stud.fee)}${studBookings(d) ? ` · ${plural(studBookings(d), 'booking')}` : ''}` : 'Not offered']);
   if (FEAT.shows && !['puppy', 'external_reference'].includes(d.status)) out.push([base + 'shows', 'trophy', 'Shows & titles', x.titles || 'No titles yet']);
   out.push([base + 'expenses', 'receipt', 'Expenses', cost ? `${money(cost)} this year` : 'None logged']);
@@ -3077,8 +3082,8 @@ S.dog = (id) => {
   const d = dogById(id), x = info(d);
   return {
     bar: bar(d.name),
-    body: `<section class="card hub-head"><div class="hub-pills">${sex(d.sex)}${pill(STATUS[d.status])}</div><div class="hub-reg">${x.reg}</div><div class="hub-line">${age(d.born)} · ${x.sire} × ${x.dam} · ${x.color}</div></section>
-      ${dogStage(d)}${attnCard([...lineAttn(d), ...x.attn])}${tiles(dogSections(d))}`,
+    body: `<section class="card hub-head"><div class="hub-pills">${sex(d.sex)}${d.ped ? pill(['Pedigree only', 'gray']) : pill(STATUS[d.status])}</div><div class="hub-reg">${x.reg}</div><div class="hub-line">${age(d.born)} · ${x.sire} × ${x.dam} · ${x.color}</div></section>
+      ${d.ped ? `<section class="card big-rows"><div class="rows">${row({ ic: 'house-plus', tone: 'green', t: 'Bring into use', s: `Make ${d.name} one of your dogs: choose an ownership and status`, go: `editdog:${d.id}|bringin` })}</div></section>` : ''}${dogStage(d)}${attnCard([...lineAttn(d), ...x.attn])}${tiles(dogSections(d))}`,
   };
 };
 
@@ -3988,10 +3993,11 @@ function dogWho(d) {
     ${fIn('reg', 'Registered name')}
     ${fChips('sex', 'Sex', [['f', 'Female'], ['m', 'Male']])}
     <div class="dates">${fIn('born', 'Date of birth', { type: 'date' })}${d ? fIn('died', 'Date of death', { type: 'date' }) : ''}</div>
-    ${fChips('estimated', '', [['1', 'Estimated DOB']], { toggle: 1 })}
+    ${fChips('estimated', '', [['1', 'Birth date estimated']], { toggle: 1 })}
     ${fSel('color', 'Color', ['', ...COLORS.filter((c) => c.kind === 'color').map((c) => c.n)].map((c) => [c, c || 'Not set']), { add: 'Add a color' })}
     ${f.color === '__add' ? `<div class="fbar-top"><label><input id="d-newcolor" placeholder="New color name" autocomplete="off"></label><button type="button" class="fbtn" data-dcolor>Add</button></div>` : ''}
-    ${fSel('breed', 'Breed', BREEDS)}`);
+    ${fSel('breed', 'Breed', BREEDS)}
+    ${d ? fText('notes', 'Notes') : ''}`);
 }
 function dogFamily(d) {
   const f = ui.form, lit = f.status === 'puppy' ? WHELPED().find((l) => l.id === f.litter) : null;
@@ -4006,6 +4012,9 @@ function dogPapers() {
   return formCard('Papers', `
     ${fChips('registry', 'Registry', REGISTRIES, { own: 1 })}
     ${f.registry && f.registry !== 'Not registered' ? fIn('regno', 'Registration number') : ''}
+    ${Array.from({ length: Number(f.regn) || 0 }, (_, i) => `<div class="dates">${fIn(`reg2_${i}`, 'Other registry')}${fIn(`regno2_${i}`, 'Number')}</div>`).join('')}
+    <button type="button" class="set-link" data-fc="regn|${(Number(f.regn) || 0) + 1}">${icon('plus')}Add another registration</button>
+    ${f.status !== 'external_reference' ? fSel('breeder', 'Breeder kennel', [['', 'Bred here'], ...OUTSIDE_KENNELS], { add: 'Add a kennel' }) : ''}
     ${fIn('chip', 'Microchip', { ph: '15 digits', type: 'text' })}
     ${fChips('imported', 'Imported', [['no', 'No'], ['yes', 'Yes']])}
     ${f.imported === 'yes' ? fIn('country', 'Country of origin') : ''}`);
@@ -4015,18 +4024,23 @@ function dogProgram(d) {
   return formCard('In your program', `
     ${d ? fChips('status', 'Status', Object.entries(STATUS).map(([k, [l]]) => [k, l])) : ''}
     ${f.status === 'puppy' ? fChips('disp', 'Disposition', Object.entries(DISP).map(([k, [l]]) => [k, l])) : ''}
+    ${f.status === 'puppy' && !['keeping', 'placed'].includes(f.disp) ? fChips('intreg', 'Intended registration', [['', 'Not set'], ['limited', 'Limited'], ['full', 'Full']]) : ''}
     ${own ? fChips('ownership', 'Ownership', ['Owned', 'Co-owned', 'Leased', 'Guardian home']) : fSel('kennel', 'Kennel', [['', 'Not set'], ...OUTSIDE_KENNELS], { add: 'Add a kennel' })}
     ${own && f.ownership && f.ownership !== 'Owned' ? fIn('coowners', f.ownership === 'Guardian home' ? 'Guardian family' : 'Co-owners', { ph: 'Select a contact' }) : ''}
     ${own ? fIn('lives', 'Lives with', { ph: 'On site' }) : fIn('owner', 'Owner', { ph: 'Select a contact' })}`);
 }
 function dogOnline() {
-  return FEAT.waitlistOnline && ['puppy', 'active_breeding'].includes(ui.form.status) ? formCard('Online', `
+  const f = ui.form;
+  return FEAT.waitlistOnline && ['puppy', 'active_breeding'].includes(f.status) ? formCard('Online', `
     ${fChips('photos', 'Photos on family pages', [['yes', 'Shown'], ['no', 'Hidden']])}
-    ${fChips('website', 'On your website', [['yes', 'Shown'], ['no', 'Hidden']])}`) : '';
+    ${f.photos === 'yes' ? fIn('photolink', 'Photos link', { type: 'url', ph: 'https://' }) : ''}
+    ${f.status !== 'puppy' ? fChips('tests', 'Health tests on family pages', [['', 'Follow Waitlist settings'], ['off', 'Don’t show'], ['normal', 'Normal results only'], ['all', 'All results']]) : ''}
+    ${fChips('website', 'On your website', [['yes', 'Shown'], ['no', 'Hidden']])}
+    ${f.sex === 'f' && f.status === 'active_breeding' && f.website === 'yes' ? fChips('heats', 'Heats on your website', [['yes', 'Shown'], ['no', 'Hidden']]) : ''}`) : '';
 }
 const dogInit = (d, preset = {}) => {
   const x = d ? info(d) : null;
-  return d ? { name: d.name, reg: d.reg || '', sex: d.sex, born: d.born, died: '', color: COLOR_OF[d.id] || '', breed: BREEDS[0], status: d.status, disp: d.disp || '', litter: d.litter || '', sire: sireOf(d.id) || '', dam: damOf(d.id) || '', registry: d.reg ? 'AKC' : 'Not registered', regno: d.reg ? 'SS0' + (31000 + d.name.length * 917) : '', chip: d.status === 'puppy' ? '985141004221' + d.name.length : '98511200844' + d.name.length, imported: 'no', ownership: 'Owned', kennel: d.status === 'external_reference' ? (d.id === 'titan' ? OUTSIDE_KENNELS[0] : OUTSIDE_KENNELS[1]) : '', lives: '', owner: '', photos: 'yes', website: ['puppy', 'active_breeding'].includes(d.status) ? 'yes' : 'no', x }
+  return d ? { name: d.name, reg: d.reg || '', sex: d.sex, born: d.born, died: '', color: COLOR_OF[d.id] || '', breed: BREEDS[0], status: d.status, disp: d.disp || '', litter: d.litter || '', sire: sireOf(d.id) || '', dam: damOf(d.id) || '', registry: d.reg ? 'AKC' : 'Not registered', regno: d.reg ? 'SS0' + (31000 + d.name.length * 917) : '', chip: d.status === 'puppy' ? '985141004221' + d.name.length : '98511200844' + d.name.length, imported: 'no', ownership: 'Owned', kennel: d.status === 'external_reference' ? (d.id === 'titan' ? OUTSIDE_KENNELS[0] : OUTSIDE_KENNELS[1]) : '', lives: '', owner: '', photos: 'yes', website: ['puppy', 'active_breeding'].includes(d.status) ? 'yes' : 'no', tests: '', heats: 'no', photolink: '', ...(d.id === 'gunnar' ? { regn: '1', reg2_0: 'UKC', regno2_0: 'R284-117' } : {}), breeder: d.reg?.startsWith('Briar Hollow') ? 'Briar Hollow Kennels' : d.reg?.startsWith('Meadow Ridge') ? 'Meadow Ridge Kennels' : '', intreg: d.status === 'puppy' ? 'limited' : '', notes: '', x }
     : { kind: '', name: '', reg: '', sex: '', born: '', color: '', breed: BREEDS[0], status: '', disp: 'undecided', litter: '', sire: '', dam: '', registry: '', imported: 'no', ownership: 'Owned', photos: 'yes', website: 'no', ...preset };
 };
 S.adddog = (p) => {
@@ -4050,13 +4064,16 @@ S.adddog = (p) => {
   }
   return { bar: bar(mode === 'parent' ? `Add ${psex === 'm' ? 'sire' : 'dam'}` : 'Add dog'), body };
 };
-S.editdog = (id) => {
-  const d = dogById(id);
-  formFor('editdog:' + id, () => dogInit(d));
+S.editdog = (p) => {
+  /* p = "<id>|bringin" brings a pedigree-only ancestor into use: ownership and status start empty, to be chosen */
+  const [id, mode] = p.split('|'), d = dogById(id), bring = mode === 'bringin' && d.ped;
+  formFor('editdog:' + p, () => (bring ? { ...dogInit(d), status: '', ownership: '' } : dogInit(d)));
+  const lite = !FEAT.manualDogArchive, him = d.sex === 'm' ? 'him' : 'her';
   return {
-    bar: bar('Edit', { sub: d.name }),
-    body: `${dogWho(d)}${dogFamily(d)}${dogPapers()}${dogProgram(d)}${dogOnline()}${saveBar(`data-dsave="${d.id}"`)}
-      <section class="card big-rows danger"><div class="rows"><button type="button" class="row" data-archive="${d.id}"><span class="row-ic">${icon('folder')}</span><span class="row-main"><span class="row-t">Archive ${d.name}</span><span class="row-s">Hidden from lists; kept in pedigrees</span></span><span class="row-end">${chev}</span></button></div></section>`,
+    bar: bar(bring ? 'Bring into use' : 'Edit', { sub: d.name }),
+    body: `${bring ? `<div class="stub-note">${icon('house-plus')}<span>Choose an ownership and status to make ${d.name} one of your dogs.</span></div>` : ''}${dogWho(d)}${dogFamily(d)}${dogPapers()}${dogProgram(d)}${dogOnline()}${saveBar(`data-dsave="${d.id}${bring ? '|bringin' : ''}"`, bring ? 'Bring into use' : 'Save')}
+      ${bring || d.ped ? '' : `<section class="card big-rows danger"><div class="rows"><button type="button" class="row" data-archive="${d.id}"><span class="row-ic">${icon('folder')}</span><span class="row-main"><span class="row-t">${lite ? 'Remove from program' : `Archive ${d.name}`}</span><span class="row-s">${lite ? `For good: ${d.name} leaves your dogs and stays in pedigrees` : 'Hidden from lists; kept in pedigrees'}</span></span><span class="row-end">${chev}</span></button></div></section>`}
+      ${mistakeLink(`data-hx="dogdel|${d.id}"`)}`,
   };
 };
 
@@ -9465,6 +9482,8 @@ function dogSave(spec) {
     return;
   }
   const dog = dogById(mode);
+  /* bringing a pedigree-only ancestor into use: both chosen, then it's one of hers */
+  if (dog.ped && pmode === 'bringin' && (!f.status || !f.ownership)) return toast('Choose an ownership and status');
   /* a sex change on a dog that's someone's sire or dam: say whose, and take it off on Continue */
   if (f.sex !== dog.sex && !f._sexOk) {
     const { kids, lits } = parentOf(dog), role = dog.sex === 'm' ? 'sire' : 'dam', him = dog.sex === 'm' ? 'him' : 'her';
@@ -9483,6 +9502,7 @@ function dogSave(spec) {
     }
   }
   Object.assign(dog, { name, sex: f.sex, status: f.status, born: f.born || dog.born });
+  if (pmode === 'bringin') delete dog.ped;
   if (f.reg) dog.reg = f.reg; else delete dog.reg;
   if (f.status === 'puppy') dog.disp = f.disp || 'undecided'; else delete dog.disp;
   PED[dog.id] = { name, sex: f.sex };
@@ -10047,6 +10067,12 @@ function hubDo(v) {
     if (!fm.dam || !fm.sire) return toast('Dam and sire are required');
     Object.assign(p, { dam, sire, plan: fm.plan, bred: fm.bred, bred2: fm.bred2, due: fm.bred ? addDays(fm.bred, 63) : p.due, method: fm.method, web: fm.web === 'yes', notes: fm.notes });
     p.s = pairS(p); ui.formSpec = null; back(); return toast('Saved');
+  }
+  if (k === 'dogdel') {
+    /* live's delete: only a dog nothing points to; anything that does is named, and Archive is the way */
+    const dog = dogById(a), uses = [...LITTERS.filter((l) => l.sire === dog.name || l.dam === dog.name).map((l) => `the ${litterName(l)} litter`), ...SALES.filter((v) => v.pup === dog.name).map(() => 'a sale'), ...Object.values(PARENTS).some((pr) => pr.includes(dog.id)) ? ['a pedigree'] : []];
+    if (uses.length) return askBox(`${esc(dog.name)} can’t be deleted`, [`${esc(dog.name)} is in ${esc(andList(uniq(uses)))}. Archive ${dog.sex === 'm' ? 'him' : 'her'} instead: everything stays.`], 'OK', () => {});
+    DOGS.splice(DOGS.indexOf(dog), 1); ui.formSpec = null; hist.splice(-2, 2); if (!hist.length) hist.push({ s: 'dogs' }); render(); return toast(`${dog.name} deleted`);
   }
   if (k === 'pairdel') { const p = pairById(a); PAIRINGS.splice(PAIRINGS.indexOf(p), 1); ui.formSpec = null; hist.splice(-2, 2); if (!hist.length) hist.push({ s: 'litters' }); render(); return toast(`${p.dam} × ${p.sire} deleted`); }
   if (k === 'litsave') {
@@ -10628,6 +10654,10 @@ document.addEventListener('click', (e) => {
   if (d.expsave != null) { expenseSave(d.expsave); return; }
   if (d.archive) {
     const dog = dogById(d.archive);
+    /* Lite's only way out (live's departDog): permanent, so it asks plainly first */
+    if (!FEAT.manualDogArchive) return askBox(`Remove ${esc(dog.name)} from your program?`, [`${esc(dog.name)} leaves your dogs for good: you won’t be able to edit ${dog.sex === 'm' ? 'him' : 'her'} or bring ${dog.sex === 'm' ? 'him' : 'her'} back. ${dog.sex === 'm' ? 'He' : 'She'} stays in your dogs’ pedigrees.`], 'Remove for good', () => {
+      DOGS.splice(DOGS.indexOf(dog), 1); ARCH_DOGS.push(Object.assign(dog, { arch: TODAY })); ui.formSpec = null; hist.length = 0; hist.push({ s: 'dogs' }); render(); toast(`${dog.name} removed`);
+    });
     return archiveBox('dog', esc(dog.name), [], `${dog.sex === 'm' ? 'He' : 'She'} stays in pedigrees, litters and sales, and ${dog.sex === 'm' ? 'his' : 'her'} costs still count in your reports.`, () => {
       DOGS.splice(DOGS.indexOf(dog), 1); ARCH_DOGS.push(Object.assign(dog, { arch: TODAY }));
       while (hist.length > 1 && String(top().p || '').includes(dog.id)) hist.pop();
