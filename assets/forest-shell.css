@@ -147,7 +147,7 @@ i[data-lucide], svg.lucide { width: 18px; height: 18px; flex: none; }
   @keyframes fade { from { opacity: .4; } to { opacity: 1; } }
 }
 /* ---- v3: six tabs, filters, setup, waitlist, planned markers ---- */
-.tab { font-size: 11px; padding-inline: 0; }
+.tab { font-size: 11px; padding-inline: 0; min-width: 0; }
 .rail-foot { display: none; }
 .head-icons { display: flex; gap: 2px; align-items: center; }
 @container app (min-width: 760px) {
