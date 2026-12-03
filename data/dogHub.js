@@ -45,11 +45,13 @@ export const isOwned = (d) => Boolean(d) && !d.pedigree_only && d.status !== 'ex
 export const canSell = (d) => isOwned(d) && d.ownership_type !== 'leased_in' && d.status !== 'deceased';
 export const isBreeding = (d) => ['active_breeding', 'retired_breeding'].includes(d?.status);
 
+/** The hub's sections drawn in the forest look on dog.html itself (&s=). */
+export const FOREST_SECTIONS = ['profile', 'history', 'health', 'pedigree'];
+
 /** Where a section opens: the forest screen when built, else the old page's section. */
 export function sectionHref(dogId, key) {
-  if (key === 'profile') return `dog.html?id=${enc(dogId)}&s=profile`;
   if (key === 'stud') return `dog-stud.html?id=${enc(dogId)}`;
-  if (key === 'pedigree') return `pedigree.html?id=${enc(dogId)}`;
+  if (FOREST_SECTIONS.includes(key)) return `dog.html?id=${enc(dogId)}&s=${enc(key)}`;
   if (key === 'docs') return `documents.html?dog=${enc(dogId)}`;
   return `dog-legacy.html?id=${enc(dogId)}&s=${enc(key)}`;
 }
@@ -119,7 +121,7 @@ export function hubAttention(dog, { overdue = [], pairings = [], warnFor = () =>
   for (const e of overdue) {
     if (e.subject_type !== 'dog' || e.subject_id !== dog.id || e.is_archived) continue;
     const when = e.event_date || e.due_date || '';
-    out.push({ icon: 'clock', tone: 'amber', title: e.title || 'To-do', sub: when && when < today ? `Was due ${fmt(when, { weekday: 'short', month: 'short', day: 'numeric' })}` : 'Due today', href: `dog-legacy.html?id=${enc(dog.id)}&s=history&openEvent=${enc(e.id)}` });
+    out.push({ icon: 'clock', tone: 'amber', title: e.title || 'To-do', sub: when && when < today ? `Was due ${fmt(when, { weekday: 'short', month: 'short', day: 'numeric' })}` : 'Due today', href: `dog-event.html?dog=${enc(dog.id)}&id=${enc(e.id)}` });
   }
   return out;
 }
@@ -192,15 +194,12 @@ export function hubTiles(dog, data) {
 
 // The old page's sections each key opens (dog-legacy.html?s=), until its batch.
 export const LEGACY_SECTIONS = {
-  history: { title: 'History', ids: ['timeline-section'] },
-  health: { title: 'Health tests', ids: ['planned-tests-section', 'health-tests-section'] },
   sale: { title: 'Sale', ids: ['sales-section'] },
   litters: { title: 'Litters', ids: ['litters-section'] },
   pairings: { title: 'Pairings', ids: ['pairings-section', 'stud-services-section'] },
   shows: { title: 'Shows & titles', ids: ['show-record-section'] },
   expenses: { title: 'Expenses', ids: ['expenses-section'] },
-  contracts: { title: 'Contracts', ids: ['contracts-section'] },
-  pedigree: { title: 'Pedigree', ids: ['pedigree-section'] }
+  contracts: { title: 'Contracts', ids: ['contracts-section'] }
 };
 
 /** Where an old dog.html address goes now: null to stay on the hub. */
@@ -210,12 +209,14 @@ export function oldAddressTarget(params, hash = '') {
   const id = get('id');
   if (!id) return null;
   if (get('edit')) return `dog-edit.html?id=${enc(id)}`;
-  if (get('openEvent') || get('logEvent')) {
+  if (get('openEvent')) return `dog-event.html?dog=${enc(id)}&id=${enc(get('openEvent'))}`;
+  if (get('logEvent')) {
     const p = new URLSearchParams(params);
-    p.set('s', 'history');
-    return `dog-legacy.html?${p.toString()}`;
+    p.delete('id');
+    p.delete('s');
+    return `dog-event.html?dog=${enc(id)}&${p.toString()}`;
   }
-  if (hash === '#offspring') return `dog-legacy.html?id=${enc(id)}&s=pedigree#offspring`;
+  if (hash === '#offspring') return `dog.html?id=${enc(id)}&s=pedigree#offspring`;
   const s = get('s');
   if (s && s !== 'profile' && LEGACY_SECTIONS[s]) return sectionHref(id, s);
   if (s === 'stud' || s === 'docs') return sectionHref(id, s);

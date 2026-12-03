@@ -36,12 +36,14 @@ const KEYS = {
   guidedDogsDraft: 'kennelOS.guidedDogsDraft',
   guidedPeopleDraft: 'kennelOS.guidedPeopleDraft',
   guidedFormDraft: 'kennelOS.guidedFormDraft',
+  guidedFosterDraft: 'kennelOS.guidedFosterDraft',
   prepChecks: 'kennelOS.prepChecks',
   kelsFavorites: 'kennelOS.kelsFavorites',
   kelsTaskUse: 'kennelOS.kelsTaskUse',
   kelsNoPromote: 'kennelOS.kelsNoPromote',
   meetKelsPending: 'kennelOS.meetKelsPending',
   studTripsMigrated: 'kennelOS.studTripsMigrated',
+  fosteredPupsMigrated: 'kennelOS.fosteredPupsMigrated',
   dataChangedAt: 'kennelOS.dataChangedAt',
   navKennels: 'kennelOS.navKennels',
   websiteStrip: 'kennelOS.websiteStrip',
@@ -544,6 +546,16 @@ export function markStudTripsMigrated() {
   localStorage.setItem(KEYS.studTripsMigrated, '1');
 }
 
+// Fostered-pups flag — set once this device's foster-in puppies saved as Owned have
+// been made Fostered (data/fosteredPups.js). Cleared by Reset App.
+export function getFosteredPupsMigrated() {
+  return localStorage.getItem(KEYS.fosteredPupsMigrated) === '1';
+}
+
+export function markFosteredPupsMigrated() {
+  localStorage.setItem(KEYS.fosteredPupsMigrated, '1');
+}
+
 // --- Guided tour (first-run wizard) -----------------------------------------
 // Wizard Runtime Spec v1 §2.1. `wizardStatus` is absent → treated as 'unseen';
 // `wizardStepIndex` is written on every advance/retreat regardless of status, so
@@ -751,6 +763,13 @@ export function clearGuidedFormDraft() {
   localStorage.removeItem(KEYS.guidedFormDraft);
 }
 
+// Kels's "Set up a foster litter" draft (assets/guidedFosterUI.js), as the others.
+export function getGuidedFosterDraft() {
+  try { return JSON.parse(localStorage.getItem(KEYS.guidedFosterDraft) || 'null'); } catch { return null; }
+}
+export const setGuidedFosterDraft = (d) => { localStorage.setItem(KEYS.guidedFosterDraft, JSON.stringify(d)); return d; };
+export const clearGuidedFosterDraft = () => localStorage.removeItem(KEYS.guidedFosterDraft);
+
 // A draft an update can't carry on (its DRAFT_VERSION changed) is let go with a
 // word, never silently (K11-16): `retireDraft` clears it and leaves a notice Kels
 // says once on her next visit (takeKelsDraftNotice), naming what it was and, when
@@ -777,7 +796,7 @@ export function takeKelsDraftNotice({ keep = false } = {}) {
 // sample data, the tour's end, a Replace restore), so none resumes over records
 // that are gone (K11-2).
 export function clearGuidedDrafts() {
-  for (const k of ['guidedLitterDraft', 'guidedDogsDraft', 'guidedPeopleDraft', 'guidedFormDraft']) localStorage.removeItem(KEYS[k]);
+  for (const k of ['guidedLitterDraft', 'guidedDogsDraft', 'guidedPeopleDraft', 'guidedFormDraft', 'guidedFosterDraft']) localStorage.removeItem(KEYS[k]);
 }
 
 // --- Kels's "Pups are going home": the optional checks she ticked last time ----

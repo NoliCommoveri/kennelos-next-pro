@@ -289,7 +289,7 @@ export function dogSorts({ websiteLinked = false } = {}) {
     ...(websiteLinked ? [['site', 'On your website first', (a, b) => Number(Boolean(b.show_on_website)) - Number(Boolean(a.show_on_website)) || byName(a, b)]] : [])
   ];
 }
-const OWNERSHIP_WORD = { owned: 'Owned', co_owned: 'Co-owned', external: 'External', leased_in: 'Leased in', leased_out: 'Leased out' };
+const OWNERSHIP_WORD = { owned: 'Owned', co_owned: 'Co-owned', fostered: 'Fostered', external: 'External', leased_in: 'Leased in', leased_out: 'Leased out' };
 
 export function dogFilterDef(model, { dogsById, today, websiteLinked = false }) {
   const parentName = (id) => (id ? model.name(dogsById.get(id)) || 'Not entered' : 'Not entered');

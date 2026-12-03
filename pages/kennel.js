@@ -45,7 +45,9 @@ import { waitlistPolicies, validatePolicies, newPolicy, POLICY_LIMITS } from '..
 import { policyStarters, policyHint, basisChanges } from '../data/waitlistPolicies.js';
 import { qaListHtml, wireQaList } from '../assets/qaListEditor.js';
 import { EMAIL_TEMPLATE_KINDS, EMAIL_PLACEHOLDERS, DEFAULT_EMAIL_TEMPLATES, emailTemplate } from '../data/waitlistEmails.js';
-import { esc, badge, fmtDate, fmtMoney, param, todayYMD } from '../assets/ui.js';
+import { esc, badge, fmtDate, fmtMoney, param, todayYMD, selectModal, alertModal, confirmModal } from '../assets/ui.js';
+import { copyKennelSetup } from '../data/kennelSetupCopy.js';
+import { getMyKennelId } from '../data/settings.js';
 import { renderExpensePanel } from '../assets/expensePanel.js';
 import { renderKennelCardSection } from '../assets/kennelCardUI.js';
 import { KENNEL_SECTIONS } from '../data/kennelSections.js';
@@ -263,7 +265,7 @@ async function loadHub(k) {
   // The roster is the dogs this kennel OWNS. An external/leased dog carries
   // somebody else's kennel (or none) and belongs to no roster of ours — the same
   // rule that makes it scope-transparent everywhere else (spec §3.1a).
-  const roster = dogs.filter((d) => ['owned', 'co_owned'].includes(d.ownership_type) && mine(d));
+  const roster = dogs.filter((d) => ['owned', 'co_owned', 'fostered'].includes(d.ownership_type) && mine(d));
   const kLitters = litters.filter(mine);
   const kSales = sales.filter(mine);
 
@@ -360,13 +362,41 @@ function financesCardHtml(incomeRows, kExpenses) {
 // "You are viewing another kennel" — the switcher's counterpart on the hub, so
 // the page you are reading and the scope the rest of the app is under can be
 // brought into agreement in one click.
-function scopeActionHtml(k) {
+function scopeActionHtml(k, canCopy = false) {
+  const copy = canCopy ? `<button class="btn btn-sm" data-act="copy-setup">Copy setup from…</button>` : '';
   if (getActiveKennelId() === k.id) {
-    return `<p class="field-hint" style="margin-top:10px;">The app is currently scoped to this kennel — lists, hubs, and reports are showing its records.</p>`;
+    return `<p class="field-hint" style="margin-top:10px;">The app is currently scoped to this kennel — lists, hubs, and reports are showing its records.</p>`
+      + (copy ? `<div class="pill-row" style="margin-top:6px;">${copy}</div>` : '');
   }
   return `<div class="pill-row" style="margin-top:10px;">
       <button class="btn btn-sm" data-act="scope-here">Scope the app to ${esc(k.kennel_name)}</button>
+      ${copy}
     </div>`;
+}
+
+// "Copy setup from…" (guide §28.3): another of her own kennels' payment methods,
+// prices, extras, pickup places, waitlist rules, form and programs onto this one,
+// so a second kennel (a foster kennel's own waitlist) runs like her first.
+async function onCopySetup(others) {
+  const from = await selectModal({
+    title: `Copy setup into ${kennel.kennel_name}`,
+    message: `Brings over payment methods, prices, extras, discounts, pickup places, payment schedules, waitlist rules, application form and programs. ${kennel.kennel_name}'s own versions of those are replaced. Its name, logo, website and families stay as they are, and its list doesn't go online until you put it online.`,
+    label: 'Copy from',
+    options: others.map((k) => ({ value: k.id, label: k.kennel_name })),
+    defaultValue: (others.find((k) => k.id === getMyKennelId()) || others[0]).id,
+    confirmLabel: 'Copy setup'
+  });
+  if (!from) return;
+  try {
+    const { programs } = await copyKennelSetup(kennel.id, from);
+    await alertModal({
+      title: 'Setup copied',
+      message: `${kennel.kennel_name} now runs on ${others.find((k) => k.id === from)?.kennel_name || 'that kennel'}'s setup${programs ? `, with ${programs} waitlist program${programs === 1 ? '' : 's'}` : ''}. Change anything here that should differ.`
+    });
+    location.reload();
+  } catch (e) {
+    showError(e.message || String(e));
+  }
 }
 
 async function renderOverview() {
@@ -378,7 +408,11 @@ async function renderOverview() {
     + placementsCardHtml(kSales)
     + financesCardHtml(incomeRows, kExpenses);
   // Not a section: whether the app is scoped here belongs under the heading.
-  els.scope.innerHTML = scopeActionHtml(kennel);
+  const others = editionFlags.multiKennel
+    ? (await kennelRepo.getAll()).filter((k) => k.is_own_kennel && !k.is_archived && k.id !== kennel.id)
+    : [];
+  els.scope.innerHTML = scopeActionHtml(kennel, others.length > 0 && !kennel.is_archived);
+  els.scope.querySelector('[data-act="copy-setup"]')?.addEventListener('click', () => onCopySetup(others));
   els.scope.querySelector('[data-act="scope-here"]')?.addEventListener('click', () => {
     setActiveKennel(kennel.id);
     location.reload();
@@ -1225,7 +1259,7 @@ function testsCard(k) {
 // Never removes a test the breeder pruned from an individual dog; adding an
 // already-present token is a no-op.
 function applyToDogsPanel() {
-  const eligible = allDogs.filter((d) => ['owned', 'co_owned'].includes(d.ownership_type));
+  const eligible = allDogs.filter((d) => ['owned', 'co_owned', 'fostered'].includes(d.ownership_type));
   if (!eligible.length) return `<p class="faint" style="margin-top:8px;">No owned/co-owned dogs to apply to.</p>`;
   const rows = eligible.map((d) => `
     <label class="check-inline" style="display:block; margin:4px 0;">
@@ -1272,7 +1306,7 @@ function pickupCard(k) {
   return `
     <section class="card" data-ks="pickup">
       <h2 style="margin-top:0;">Pickup places</h2>
-      <p class="field-hint">Where families pick up their puppies. Your <strong>standard location</strong> is where every mileage figure starts: use a public place near you, not your home address. Set pickup times on each litter's page.</p>
+      <p class="field-hint">Where families pick up their puppies. Your <strong>standard location</strong> is where every mileage figure starts: use a public place near you, not your home address. Set pickup times on each litter's page, or <a href="kels.html?task=pickup-setup&amp;kennel=${encodeURIComponent(k.id)}">set it all up with Kels</a>.</p>
       <p class="field-hint">A place's <strong>set transport fee</strong> goes on the sale when a family picks up there; leave it blank to charge your fee per mile on its miles. Its miles also block off your drive time, so families never book a time you can't make.</p>
       <div id="pl-list">${(places.length ? places : [{ id: '', label: '', address: '', notes: '', is_standard: true, show_to_families: true }]).map(placeRow).join('')}</div>
       <button type="button" class="btn btn-sm" data-pl="add">+ Add a place</button>
@@ -1315,6 +1349,25 @@ async function onSavePickup() {
   const configProblem = waitlistConfigProblem(waitlist_config);
   if (configProblem) { showError(configProblem); return; }
   try {
+    // A place she removed: kept while a pickup holds it, else its open times go with it.
+    const keptIds = new Set(pickupLocations({ pickup_locations: rows }).map((l) => l.id));
+    const gone = pickupLocations(kennel).filter((l) => !keptIds.has(l.id));
+    let openTimes = [];
+    let actions = null;
+    if (gone.length) {
+      actions = await import('../data/waitlistActions.js');
+      for (const g of gone) {
+        const use = await actions.pickupPlaceUse(kennel.id, g.id);
+        if (use.held) { showError(actions.placeHeldText(g.label, use.held)); return; }
+        openTimes = openTimes.concat(use.open);
+      }
+      if (openTimes.length && !(await confirmModal({
+        title: 'Remove its open times too?',
+        message: `${gone.map((g) => g.label).join(', ')} ${gone.length === 1 ? 'has' : 'have'} ${openTimes.length} open pickup time${openTimes.length === 1 ? '' : 's'} on your litters. Nobody has booked ${openTimes.length === 1 ? 'it' : 'them'}, so ${openTimes.length === 1 ? 'it goes' : 'they go'} with the place.`,
+        confirmLabel: 'Remove them', cancelLabel: 'Go back'
+      }))) return;
+    }
+    if (openTimes.length) await actions.removeOpenPickupTimes(openTimes);
     await kennelRepo.update(kennel.id, { pickup_locations: pickupLocations({ pickup_locations: rows }), waitlist_config });
     await reloadKennel();
     renderConfig();

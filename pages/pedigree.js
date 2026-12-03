@@ -1,7 +1,6 @@
 // pedigree.js — the standalone Pedigree page. Two views (seg tabs):
-//   One dog (default) — picks a root dog (from ?id= or the dropdown), renders the
-//     ancestor tree, and re-centers in place when a node is clicked (updating the
-//     URL so the view is shareable/bookmarkable).
+//   One dog (default) — asks which dog; a dog picked (or ?id=) opens its pedigree on
+//     the dog's hub (dog.html?id=&s=pedigree, assets/dogPedigreeView.js).
 //   Whole kennel (?view=kennel) — every dog connected to its sire and dam at once,
 //     grouped into families (assets/kennelTree.js); a name opens One dog on it.
 //
@@ -95,6 +94,9 @@ async function main() {
     t.classList.toggle('active', (t.dataset.view === 'kennel') === kennelView);
   });
   if (kennelView) return showKennel();
+  // One dog lives on the dog's hub in the forest look (UI Redesign plan batch B): an
+  // address with a dog goes there; without one, this page asks which dog.
+  if (param('id')) { location.replace(`dog.html?id=${encodeURIComponent(param('id'))}&s=pedigree`); return; }
 
   dogs = await dogRepo.getAll({ includeArchived: true, includePedigreeOnly: true });
   if (!dogs.length) {
@@ -106,7 +108,7 @@ async function main() {
   }
   const initial = param('id') || '';
   fillPicker(initial);
-  rootSel.addEventListener('change', () => show(rootSel.value));
+  rootSel.addEventListener('change', () => { if (rootSel.value) location.href = `dog.html?id=${encodeURIComponent(rootSel.value)}&s=pedigree`; });
   gensSel.addEventListener('change', () => currentId && show(currentId));
   await show(initial);
 }

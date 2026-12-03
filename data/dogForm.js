@@ -15,7 +15,8 @@
 //     disagreeing with the dog's);
 //   - statusChoices / ownershipChoices: what the edition offers.
 // Pure: no repos, no DOM.
-import { SEX, DOG_STATUS, DISPOSITION, OWNERSHIP_TYPE, REGISTRATION_TYPE, PARENT_TESTS_SHOWN } from './vocab.js';
+import { breederKennelFor, fosterOwnership } from './puppyDefaults.js';
+import { SEX, DOG_STATUS, DISPOSITION, OWNERSHIP_TYPE, ownershipOffered, REGISTRATION_TYPE, PARENT_TESTS_SHOWN } from './vocab.js';
 
 export const OWNER_REQUIRED = ['external', 'leased_in'];
 export const CO_OWNED = 'co_owned';
@@ -82,8 +83,7 @@ export function statusChoices(flags = {}, current = '') {
   return list.map((o) => [o.value, o.label]);
 }
 export function ownershipChoices(flags = {}, current = '') {
-  const list = flags.externalOwnership ? OWNERSHIP_TYPE : OWNERSHIP_TYPE.filter((o) => ['owned', 'co_owned'].includes(o.value) || o.value === current);
-  return list.map((o) => [o.value, o.label]);
+  return ownershipOffered(flags, current).map((o) => [o.value, o.label]);
 }
 // Female first, as the prototype asks.
 export const sexChoices = () => SEX.filter((o) => o.value !== 'unknown').map((o) => [o.value, o.label]).reverse();
@@ -167,15 +167,23 @@ export function formWarnings(draft, { dogsById = new Map(), littersById = new Ma
   return { plain, dob, parents };
 }
 
-/** A litter picked for a puppy fills what it knows, never over what she typed. */
-export function fromLitter(draft, litter, dogsById = new Map()) {
+/** A litter picked for a puppy fills what it knows, never over what she typed. A foster-in
+ *  litter makes an Owned (or not yet chosen) pup Fostered, its owner the foster partner
+ *  unless she chose another (`myContactId`: her own contact, which the partner replaces). */
+export function fromLitter(draft, litter, dogsById = new Map(), myContactId = null) {
   if (!litter) return draft;
   if (litter.whelp_date && !draft.date_of_birth) draft.date_of_birth = litter.whelp_date;
   if (litter.sire_id && !draft.sire_id) draft.sire_id = litter.sire_id;
   if (litter.dam_id && !draft.dam_id) draft.dam_id = litter.dam_id;
   if (!draft.breeder_kennel_id) {
-    const d = litter.dam_id ? dogsById.get(litter.dam_id) : null;
-    if (d && ['owned', 'co_owned'].includes(d.ownership_type) && d.kennel_id) draft.breeder_kennel_id = d.kennel_id;
+    // Her own dam's kennel, or on a foster-in litter the outside dam's (puppyDefaults).
+    const bred = breederKennelFor(litter, litter.dam_id ? dogsById.get(litter.dam_id) : null);
+    if (bred) draft.breeder_kennel_id = bred;
+  }
+  const foster = fosterOwnership(litter);
+  if (foster && ['', 'owned'].includes(draft.ownership_type || '')) {
+    draft.ownership_type = foster.ownership_type;
+    if (!draft.owner_contact_id || draft.owner_contact_id === myContactId) draft.owner_contact_id = foster.owner_contact_id || '';
   }
   if (!draft.breed) {
     const d = litter.dam_id ? dogsById.get(litter.dam_id) : null;

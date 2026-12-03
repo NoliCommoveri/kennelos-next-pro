@@ -101,6 +101,8 @@ export const PRO_ONLY_STANDALONE = [
   // Kels's "Set up my waitlist" (pages/kels.js imports it on start, only with the waitlist).
   'assets/waitlistSetupUI.js',
   'assets/pickupTransportStep.js',
+  // Kels's "Set up pickup" (pages/kels.js imports it on start, only with the waitlist).
+  'assets/pickupSetupUI.js',
   // Kels's "Review my waitlist" (pages/kels.js imports it on start, only with the
   // waitlist). Its rules, data/waitlistReview.js, stay shared: Today's nudges use them.
   'assets/waitlistReviewUI.js',
@@ -115,6 +117,8 @@ export const PRO_ONLY_STANDALONE = [
   'assets/kelsApplicant.js',
   // Kels's "Add people" (pages/kels.js imports it on start, only with contacts).
   'assets/guidedPeopleUI.js',
+  // Kels's Set up a foster litter (outside dogs and contacts are Pro).
+  'assets/guidedFosterUI.js',
   // Kels's "Set up my application form" (pages/kels.js imports it on start, only
   // with the waitlist) and the fee step it shares with "Set up my waitlist".
   'assets/guidedFormUI.js', 'assets/waitlistFeeStep.js',

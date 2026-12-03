@@ -225,6 +225,7 @@ function programCard() {
     ${puppy ? fChips('disposition', 'Plan', dispositionChoices()) : ''}
     ${puppy && draft.disposition !== 'keeping' ? fChips('intended_registration', 'Intended registration', registrationChoices().slice(1), { toggle: true }) : ''}
     ${fChips('ownership_type', 'Ownership', ownershipChoices(editionFlags, draft.ownership_type))}
+    ${draft.ownership_type === 'fostered' ? `<p class="f-note">${icon('info')}<span>A pup from a foster litter, yours to sell. It goes on this litter’s kennel, its waitlist and its website. The foster partner is the owner.</span></p>` : ''}
     ${OWNER_REQUIRED.includes(draft.ownership_type) || draft.ownership_type === 'leased_out' || draft.owner_contact_id ? fSel('owner_contact_id', 'Owner', contactChoices(draft.owner_contact_id), { required: OWNER_REQUIRED.includes(draft.ownership_type) }) : ''}
     ${co || draft.ownership_type?.startsWith('leased') || offered.length ? `<div class="f-group"><div class="group-label">Co-owners</div>${coChips ? `<div class="chips wrap">${coChips}</div>` : ''}${fSel('_coadd', '', contactChoices('', 'Add a co-owner').filter(([id]) => !offered.includes(id)), { aria: 'Add a co-owner' })}</div>` : ''}
     ${co ? fSel('lives_with_contact_id', 'Lives with', [['', 'You'], ...offered.map((id) => [id, ctx.contactsById.get(id)?.name || 'A co-owner'])]) : ''}
@@ -303,15 +304,18 @@ function onChange(k, { typing } = {}) {
   }
   if (k === 'ownership_type') {
     const v = draft.ownership_type;
-    // Owned: her own contact as the owner, if one is set and none is chosen.
-    if (v === 'owned' && !draft.owner_contact_id) {
-      const me = getMyContactId();
-      if (me && ctx.contactsById.has(me)) draft.owner_contact_id = me;
+    // Owned: her own contact as the owner, if none is chosen (or it was the foster
+    // partner). Fostered: the litter's foster partner, if none is chosen (or it was her).
+    const me = getMyContactId();
+    const partner = ctx.littersById.get(draft.litter_id)?.foster_partner_contact_id || null;
+    if (v === 'owned' && (!draft.owner_contact_id || (partner && draft.owner_contact_id === partner))) {
+      draft.owner_contact_id = me && ctx.contactsById.has(me) ? me : '';
     }
+    if (v === 'fostered' && partner && (!draft.owner_contact_id || draft.owner_contact_id === me)) draft.owner_contact_id = partner;
     // A dog she owns goes in one of her kennels: never an outside one.
     if (SCOPED_OWNERSHIP.has(v) && (!draft.kennel_id || !ctx.kennelsById.get(draft.kennel_id)?.is_own_kennel)) draft.kennel_id = preferredOwnKennelId() || '';
   }
-  if (k === 'litter_id') fromLitter(draft, ctx.littersById.get(draft.litter_id), ctx.dogsById);
+  if (k === 'litter_id') fromLitter(draft, ctx.littersById.get(draft.litter_id), ctx.dogsById, getMyContactId());
   if (k === 'status' && draft.status === 'puppy' && !draft.disposition) draft.disposition = 'undecided';
 }
 function redrawWarnings() {

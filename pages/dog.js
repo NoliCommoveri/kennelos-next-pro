@@ -7,11 +7,14 @@
 //     sale); what needs her (to-dos past their date, planned pairings her warnings flag); the
 //     section tiles. A tile whose screen isn't built opens the old page's section
 //     (dog-legacy.html?s=) until its batch.
+//   - dog.html?id=&s=history | health | pedigree (batch B): the section's own module, loaded
+//     only when opened (assets/dogHistoryView.js, dogHealthView.js, dogPedigreeView.js);
+//     the hub's records aren't read for them. History's band has Add event.
 //   - dog.html?id=&s=profile: Details, the record as facts in groups (Identity, Registration
 //     with the Recorded COI and its own Change, Family, In your program, Online, Notes), with
 //     Edit in the band (dog-edit.html).
 // Old addresses still land (dogHub.oldAddressTarget): ?new=1 and ?pick= go to dog-edit.html;
-// openEvent=, logEvent= and #offspring to the old page's History or Pedigree.
+// openEvent= and logEvent= to dog-event.html; #offspring to the Pedigree section.
 // A dog page reached by id is never scope-filtered (Multi-Kennel Scope Spec §7); another
 // kennel's dog says so above the card. The Demo is read-only: Edit opens but saves nothing,
 // and a move on the hub says why it can't.
@@ -252,13 +255,32 @@ screen.addEventListener('click', async (e) => {
   if (b.hasAttribute('data-coisave')) saveCoi();
 });
 // The COI form's own fields (a chip redraws; typing doesn't).
-wireForm(screen, { state: new Proxy({}, { get: (_, k) => ui.coi?.[k], set: (_, k, v) => { if (ui.coi) ui.coi[k] = v; return true; } }), ui, coerce: (k, v) => v }, { redraw: () => drawDetails() });
+wireForm(screen, { state: new Proxy({}, { get: (_, k) => ui.coi?.[k], set: (_, k, v) => { if (ui.coi) ui.coi[k] = v; return true; } }), ui, coerce: (k, v) => v }, { redraw: () => { if (section === 'profile') drawDetails(); } });
+
+// The sections with their own module: the band's title and action, and the view.
+const VIEWS = {
+  history: { title: 'History', load: () => import('../assets/dogHistoryView.js').then((m) => m.mountHistory), add: (id) => ({ shellAction: 'Add event', shellActionGo: `pages/dog-event.html?dog=${enc(id)}`, shellActionIcon: 'plus' }) },
+  health: { title: 'Health tests', load: () => import('../assets/dogHealthView.js').then((m) => m.mountHealth) },
+  pedigree: { title: 'Pedigree', load: () => import('../assets/dogPedigreeView.js').then((m) => m.mountPedigree) }
+};
+
+async function mountView(key, id) {
+  const v = VIEWS[key];
+  const [dog, mount] = await Promise.all([dogRepo.getById(id), v.load()]);
+  if (!dog) { showError('That dog isn’t in your records. It may have been deleted.'); return; }
+  const name = nameOf(dog);
+  document.title = `${v.title} · ${name} — KennelOS`;
+  Object.assign(screen.dataset, { shellTitle: v.title, shellSub: name }, v.add ? v.add(dog.id) : {});
+  redrawAppbar();
+  await mount({ screen, paint, dog });
+}
 
 async function main() {
   const target = oldAddressTarget(new URLSearchParams(location.search), location.hash);
   if (target) { location.replace(target); return; }
   const id = param('id');
   if (!id) { showError('No dog was named. Open one from Dogs.'); return; }
+  if (VIEWS[param('s')]) { await mountView(param('s'), id); return; }
   D = await load(id);
   if (!D) { showError('That dog isn’t in your records. It may have been deleted.'); return; }
   section = param('s') === 'profile' ? 'profile' : null;

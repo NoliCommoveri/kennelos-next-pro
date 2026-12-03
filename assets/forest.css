@@ -659,7 +659,7 @@ mark { background: var(--p-amber-bg); color: inherit; border-radius: 3px; paddin
 .ped { display: grid; grid-template-columns: repeat(var(--gens), minmax(132px, 1fr)); gap: 8px; min-width: calc(var(--gens) * 140px); }
 .ped-col { display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
 .ped-gh { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ped-node { border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: 8px; padding: 6px 8px; background: var(--surface-2); text-align: left; font: inherit; color: var(--ink); cursor: pointer; min-height: 40px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.ped-node { border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: 8px; padding: 6px 8px; background: var(--surface-2); text-align: left; font: inherit; color: var(--ink); cursor: pointer; min-height: 40px; display: flex; flex-direction: column; justify-content: center; min-width: 0; box-shadow: none; }
 .ped-node b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ped-node small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ped-node.m { border-left-color: var(--p-blue-fg); }
@@ -668,6 +668,7 @@ mark { background: var(--p-amber-bg); color: inherit; border-radius: 3px; paddin
 .ped-node.add { border-style: dashed; border-left-width: 1px; background: none; color: var(--primary); font-weight: 600; font-size: 13px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 4px; }
 .ped-node.add i[data-lucide], .ped-node.add svg.lucide { width: 14px; height: 14px; }
 .ped-node.none { border: 0; background: none; cursor: default; }
+.ped-node.unknown { border-style: dashed; border-left-width: 1px; background: none; color: var(--faint); font-size: 13px; cursor: default; }
 @container app (min-width: 760px) {
   .type-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
