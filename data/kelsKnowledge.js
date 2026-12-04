@@ -64,7 +64,7 @@ export const PLACES = [
     where: (nav) => `Everything that's happened to a dog (shots, vet visits, heats, weights) is on its page under ${nav('pages/dogs.html')}, in its history. Tell me the dog's name and I'll take you there.` },
 
   // Breeding
-  { id: 'breeding', title: 'Breeding', href: 'breeding.html', keywords: ['breeding', 'pairings', 'litters', 'heats'],
+  { id: 'breeding', title: 'Breedings', href: 'breeding.html', keywords: ['breedings', 'breeding', 'pairings', 'litters', 'heats'],
     where: (nav) => `${nav('pages/breeding.html')} in the menu shows each breeding with its litter and puppies, newest first.` },
   { id: 'pairings', title: 'Pairings', href: 'pairings.html', keywords: ['pairings', 'pairing', 'breedings', 'matings', 'planned breeding'],
     where: (nav) => `Pairings (planned and actual breedings) are under ${nav('pages/breeding.html')}.` },
@@ -72,8 +72,8 @@ export const PLACES = [
     where: (nav) => `Litters, whelped and expected, are under ${nav('pages/breeding.html')}. Each litter's page has its puppies, prices and sales.` },
   { id: 'heat-log', title: 'Log a heat', href: 'breeding.html', keywords: ['heat', 'season', 'in heat', 'log heat', 'heat cycle', 'progesterone'],
     where: (nav) => `${nav('pages/breeding.html')} has a + Log heat cycle button. A dog's heats are in its history too.` },
-  { id: 'active-breeding', title: 'Active Breeding', href: 'active-breeding.html', keywords: ['active breeding', 'export pairings', 'breeding table'],
-    where: 'Active Breeding is every pairing and litter in one table, to search, filter and export to CSV.' },
+  { id: 'active-breeding', title: 'Active dams', href: 'active-breeding.html', keywords: ['active dams', 'active breeding', 'export pairings', 'breeding table'],
+    where: 'Active dams is every pairing and litter in one table, to search, filter and export to CSV.' },
   { id: 'live-births', title: 'Live-Birth Summary', href: 'live-births.html', keywords: ['live births', 'born alive', 'birth outcomes', 'survival'],
     where: 'The Live-Birth Summary has each litter\'s birth outcomes and its live percentage.' },
   { id: 'feeding-schedules', title: 'Feeding schedules', href: 'breed-feeding-schedules.html', flag: 'feedingSchedule', keywords: ['feeding', 'food amounts', 'feeding chart', 'diet'],

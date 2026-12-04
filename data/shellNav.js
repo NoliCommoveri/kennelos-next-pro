@@ -13,7 +13,7 @@ export const TABS = [
   { key: 'home', label: 'Home', icon: 'house', path: 'pages/today.html' },
   { key: 'waitlist', label: 'Waitlist', icon: 'list-ordered', path: 'pages/waitlist.html', flag: 'waitlist' },
   { key: 'dogs', label: 'Dogs', icon: 'dog', path: 'pages/dogs.html' },
-  { key: 'litters', label: 'Litters', icon: 'paw-print', path: 'pages/breeding.html' },
+  { key: 'litters', label: 'Breedings', icon: 'paw-print', path: 'pages/breeding.html' },
   { key: 'business', label: 'Business', icon: 'briefcase', path: 'pages/business.html' },
   { key: 'more', label: 'More', icon: 'ellipsis', path: 'pages/more.html' },
 ];
@@ -80,8 +80,8 @@ export const hubRows = (rows, flags, hidden) =>
 const TAB_PAGES = {
   home: ['today', 'dashboard', 'reminders', 'upcoming', 'calendar', 'board', 'scheduled-placements'],
   waitlist: ['waitlist', 'waitlist-entry', 'waitlist-programs', 'waitlist-import', 'waitlist-form', 'waitlist-publish'],
-  dogs: ['dogs', 'dog', 'dog-edit', 'dog-event', 'dog-legacy', 'dog-stud', 'roster', 'pedigree', 'pedigree-import', 'dog-cards', 'dog-import'],
-  litters: ['breeding', 'pairings', 'pairing', 'litters', 'litter', 'active-breeding', 'live-births', 'litter-import', 'pairing-import', 'breed-feeding-schedules'],
+  dogs: ['dogs', 'dog', 'dog-edit', 'dog-event', 'dog-stud', 'dog-title', 'roster', 'pedigree', 'pedigree-import', 'dog-cards', 'dog-import'],
+  litters: ['breeding', 'pairings', 'pairing', 'litters', 'litter', 'active-breeding', 'live-births', 'litter-import', 'pairing-import', 'breed-feeding-schedules', 'breeding-add'],
   business: ['business', 'sales', 'sale', 'sale-import', 'stud-services', 'stud-service', 'stud-service-import', 'contracts', 'contract',
     'contacts', 'contact', 'contact-import', 'do-not-sell', 'financials', 'expense-import', 'reports', 'year-review', 'accounts', 'invoice'],
   more: ['more', 'settings', 'documents', 'shows', 'companion', 'furever', 'assistant', 'import-export', 'import-batch', 'kels',

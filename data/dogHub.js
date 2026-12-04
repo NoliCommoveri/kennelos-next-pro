@@ -7,15 +7,17 @@
 //   - attention: what needs her about this dog (to-dos past their date, planned pairings
 //            her warnings flag);
 //   - tiles: one per section, each with a line, in the prototype's rules: a pedigree-only
-//            ancestor shows only Details and Pedigree (Bring into use first); every dog she
-//            owns has Sale; her breeding dogs always have Litters and Pairings (a female's
-//            bookings with outside studs count under Pairings); At stud on her Active
-//            breeding males; Shows & titles past puppyhood; Contracts when one names the dog
-//            or it's co-owned or leased; Documents where the edition keeps them.
-// Pure: the page reads the records and passes them in. A tile's `href` is where it opens;
-// a section not yet in the forest look opens the old page's section (dog-legacy.html?s=),
-// until its batch (§5.8).
+//            ancestor shows only Details and Pedigree (Bring into use first); Relatives where
+//            the edition has line management; every dog she could sell has Sale; Breedings
+//            (its pairings and litters, a female's outside-stud bookings) on any dog that has
+//            one and always on her breeding dogs; Contracts on every dog she owns (Pro) and any
+//            a contract names; At stud on her Active breeding males; Shows & titles past
+//            puppyhood; Documents where the edition keeps them; Dog card on a sold or placed
+//            dog (§5.7 items 14–20, batch C).
+// Pure: the page reads the records and passes them in. A tile's `href` is where it opens.
+// The section rules themselves are data/dogSections.js.
 import { ageText, plural, usd, STATUS_PILL, DISP_PILL } from './dogLists.js';
+import { breedingGroups, breedingsLine, contractGroups, saleParts, dogCardLine, showParts, showsLine } from './dogSections.js';
 
 export const DISP_TONE = { undecided: 'amber', available: 'blue', keeping: 'green', placed: 'green', health_hold: 'amber' };
 const DISP_LINE = {
@@ -29,8 +31,6 @@ export const STAGE_PICKS = ['undecided', 'available', 'keeping', 'health_hold'];
 const OPEN_SALE = new Set(['deposit_pending', 'deposit_paid', 'paid_in_full']);
 const LIVE_BOOKING = new Set(['arranged', 'in_progress']);
 const CO_OWNERSHIP = new Set(['co_owned', 'leased_in', 'leased_out']);
-// Contracts that are about a dog itself, not a sale or a stud service (§5.7 item 4).
-export const DOG_CONTRACT_TYPES = new Set(['lease', 'co_own', 'foster', 'other']);
 export const TEST_EVENT_TYPES = new Set(['genetic_test', 'ofa_pennhip', 'breed_specific_test']);
 
 const ymd = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
@@ -45,15 +45,17 @@ export const isOwned = (d) => Boolean(d) && !d.pedigree_only && d.status !== 'ex
 export const canSell = (d) => isOwned(d) && d.ownership_type !== 'leased_in' && d.status !== 'deceased';
 export const isBreeding = (d) => ['active_breeding', 'retired_breeding'].includes(d?.status);
 
-/** The hub's sections drawn in the forest look on dog.html itself (&s=). */
-export const FOREST_SECTIONS = ['profile', 'history', 'health', 'pedigree'];
+/** The hub's sections drawn on dog.html itself (&s=). */
+export const FOREST_SECTIONS = ['profile', 'history', 'health', 'pedigree', 'sale', 'breedings', 'contracts', 'shows', 'expenses', 'relatives'];
+// Old section keys that land on a new one: Litters and Pairings are one Breedings (§5.7 item 20).
+export const SECTION_ALIASES = { litters: 'breedings', pairings: 'breedings' };
 
-/** Where a section opens: the forest screen when built, else the old page's section. */
+/** Where a section opens. */
 export function sectionHref(dogId, key) {
-  if (key === 'stud') return `dog-stud.html?id=${enc(dogId)}`;
-  if (FOREST_SECTIONS.includes(key)) return `dog.html?id=${enc(dogId)}&s=${enc(key)}`;
-  if (key === 'docs') return `documents.html?dog=${enc(dogId)}`;
-  return `dog-legacy.html?id=${enc(dogId)}&s=${enc(key)}`;
+  const k = SECTION_ALIASES[key] || key;
+  if (k === 'stud') return `dog-stud.html?id=${enc(dogId)}`;
+  if (k === 'docs') return `documents.html?dog=${enc(dogId)}`;
+  return `dog.html?id=${enc(dogId)}&s=${enc(FOREST_SECTIONS.includes(k) ? k : 'profile')}`;
 }
 
 /** The header card. */
@@ -109,9 +111,13 @@ export function hubStage(dog, { sales = [], buyerName = () => '' } = {}) {
  *   pairings: every pairing; planned ones with this dog are checked with `warnFor`
  *   warnFor:  (pairing) → [{ text }] from pairingWarnings, or [] (the page builds it)
  */
-export function hubAttention(dog, { overdue = [], pairings = [], warnFor = () => [], nameOf = dogName, dogsById = new Map(), today }) {
+export function hubAttention(dog, { overdue = [], pairings = [], warnFor = () => [], nameOf = dogName, dogsById = new Map(), today, toSign = [], signerName = () => '' }) {
   if (dog.pedigree_only) return [];
   const out = [];
+  // Contracts sent and waiting on a signature (§5.7 item 14).
+  for (const c of toSign) {
+    out.push({ icon: 'file-pen-line', tone: 'amber', title: `${c.title || 'Contract'} · waiting on ${signerName(c) || 'a signature'}`, sub: c.updated_at ? `Sent ${short(String(c.updated_at).slice(0, 10))}` : 'Sent', href: `contract.html?id=${enc(c.id)}` });
+  }
   for (const p of pairings) {
     if (p.is_archived || p.status !== 'planned' || (p.sire_id !== dog.id && p.dam_id !== dog.id)) continue;
     const w = warnFor(p);
@@ -133,7 +139,7 @@ export function hubAttention(dog, { overdue = [], pairings = [], warnFor = () =>
  *           dogsById, flags (editionFlags), today }
  */
 export function hubTiles(dog, data) {
-  const { events = [], expenses = [], litters = [], pairings = [], sales = [], studServices = [], contracts = [], documents = [], buyerName = () => '', dogsById = new Map(), flags = {}, today } = data;
+  const { events = [], expenses = [], litters = [], pairings = [], sales = [], studServices = [], contracts = [], documents = [], buyerName = () => '', dogsById = new Map(), flags = {}, today, relatives = '' } = data;
   const parent = (id) => (id && dogsById.get(id) ? dogName(dogsById.get(id)) : 'Unknown');
   const tile = (key, icon, title, sub) => ({ key, icon, title, sub, href: sectionHref(dog.id, key) });
   const details = `${dog.registration_number || dog.registry ? 'Registered' : dog.status === 'puppy' ? 'Not registered yet' : 'Not registered'}${dog.pedigree_only ? ' · pedigree only' : dog.microchip_id ? ' · microchipped' : ''}`;
@@ -149,24 +155,23 @@ export function hubTiles(dog, data) {
     tile('history', 'history', 'History', evs.length ? `${plural(evs.length, 'event')} · last ${short(evs[0].event_date)}` : 'Nothing logged yet'),
     tile('health', 'shield-check', 'Health tests', tests.length || planned ? [tests.length && `${tests.length} done`, planned && `${planned} planned`].filter(Boolean).join(' · ') : 'None yet')
   ];
+  if (flags.lineManagement) out.push(tile('relatives', 'users', 'Relatives', relatives || 'Relationships across your program'));
   if (canSell(dog)) {
-    const mine = sales.filter((s) => s.dog_id === dog.id && !s.is_archived);
-    const sale = mine.find((s) => OPEN_SALE.has(s.status)) || mine.find((s) => s.status === 'delivered');
+    const sale = saleParts(dog, sales).current;
     const sub = sale ? [buyerName(sale.buyer_contact_id), sale.status === 'delivered' ? 'went home' : (sale.status === 'paid_in_full' ? 'paid in full' : sale.status === 'deposit_paid' ? 'deposit in' : 'deposit due')].filter(Boolean).join(' · ')
       : dog.status === 'puppy' ? (DISP_PILL[dog.disposition || 'undecided'] || DISP_PILL.undecided)[0] : 'Not for sale';
     out.push(tile('sale', 'tag', 'Sale', sub));
   }
-  const ls = litters.filter((l) => live(l) && (l.sire_id === dog.id || l.dam_id === dog.id));
+  const bg = breedingGroups(dog, { litters, pairings, studServices });
   const breeding = isBreeding(dog) && isOwned(dog);
-  if (ls.length || breeding) {
-    const pups = ls.reduce((n, l) => n + (Number(l.puppies_born_alive ?? l.puppies_born_total) || 0), 0);
-    out.push(tile('litters', 'paw-print', 'Litters', ls.length ? `${ls.length}${pups ? ` · ${plural(pups, 'puppy', 'puppies')} so far` : ''}` : 'None yet'));
-  }
-  const ps = pairings.filter((p) => live(p) && (p.sire_id === dog.id || p.dam_id === dog.id));
-  const books = dog.sex === 'female' ? studServices.filter((s) => live(s) && s.our_dog_id === dog.id) : [];
-  if (ps.length || books.length || breeding) {
-    const sub = [ps.length && plural(ps.length, 'pairing'), books.length && plural(books.length, 'stud booking')].filter(Boolean).join(' · ');
-    out.push(tile('pairings', 'heart-handshake', 'Pairings', sub || 'None yet'));
+  if (bg.count || breeding) out.push(tile('breedings', 'paw-print', 'Breedings', breedingsLine(bg, { plural }) || 'None yet'));
+  // Contracts on every dog she owns (§5.7 item 14), and any dog a contract names.
+  const cg = contractGroups(dog, { contracts, sales, studServices });
+  const co = CO_OWNERSHIP.has(dog.ownership_type);
+  if (flags.contracts && (isOwned(dog) || cg.all.length)) {
+    const coLine = co && dog.ownership_type === 'co_owned' ? 'Co-owned' : co ? 'Leased' : '';
+    const n = cg.all.length;
+    out.push(tile('contracts', 'file-pen-line', 'Contracts', n || coLine ? [coLine, n && plural(n, 'contract'), cg.toSign.length && `${cg.toSign.length} to sign`].filter(Boolean).join(' · ') : 'None yet'));
   }
   if (flags.studServices && isOwned(dog) && dog.sex === 'male' && dog.status === 'active_breeding') {
     const offer = dog.at_stud?.offered ? dog.at_stud : null;
@@ -174,33 +179,21 @@ export function hubTiles(dog, data) {
     out.push(tile('stud', 'concierge-bell', 'At stud', offer ? `Offered${offer.fee ? ` · ${usd(offer.fee)}` : ''}${nb ? ` · ${plural(nb, 'booking')}` : ''}` : 'Not offered'));
   }
   if (flags.shows && !['puppy', 'external_reference'].includes(dog.status)) {
-    const titles = (Array.isArray(dog.titles) ? dog.titles : []).map((t) => t?.abbr).filter(Boolean);
-    out.push(tile('shows', 'trophy', 'Shows & titles', titles.length ? titles.join(' ') : 'No titles yet'));
+    out.push(tile('shows', 'trophy', 'Shows & titles', showsLine(showParts(dog, events, { today }), { short }) || 'No shows or titles yet'));
   }
   const year = String(today || '').slice(0, 4);
   const spent = expenses.filter((x) => live(x) && String(x.date || x.expense_date || '').startsWith(year)).reduce((n, x) => n + (Number(x.amount) || 0), 0);
   out.push(tile('expenses', 'receipt', 'Expenses', spent ? `${usd(spent)} this year` : expenses.some(live) ? 'None this year' : 'None logged'));
   out.push(pedigree);
-  const dogContracts = contracts.filter((c) => live(c) && DOG_CONTRACT_TYPES.has(c.contract_type));
-  if (flags.contracts && (dogContracts.length || CO_OWNERSHIP.has(dog.ownership_type))) {
-    out.push(tile('contracts', 'file-pen-line', 'Contracts', dogContracts.length ? plural(dogContracts.length, 'contract') : 'None yet'));
-  }
   if (flags.documents) {
     const docs = documents.filter(live);
     out.push(tile('docs', 'file-text', 'Documents', docs.length ? plural(docs.length, 'document') : 'None yet'));
   }
+  // A sold or placed dog's Dog card, before one is sent (§5.7 item 16).
+  const card = flags.dogCards && canSell(dog) ? dogCardLine(dog, sales) : null;
+  if (card) out.push({ key: 'dogcard', icon: 'send', title: 'Dog card', sub: card, href: `dog-cards.html?dog=${enc(dog.id)}` });
   return out;
 }
-
-// The old page's sections each key opens (dog-legacy.html?s=), until its batch.
-export const LEGACY_SECTIONS = {
-  sale: { title: 'Sale', ids: ['sales-section'] },
-  litters: { title: 'Litters', ids: ['litters-section'] },
-  pairings: { title: 'Pairings', ids: ['pairings-section', 'stud-services-section'] },
-  shows: { title: 'Shows & titles', ids: ['show-record-section'] },
-  expenses: { title: 'Expenses', ids: ['expenses-section'] },
-  contracts: { title: 'Contracts', ids: ['contracts-section'] }
-};
 
 /** Where an old dog.html address goes now: null to stay on the hub. */
 export function oldAddressTarget(params, hash = '') {
@@ -218,7 +211,6 @@ export function oldAddressTarget(params, hash = '') {
   }
   if (hash === '#offspring') return `dog.html?id=${enc(id)}&s=pedigree#offspring`;
   const s = get('s');
-  if (s && s !== 'profile' && LEGACY_SECTIONS[s]) return sectionHref(id, s);
-  if (s === 'stud' || s === 'docs') return sectionHref(id, s);
+  if (SECTION_ALIASES[s] || s === 'stud' || s === 'docs') return sectionHref(id, s);
   return null;
 }

@@ -43,11 +43,25 @@ export const pairingRepo = {
     return base.create(data);
   },
 
-  async update(id, changes) {
+  // A changed breeding date goes to its expected litter (UI Redesign plan §5.7 item 22,
+  // data/litterPairing.litterChangesFor): its due date follows unless she set it. A save
+  // that came from the litter (`fromLitter`) carries nothing back.
+  async update(id, changes, { fromLitter = false } = {}) {
     const existing = await db.pairings.get(id);
     if (!existing) throw new Error(`pairings: no record with id ${id}`);
     validatePairing({ ...existing, ...changes });
-    return base.update(id, changes);
+    const saved = await base.update(id, changes);
+    if (!fromLitter && 'last_observed_date' in changes) {
+      const litters = await db.litters.where('pairing_id').equals(id).toArray();
+      const { litterChangesFor } = litters.length ? await import('./litterPairing.js') : {};
+      for (const l of litters.filter((x) => !x.is_archived)) {
+        const lc = litterChangesFor(existing, saved, l);
+        if (!Object.keys(lc).length) continue;
+        const { litterRepo } = await import('./litterRepo.js'); // the litter carries the due date back
+        await litterRepo.update(l.id, lc);
+      }
+    }
+    return saved;
   },
 
   // Pairings in which a dog appears as sire or dam — powers the derived

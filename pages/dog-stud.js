@@ -3,7 +3,8 @@
 // females and, if so, his fee, how he's available (Natural, Chilled, Frozen) and who he's open
 // to; then his bookings (live's stud services on him), each opening its record. Saving writes
 // `Dog.at_stud` ({ offered, fee, how[], open_to }; data/dogLists.js reads it). Turning it off
-// keeps the bookings he has. Only her Active breeding males have the setting.
+// keeps the bookings he has. Add booking (+ New on Bookings) opens a new stud service with
+// him filled in (Redesign plan §5.7 item 17). Only her Active breeding males have the setting.
 import { dogRepo } from '../data/dogRepo.js';
 import { contactRepo } from '../data/contactRepo.js';
 import { studServiceRepo } from '../data/studServiceRepo.js';
@@ -32,6 +33,8 @@ function paint(html) {
 let dog = null, bookings = [], names = new Map();
 let form = null; // { on, fee, how[], who }
 
+const addBooking = () => `stud-service.html?new=1&dog=${encodeURIComponent(dog.id)}`;
+
 function draw() {
   const nb = bookings.filter((b) => LIVE.includes(b.status)).length;
   const sw = `<div class="f-switch"><span>Offered to outside females</span><button type="button" class="switch" role="switch" aria-checked="${form.on}" aria-label="Offered to outside females" data-on></button></div>`;
@@ -47,7 +50,8 @@ function draw() {
     return `<button type="button" class="row" data-href="stud-service.html?id=${encodeURIComponent(b.id)}"><span class="row-ic${b.status === 'arranged' ? ' amber' : b.status === 'failed' ? ' gray' : ''}">${icon(b.status === 'arranged' ? 'truck' : b.status === 'failed' ? 'x' : 'concierge-bell')}</span><span class="row-main"><span class="row-t">${esc(her)}${p ? `<span class="pill ${p[1]}">${esc(p[0])}</span>` : ''}</span><span class="row-s">${esc([who, when && fmt(when)].filter(Boolean).join(' · '))}</span></span><span class="row-end">${chev}</span></button>`;
   }).join('');
   paint(`<section class="card app-card"><div class="form-stack">${sw}${fields}</div></section><div class="actions-2"><button type="button" class="btn-2" data-cancel>Cancel</button><button type="button" class="primary-btn" data-save>${icon('check')}Save</button></div>
-    ${rows ? `<div class="group-label">Bookings</div><section class="card"><div class="rows">${rows}</div></section>` : ''}`);
+    ${rows ? `<div class="label-row"><div class="group-label">Bookings</div><button type="button" class="set-link" data-href="${esc(addBooking())}" aria-label="New booking">${icon('plus')}New</button></div><section class="card"><div class="rows">${rows}</div></section>`
+    : `<section class="card"><div class="rows"><button type="button" class="row" data-href="${esc(addBooking())}"><span class="row-ic">${icon('plus')}</span><span class="row-main"><span class="row-t">Add booking</span><span class="row-s">A female coming to him, or his semen going out</span></span><span class="row-end">${chev}</span></button></div></section>`}`);
 }
 
 async function save() {

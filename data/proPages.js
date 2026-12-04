@@ -18,6 +18,9 @@ export const PRO_ONLY_PAGES = [
   'stud-services.html', 'stud-service.html', 'stud-service-import.html',
   // A male's At stud setting (Dogs tab, forest look): offered with stud services
   'dog-stud.html',
+  // Add title and Edit title, opened from Shows & titles (show tracking is Pro; Lite keeps
+  // titles in Edit)
+  'dog-title.html',
   // Contracts
   'contracts.html', 'contract.html',
   // Reports (all)
@@ -78,6 +81,9 @@ export const PRO_ONLY_STANDALONE = [
   // actions) stays shared, like every repo.
   'assets/waitlistUI.js',
   'assets/programIcons.js',
+  // A dog's Contracts, Shows & titles and Relatives screens: dog.js imports each only when
+  // its flag is on (contracts, shows, lineManagement), so Lite never requests them.
+  'assets/dogContractsView.js', 'assets/dogShowsView.js', 'assets/dogRelativesView.js',
   // The Litter page's waitlist picks panel — litter.js imports it dynamically only
   // when editionFlags.waitlist is on, so Lite never requests it.
   'assets/waitlistPicksPanel.js',

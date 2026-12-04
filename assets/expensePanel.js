@@ -131,7 +131,7 @@ export function wireAccountField(modal, p, accounts) {
 
 // A small modal for creating/editing one expense. Resolves via onSaved. The
 // subject is fixed by the panel's context and never editable here.
-async function openExpenseForm({ subjectType, subjectId, expense = null, onSaved }) {
+export async function openExpenseForm({ subjectType, subjectId, expense = null, onSaved }) {
   const isEdit = !!expense;
   let currentFile = null;
   if (expense?.receipt_file_id) {

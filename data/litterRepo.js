@@ -8,6 +8,7 @@ import { LITTER_REFERENCES } from './referenceRegistry.js';
 import { assertOwnKennel } from './kennelScope.js';
 import { FOSTER_DIRECTION, FOSTER_COMP_MODEL, LITTER_DELIVERY_TYPE, LITTER_CSECTION_REASON, DAM_COMPLICATION } from './vocab.js';
 import { enforceLitterCap } from './editionConfig.js';
+import { pairingRepo } from './pairingRepo.js';
 
 const base = makeRepo('litters', LITTER_REFERENCES);
 
@@ -72,6 +73,17 @@ function validateLitter(candidate) {
   // enterable (Stage 3 Brief §3). Status is not a locked state machine.
 }
 
+// What a litter save writes to its pairing (only what differs; nothing for none). FROM_LITTER
+// tells pairingRepo not to carry the breeding date back (it's an option, not a field).
+const FROM_LITTER = Object.freeze({ fromLitter: true });
+async function carryToPairing(litter) {
+  if (!litter.pairing_id) return;
+  const pairing = await db.pairings.get(litter.pairing_id);
+  const { pairingChangesFor } = await import('./litterPairing.js'); // only a save needs the rules
+  const changes = pairingChangesFor(litter, pairing);
+  if (Object.keys(changes).length) await pairingRepo.update(pairing.id, changes, FROM_LITTER);
+}
+
 export const litterRepo = {
   ...base,
 
@@ -82,14 +94,18 @@ export const litterRepo = {
     // Edition cap hook (§3/§4 of the cap spec). Default (Pro/shared) is a no-op;
     // Lite throws CapExceededError here when creating a litter at the cap.
     await enforceLitterCap({ candidate: data });
-    return base.create(data);
+    const saved = await base.create(data);
+    await carryToPairing(saved);
+    return saved;
   },
 
   async update(id, changes) {
     const existing = await db.litters.get(id);
     if (!existing) throw new Error(`litters: no record with id ${id}`);
     validateLitter({ ...existing, ...changes });
-    return base.update(id, changes);
+    const saved = await base.update(id, changes);
+    if (!saved.is_archived) await carryToPairing(saved);
+    return saved;
   },
 
   // The litter produced by a pairing (Data Model §5.3: derived, never stored on

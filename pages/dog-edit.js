@@ -5,8 +5,9 @@
 //     program, Online), with every field live keeps (§5.7 item 8: notes and Birth date
 //     estimated in Who; other registrations and the breeder kennel in Papers; co-owners in In
 //     your program; the photos link, health tests on family pages and a female's heats on
-//     your website in Online; intended registration with the puppy's plan), the titles until
-//     Shows & titles is built (Batch C), then Save. At the foot: Archive (Lite: Remove from
+//     your website in Online; intended registration with the puppy's plan), the titles where
+//     the edition has no Shows & titles (Lite; elsewhere they're on Shows & titles, batch C),
+//     then Save. At the foot: Archive (Lite: Remove from
 //     program, live's departure, asked plainly first; §5.7 item 2), then "Entered by mistake?
 //     Delete it", which a dog anything points to can't do (it says what).
 //   - ?id=&bringin=1: Bring into use (§5.7 item 1): ownership and status start empty, to be
@@ -275,7 +276,7 @@ function draw() {
     const puppy = draft.status === 'puppy' && ui.kind !== 'young';
     body += isNew && puppy ? parentsCard() + whoCard() : boughtCard() + whoCard() + parentsCard();
     body += warningsHtml();
-    if (!isNew || ui.more) body += papersCard() + titlesCard() + programCard() + onlineCard();
+    if (!isNew || ui.more) body += papersCard() + (editionFlags.shows ? '' : titlesCard()) + programCard() + onlineCard();
     else body += `<button type="button" class="set-link more-link" data-more>${icon('plus')}More fields</button>`;
     body += kit.saveBar(ctx.bringIn ? 'Bring into use' : isNew ? 'Save dog' : 'Save');
     body += footHtml();

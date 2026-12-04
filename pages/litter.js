@@ -271,10 +271,10 @@ function syncMismatches(l) {
   if (!pairing) return [];
   const out = [];
   if (l.dam_id && pairing.dam_id && l.dam_id !== pairing.dam_id) {
-    out.push(`This litter's dam (${dogName(l.dam_id) || '—'}) doesn't match the linked pairing's dam (${dogName(pairing.dam_id) || '—'}).`);
+    out.push(`Saving changes the pairing's dam from ${dogName(pairing.dam_id) || '—'} to ${dogName(l.dam_id) || '—'}, to match this litter.`);
   }
   if (l.sire_id && pairing.sire_id && l.sire_id !== pairing.sire_id) {
-    out.push(`This litter's sire (${dogName(l.sire_id) || '—'}) doesn't match the linked pairing's sire (${dogName(pairing.sire_id) || '—'}).`);
+    out.push(`Saving changes the pairing's sire from ${dogName(pairing.sire_id) || '—'} to ${dogName(l.sire_id) || '—'}, to match this litter.`);
   }
   return out;
 }
@@ -374,8 +374,21 @@ function renderEdit() {
   });
   // Delivery shows only once the status is Whelped or later, so a status change
   // redraws the form with it (or without it).
-  document.getElementById('f-status').addEventListener('change', () => {
+  // Moving an expected litter to Whelped or later asks when they were born (§5.7 item 24):
+  // the whelp date and the ready date 56 days on come from her answer; nothing fills in
+  // today by itself. Cancel keeps the old stage.
+  document.getElementById('f-status').addEventListener('change', async (e) => {
+    const was = ctx.draft.status;
     ctx.draft = readForm();
+    if (WHELPED_OR_LATER.includes(e.target.value) && !WHELPED_OR_LATER.includes(was)) {
+      const { askWhenBorn } = await import('../assets/whenBorn.js');
+      const born = await askWhenBorn(ctx.draft.whelp_date);
+      if (!born) ctx.draft.status = was;
+      else {
+        ctx.draft.whelp_date = born;
+        ctx.draft.estimated_ready_date = addDaysToYMD(born, READY_DAYS_AFTER_WHELP);
+      }
+    }
     renderEdit();
   });
   // Choosing a pairing fills dam/sire from it (only when those are still empty,
@@ -680,48 +693,6 @@ function maybeAskDelivery(litter) {
   });
 }
 
-// Soft-suggestion prompt: when a litter is created whelped-or-later, or first
-// crosses into that band, offer to sync its linked pairing's status to match (prefilled
-// "Whelped", but editable — the pairing's real state might be something else
-// entirely by then). Skipped silently when there's no linked pairing, or the
-// pairing is already "Whelped".
-function maybePromptPairingWhelped(litter) {
-  if (!litter.pairing_id) return Promise.resolve();
-  const pairing = ctx.pairingsById.get(litter.pairing_id);
-  if (!pairing || pairing.status === 'whelped') return Promise.resolve();
-
-  return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
-      <h2 style="margin-top:0;">Update the linked pairing's status?</h2>
-      <p class="muted">This litter is now "${esc(descriptor(LITTER_STATUS, litter.status).label)}" — the linked pairing is still "${esc(descriptor(PAIRING_STATUS, pairing.status).label)}".</p>
-      <div class="field">
-        <label>Pairing status</label>
-        <select id="pw-status">${vocabOptions(PAIRING_STATUS, 'whelped')}</select>
-      </div>
-      <div id="pw-error"></div>
-      <div class="form-actions">
-        <button class="btn btn-primary" id="pw-confirm">Confirm</button>
-        <button class="btn" id="pw-skip">Skip</button>
-      </div>
-    </div>`;
-    document.body.appendChild(overlay);
-    const close = () => { overlay.remove(); resolve(); };
-    overlay.querySelector('#pw-skip').addEventListener('click', close);
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-    overlay.querySelector('#pw-confirm').addEventListener('click', async () => {
-      const status = overlay.querySelector('#pw-status').value;
-      if (!status) { close(); return; }
-      try {
-        await pairingRepo.update(pairing.id, { status });
-        close();
-      } catch (e) {
-        overlay.querySelector('#pw-error').innerHTML = `<div class="inline-error">${esc(e.message || String(e))}</div>`;
-      }
-    });
-  });
-}
 
 // --- Her website's two moments (KennelPort plan 5.3): asked, never changed for her ---
 
@@ -854,7 +825,6 @@ async function doSave() {
       // A litter recorded after the fact is often created already whelped.
       if (WHELPED_OR_LATER.includes(saved.status)) {
         await maybeAskDelivery(saved);
-        await maybePromptPairingWhelped(saved);
         if (LIVE_LITTER_STATUSES.includes(saved.status)) await maybeAskDepositsDate(saved);
       }
       location.href = `litter.html?id=${encodeURIComponent(saved.id)}`;
@@ -878,7 +848,6 @@ async function doSave() {
       await maybeAskDelivery(saved);
       ctx.original = await litterRepo.getById(saved.id);
       renderAll();
-      await maybePromptPairingWhelped(saved);
     }
     // Her website (KennelPort plan 5.3): leaving Expected, then Sold or Closed.
     const ended = (st) => ['sold', 'closed'].includes(st);
@@ -1210,10 +1179,8 @@ async function main() {
   if (isNew) {
     ctx.mode = 'new';
     ctx.draft = blankLitter();
-    // Suggest the day it's being created as the whelp date (most litters are
-    // recorded as they arrive), and the ready date 8 weeks on. Both editable.
-    ctx.draft.whelp_date = todayYMD();
-    ctx.draft.estimated_ready_date = addDaysToYMD(ctx.draft.whelp_date, READY_DAYS_AFTER_WHELP);
+    // No date fills in by itself (UI Redesign plan §5.7 item 24): she types the whelp date, or
+    // marking it whelped asks when; a pairing's due date comes with it below.
     // Pre-fill from a pairing when arriving via "Create Litter from this Pairing".
     const pairingId = param('pairing');
     if (pairingId && ctx.pairingsById.has(pairingId)) {
@@ -1226,6 +1193,12 @@ async function main() {
       // Its date is the pairing's due date (else 63 days after the first date),
       // never the day it was typed in, and the ready date follows (review K09-3).
       ctx.draft.whelp_date = p.expected_due_date || (p.planned_date ? addDaysToYMD(p.planned_date, 63) : '');
+      // Marked Whelped on the pairing, she's said when they were born (&whelp=).
+      const born = param('whelp');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(born || '') && born <= todayYMD()) {
+        ctx.draft.status = 'whelped';
+        ctx.draft.whelp_date = born;
+      }
       ctx.draft.estimated_ready_date = ctx.draft.whelp_date ? addDaysToYMD(ctx.draft.whelp_date, READY_DAYS_AFTER_WHELP) : '';
     }
     // "Show this on the website?" pre-ticked from its pairing, else when the dam is

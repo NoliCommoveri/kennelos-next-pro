@@ -149,6 +149,9 @@ export const editionFlags = {
   // of charge, with a calculator (Payment Methods plan §5, Phases 4–5). Pro only (D20):
   // Lite keeps one price per sale.
   costCover: true,
+  // Line management beyond the pairing warnings (Line Management plan D9): a dog's
+  // Relatives and the screens to come. Pro only; Lite keeps the warnings.
+  lineManagement: true,
 };
 
 // --- The shell (nav.js, data/shellNav.js) ---------------------------------

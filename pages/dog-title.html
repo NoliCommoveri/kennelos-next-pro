@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add title — KennelOS</title>
+  <link rel="stylesheet" href="../assets/app.css">
+  <link rel="stylesheet" href="../assets/forest.css">
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#1d4a33" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#173a28" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KennelOS">
+</head>
+<body class="has-shell">
+  <div class="app" id="app"><div class="shell">
+    <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+    <div class="main">
+      <header class="appbar" id="appbar"></header>
+      <!-- A dog's Add title and Edit title (UI Redesign plan Phase 3, batch C; the prototype's S.addtitle):
+           a title she holds, when it was earned and the organization; Remove on an edit.
+           Drawn by ./dog-title.js. -->
+      <div class="screen forest" id="screen" tabindex="-1" data-shell-title="Add title" data-shell-icon="none">
+        <div id="app-nav" hidden></div>
+        <div id="page-error" hidden></div>
+      </div>
+    </div>
+  </div></div>
+
+  <script type="module" src="../app.js"></script>
+  <script type="module" src="./dog-title.js"></script>
+</body>
+</html>

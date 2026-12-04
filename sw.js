@@ -6,7 +6,7 @@
 // never re-fetches a stale precached file on its own; only a CACHE_NAME change
 // (which changes these bytes, so the browser detects a new service worker,
 // installs it, and purges the old cache in `activate`) rolls it over.
-const CACHE_NAME = 'kennelos-pro-shell-v192-next-6a03b5e';
+const CACHE_NAME = 'kennelos-pro-shell-v192-next-3c5b82e';
 
 const PRECACHE_URLS = [
   './',
@@ -27,6 +27,14 @@ const PRECACHE_URLS = [
   'assets/forestForm.js',
   'assets/forestMenu.js',
   'assets/dogHistoryView.js',
+  'assets/dogBreedingsView.js',
+  'assets/dogContractsView.js',
+  'assets/dogExpensesView.js',
+  'assets/dogRelativesView.js',
+  'assets/dogSaleView.js',
+  'assets/dogShowsView.js',
+  'assets/forestRows.js',
+  'assets/whenBorn.js',
   'assets/dogHealthView.js',
   'assets/dogPedigreeView.js',
   'assets/forestAsk.js',
@@ -195,6 +203,9 @@ const PRECACHE_URLS = [
   'data/homeStages.js',
   'data/dogLists.js',
   'data/dogHub.js',
+  'data/dogSections.js',
+  'data/litterPairing.js',
+  'data/addBreeding.js',
   'data/eventSave.js',
   'data/eventKinds.js',
   'data/dogForm.js',
@@ -392,12 +403,14 @@ const PRECACHE_URLS = [
   'pages/dog-import.js',
   'pages/dog.html',
   'pages/dog.js',
+  'pages/breeding-add.html',
+  'pages/breeding-add.js',
   'pages/dog-edit.html',
   'pages/dog-edit.js',
   'pages/dog-event.html',
   'pages/dog-event.js',
-  'pages/dog-legacy.html',
-  'pages/dog-legacy.js',
+  'pages/dog-title.html',
+  'pages/dog-title.js',
   'pages/documents.html',
   'pages/documents.js',
   'pages/dog-cards.html',

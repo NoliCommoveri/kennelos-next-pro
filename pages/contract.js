@@ -725,10 +725,18 @@ async function main() {
       ctx.draft.related_stud_service_id = studServiceId;
       ctx.draft.contract_type = 'stud_service';
     }
-    // No single contract_type fits a dog deep-link (lease/co_own/other all
-    // qualify) — prefill the dog and let the user pick the type.
+    // A dog deep-link prefills the dog; its kind comes with it from the dog's Contracts
+    // (&type=co_own|lease|foster|other, Redesign plan §5.7 item 14), else she picks one.
     const dogId = param('dog');
-    if (dogId && ctx.dogsById.has(dogId)) ctx.draft.related_dog_id = dogId;
+    if (dogId && ctx.dogsById.has(dogId)) {
+      ctx.draft.related_dog_id = dogId;
+      if (DOG_LINK_TYPES.includes(param('type'))) ctx.draft.contract_type = param('type');
+      // A co-own or lease names the other side: the dog's co-owner, or its owner on a lease in.
+      const dg = ctx.dogsById.get(dogId);
+      const other = ctx.draft.contract_type === 'co_own' ? (dg.co_owner_contact_ids || [])[0]
+        : ctx.draft.contract_type === 'lease' && dg.ownership_type === 'leased_in' ? dg.owner_contact_id : null;
+      if (other && ctx.contactsById.has(other)) ctx.draft.related_contact_id = other;
+    }
     // A reservation agreement, from a contact or a waitlist family (?type=reservation
     // &contact=…&sex=…&color=…&litter=…): the details come picked, she checks them.
     if (param('type') === 'reservation') {

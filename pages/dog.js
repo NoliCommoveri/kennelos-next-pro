@@ -5,11 +5,15 @@
 //     ownership and status to choose); Bring back on an archived dog where the edition
 //     archives; a puppy's plan as a stage bar (its chips change the plan; Placed comes from a
 //     sale); what needs her (to-dos past their date, planned pairings her warnings flag); the
-//     section tiles. A tile whose screen isn't built opens the old page's section
-//     (dog-legacy.html?s=) until its batch.
+//     section tiles (data/dogHub.hubTiles), and a contract waiting on a signature in what needs
+//     her. Relatives' line is worked out here (data/dogSections.relativesOf).
 //   - dog.html?id=&s=history | health | pedigree (batch B): the section's own module, loaded
 //     only when opened (assets/dogHistoryView.js, dogHealthView.js, dogPedigreeView.js);
 //     the hub's records aren't read for them. History's band has Add event.
+//   - dog.html?id=&s=sale | breedings | contracts | shows | expenses | relatives (batch C): the
+//     same, each its own module (assets/dogSaleView.js, dogBreedingsView.js, dogContractsView.js,
+//     dogShowsView.js, dogExpensesView.js, dogRelativesView.js); a Pro section opens only where
+//     the edition has it. The old &s=litters and &s=pairings land on Breedings.
 //   - dog.html?id=&s=profile: Details, the record as facts in groups (Identity, Registration
 //     with the Recorded COI and its own Change, Family, In your program, Online, Notes), with
 //     Edit in the band (dog-edit.html).
@@ -35,7 +39,8 @@ import { titlesOf } from '../data/dogTitles.js';
 import { collarLabel, isCollar } from '../data/collarColor.js';
 import { websiteLinkOffered } from '../data/kennelportApi.js';
 import { SEX, DOG_STATUS, DISPOSITION, OWNERSHIP_TYPE, REGISTRATION_TYPE, COI_METHOD_SUGGESTIONS, descriptor } from '../data/vocab.js';
-import { hubHead, hubStage, hubAttention, hubTiles, oldAddressTarget } from '../data/dogHub.js';
+import { hubHead, hubStage, hubAttention, hubTiles, oldAddressTarget, isOwned } from '../data/dogHub.js';
+import { contractGroups, relativesOf } from '../data/dogSections.js';
 import { esc, param, safeHref } from '../assets/ui.js';
 import { icon } from '../assets/icon.js';
 import { formKit, wireForm } from '../assets/forestForm.js';
@@ -88,7 +93,7 @@ async function load(id) {
     expenseRepo.getForSubject('dog', id),
     eventRepo.getOverdue().catch(() => []),
     editionFlags.studServices ? import('../data/studServiceRepo.js').then((m) => m.studServiceRepo.getAll()) : [],
-    editionFlags.contracts ? import('../data/contractRepo.js').then((m) => m.contractRepo.getByDog(id)) : [],
+    editionFlags.contracts ? import('../data/contractRepo.js').then((m) => m.contractRepo.getAll()) : [],
     editionFlags.documents ? import('../data/documentRepo.js').then((m) => m.documentRepo.getByDog(id)) : []
   ]);
   return {
@@ -121,8 +126,12 @@ function drawHub() {
   const ro = isReadOnly();
   const st = hubStage(dog, { sales: D.sales, buyerName: contactName });
   const kin = D.pairings.some((p) => p.status === 'planned' && (p.sire_id === dog.id || p.dam_id === dog.id)) ? createKinship(D.dogs) : null;
-  const attn = hubAttention(dog, { overdue: D.overdue, pairings: D.pairings, warnFor: kin ? warnFor(kin) : () => [], dogsById, today });
-  const tiles = hubTiles(dog, { ...D, buyerName: contactName, flags: editionFlags, today });
+  const cg = editionFlags.contracts ? contractGroups(dog, { contracts: D.contracts, sales: D.sales, studServices: D.studServices }) : { toSign: [] };
+  const signer = (c) => contactName(c.related_contact_id) || contactName(D.sales.find((x) => x.id === c.related_sale_id)?.buyer_contact_id) || contactName(D.studServices.find((x) => x.id === c.related_stud_service_id)?.partner_contact_id);
+  const attn = hubAttention(dog, { overdue: D.overdue, pairings: D.pairings, warnFor: kin ? warnFor(kin) : () => [], dogsById, today, toSign: cg.toSign, signerName: signer });
+  const relatives = editionFlags.lineManagement && !dog.pedigree_only
+    ? relativesOf(dog, D.dogs.filter((d) => isOwned(d) && !d.is_archived), kin || createKinship(D.dogs)).line : '';
+  const tiles = hubTiles(dog, { ...D, buyerName: contactName, flags: editionFlags, today, relatives });
   const him = dog.sex === 'male' ? 'him' : 'her';
   const top = [];
   if (dog.pedigree_only && !dog.is_archived) top.push(rowHtml({ icon: 'house-plus', tone: 'green', title: 'Bring into use', sub: `Make ${head.name} one of your dogs: choose an ownership and status`, href: `dog-edit.html?id=${enc(dog.id)}&bringin=1` }));
@@ -261,7 +270,14 @@ wireForm(screen, { state: new Proxy({}, { get: (_, k) => ui.coi?.[k], set: (_, k
 const VIEWS = {
   history: { title: 'History', load: () => import('../assets/dogHistoryView.js').then((m) => m.mountHistory), add: (id) => ({ shellAction: 'Add event', shellActionGo: `pages/dog-event.html?dog=${enc(id)}`, shellActionIcon: 'plus' }) },
   health: { title: 'Health tests', load: () => import('../assets/dogHealthView.js').then((m) => m.mountHealth) },
-  pedigree: { title: 'Pedigree', load: () => import('../assets/dogPedigreeView.js').then((m) => m.mountPedigree) }
+  pedigree: { title: 'Pedigree', load: () => import('../assets/dogPedigreeView.js').then((m) => m.mountPedigree) },
+  // Batch C (§5.8): every remaining tile.
+  sale: { title: 'Sale', load: () => import('../assets/dogSaleView.js').then((m) => m.mountSale) },
+  breedings: { title: 'Breedings', load: () => import('../assets/dogBreedingsView.js').then((m) => m.mountBreedings) },
+  contracts: { title: 'Contracts', flag: 'contracts', load: () => import('../assets/dogContractsView.js').then((m) => m.mountContracts) },
+  shows: { title: 'Shows & titles', flag: 'shows', load: () => import('../assets/dogShowsView.js').then((m) => m.mountShows) },
+  expenses: { title: 'Expenses', load: () => import('../assets/dogExpensesView.js').then((m) => m.mountExpenses) },
+  relatives: { title: 'Relatives', flag: 'lineManagement', load: () => import('../assets/dogRelativesView.js').then((m) => m.mountRelatives) }
 };
 
 async function mountView(key, id) {
@@ -280,7 +296,8 @@ async function main() {
   if (target) { location.replace(target); return; }
   const id = param('id');
   if (!id) { showError('No dog was named. Open one from Dogs.'); return; }
-  if (VIEWS[param('s')]) { await mountView(param('s'), id); return; }
+  const v = VIEWS[param('s')];
+  if (v && (!v.flag || editionFlags[v.flag])) { await mountView(param('s'), id); return; }
   D = await load(id);
   if (!D) { showError('That dog isn’t in your records. It may have been deleted.'); return; }
   section = param('s') === 'profile' ? 'profile' : null;

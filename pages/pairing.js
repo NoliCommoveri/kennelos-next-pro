@@ -2,7 +2,10 @@
 // Detail), a Linked Litter panel (derived litter, or a "Create Litter from this
 // Pairing" action), and a Timeline of pairing-subject events. Hard blocks come
 // from pairingRepo (required fields, sire≠dam); soft/interactive rules (sex
-// mismatch, due-date ordering) live here because they need the user.
+// mismatch, due-date ordering) live here because they need the user. Once it has its litter
+// the litter leads (UI Redesign plan §5.7 item 22, data/litterPairing.js): the parents show
+// read-only and it can only end while the litter is expected; marking it Whelped with no litter
+// asks when they were born (assets/whenBorn.js) and opens the new litter with that date.
 import { showDeleteBlockers } from '../assets/deleteBlockers.js';
 import { pairingRepo, ReferenceBlockedError } from '../data/pairingRepo.js';
 import { litterRepo } from '../data/litterRepo.js';
@@ -11,6 +14,7 @@ import { studServiceRepo } from '../data/studServiceRepo.js';
 import { PAIRING_TYPE, PAIRING_METHOD, PAIRING_STATUS, LITTER_STATUS, STUD_SERVICE_DIRECTION, STUD_SERVICE_ROLE, STUD_SERVICE_STATUS, PAIRING_ENDED_STATUSES, descriptor } from '../data/vocab.js';
 import { esc, badge, fmtDate, param, confirmModal, dogRefHtml, dogOptgroups } from '../assets/ui.js';
 import { addDaysToYMD } from '../data/dateUtils.js';
+import { endsAllowed } from '../data/litterPairing.js';
 import { ourStudPairingIds, studParents, ourRole } from '../data/studRules.js';
 import { editionFlags } from '../data/editionConfig.js';
 import { websiteLinkOffered } from '../data/kennelportApi.js';
@@ -55,8 +59,14 @@ const ctx = {
   // §9's "show all kennels" escape — see dogOptions().
   pickerAllKennels: false,
   allDogs: [],
-  dogsById: new Map()
+  dogsById: new Map(),
+  // Its litter, once it has one: the litter leads (UI Redesign plan §5.7 item 22).
+  litter: null
 };
+
+async function loadLitter() {
+  ctx.litter = ctx.original ? (await litterRepo.getAllForPairing(ctx.original.id)).find((l) => !l.is_archived) || null : null;
+}
 
 async function loadRefs() {
   const dogs = await dogRepo.getAll({ includeArchived: true });
@@ -149,13 +159,19 @@ function field(label, inner, { required = false, hint = '', wide = false } = {})
 
 function renderEdit() {
   const p = ctx.draft;
+  // With its litter, the parents are the litter's (changed there), and it can only end while
+  // the litter is still expected (data/litterPairing.js).
+  const l = ctx.litter;
+  const lock = l ? ' disabled' : '';
+  const statuses = endsAllowed(l) ? PAIRING_STATUS : PAIRING_STATUS.filter((v) => !PAIRING_ENDED_STATUSES.includes(v.value) || v.value === p.status);
   els.body.innerHTML = `
+    ${l ? `<p class="muted" style="margin:14px 0 0;">This pairing has its litter: the parents and stage you set on the litter show here. <a href="litter.html?id=${encodeURIComponent(l.id)}">Open the litter →</a></p>` : ''}
     <div class="form-grid" id="pairing-form" style="margin-top:14px;">
-      ${field('Sire', `<select id="f-sire_id">${dogOptions(p.sire_id, 'male')}</select>`, { required: true })}
-      ${field('Dam', `<select id="f-dam_id">${dogOptions(p.dam_id, 'female')}</select>`, { required: true })}
+      ${field('Sire', `<select id="f-sire_id"${lock}>${dogOptions(p.sire_id, 'male')}</select>`, { required: true, hint: l ? 'Change it on the litter.' : '' })}
+      ${field('Dam', `<select id="f-dam_id"${lock}>${dogOptions(p.dam_id, 'female')}</select>`, { required: true, hint: l ? 'Change it on the litter.' : '' })}
       ${field('Type', `<select id="f-pairing_type">${vocabOptions(PAIRING_TYPE, p.pairing_type, 'Select…')}</select>`, { required: true })}
       ${field('Method', `<select id="f-method">${vocabOptions(PAIRING_METHOD, p.method, '— none —')}</select>`)}
-      ${field('Status', `<select id="f-status">${vocabOptions(PAIRING_STATUS, p.status, 'Select…')}</select>`, { required: true })}
+      ${field('Status', `<select id="f-status">${vocabOptions(statuses, p.status, 'Select…')}</select>`, { required: true })}
       ${field('Planned first date', `<input id="f-planned_date" type="date" value="${esc(p.planned_date)}">`)}
       ${field('Last observed date', `<input id="f-last_observed_date" type="date" value="${esc(p.last_observed_date)}">`)}
       ${field('Expected due date', `<input id="f-expected_due_date" type="date" value="${esc(p.expected_due_date)}">`, { hint: 'Defaults to 63 days after the planned first date. Still editable.' })}
@@ -356,6 +372,7 @@ async function doSave() {
     ctx.mode = 'view';
     await loadRefs();
     ctx.original = await pairingRepo.getById(saved.id);
+    await loadLitter();
     renderAll();
     if (await promptLinkedLitter(saved, prevStatus)) return;
     renderLitterSection();
@@ -382,8 +399,12 @@ async function promptLinkedLitter(pairing, prevStatus) {
       message: 'This pairing is marked Whelped but has no litter yet.',
       confirmLabel: 'Create litter', cancelLabel: 'Later'
     });
-    if (ok) { location.href = `litter.html?new=1&pairing=${encodeURIComponent(pairing.id)}`; return true; }
-    return false;
+    if (!ok) return false;
+    // When they were born comes with it (§5.7 item 24); cancelling leaves the date to her.
+    const { askWhenBorn } = await import('../assets/whenBorn.js');
+    const born = await askWhenBorn();
+    location.href = `litter.html?new=1&pairing=${encodeURIComponent(pairing.id)}${born ? `&whelp=${born}` : ''}`;
+    return true;
   }
   if (PAIRING_ENDED_STATUSES.includes(pairing.status)) {
     for (const l of litters.filter((x) => !x.is_archived && x.status === 'expected')) {
@@ -542,6 +563,9 @@ async function main() {
     // Brief §4.5) — a lighter-weight seed than `stud_service`, just the dam.
     const damId = param('dam');
     if (damId && ctx.dogsById.has(damId)) ctx.draft.dam_id = damId;
+    // And the sire, from a stud's Breedings (?sire=).
+    const sireId = param('sire');
+    if (sireId && ctx.dogsById.has(sireId)) ctx.draft.sire_id = sireId;
     ctx.draft.show_on_website = ctx.dogsById.get(ctx.draft.dam_id)?.show_on_website === true;
     renderTitle();
     renderEdit();
@@ -555,6 +579,7 @@ async function main() {
   if (!p) { showError('Pairing not found. It may have been deleted.'); return; }
   ctx.original = p;
   ctx.mode = 'view';
+  await loadLitter();
   // Out-of-scope banner (Multi-Kennel Scope Spec §7). A detail page reached by id
   // is deliberately NEVER scope-filtered — a direct link, a bookmark, or a click
   // through from a pedigree must always resolve — so an pairing belonging to another
