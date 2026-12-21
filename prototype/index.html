@@ -3122,6 +3122,9 @@ function dogSectionsBase(d) {
   out.push([base + 'pedigree', 'git-fork', 'Pedigree', `${x.sire} × ${x.dam}`]);
   const dn = [...taggedTo('dog', d.id), ...(d.litter ? taggedTo('litter', d.litter) : [])];
   out.push([base + 'docs', 'file-text', 'Documents', dn.length ? `${dn.length} · ${uniq(dn.map((y) => DOC_T[y.type][0].toLowerCase())).slice(0, 2).join(', ')}` : 'None yet']);
+  /* the dog's record to print (owner, 2026-12-21): a pup's is its Puppy record, any other dog's
+     its Dog record, the same print (live's puppy-record page) */
+  out.push(d.status === 'puppy' ? [`puprecord:${d.id}`, 'printer', 'Puppy record', 'Print or share as PDF'] : [`dogrecord:${d.id}`, 'printer', 'Dog record', 'Print or share as PDF']);
   if (x.card) out.push([`dogcard:${d.id}`, 'send', 'Dog card', `${x.card} · live updates`, 5]);
   else if (sale || d.disp === 'placed') out.push([`dogcard:${d.id}`, 'send', 'Dog card', 'Not sent · send it to the new owner', 5]);
   return out;
@@ -10742,6 +10745,23 @@ S.puprecord = (id) => {
         ${facts([['Born', fmt(d.born)], ['Sire', x.sire], ['Dam', x.dam], ['Microchip', CHIPPED[d.id] || 'Not yet'], ['Registration', iregOf(d)], ['Family', s ? esc(fam(s.fam).n) : 'Not placed']])}
         ${sec('Shots', of('Vaccination'))}${sec('Deworming', of('Preventative'))}${sec('Vet visits', of('Vet visit'))}${sec('Weights', of('Weight check').slice(0, 4))}</section>
       <div class="actions-2"><button type="button" class="btn-2" data-hx="recsend1|${d.id}"${s ? '' : ' disabled'}>${icon('send')}Send to family</button><button type="button" class="primary-btn" data-hx="recprint1|${d.id}">${icon('file-text')}Print</button></div>`,
+  };
+};
+
+/* an adult's Dog record (owner, 2026-12-21): the Puppy record's print for any dog that isn't a
+   puppy (a keeper, a stud, a retired dam), opened from its hub's Dog record tile. Live prints
+   it from the same page as the Puppy record, under Dog Record and Dog Information, with its
+   health tests, shots, dewormers and vet visits from its history. */
+S.dogrecord = (id) => {
+  const d = dogById(id), x = info(d), evs = eventsFor(d), of = (t) => evs.filter((e) => e.type[0] === t), ts = TITLES[d.id] || [];
+  const sec = (h, list) => `<div class="group-label">${h}</div>${list.length ? `<div class="rows">${list.map((e) => `<div class="row static"><span class="row-main"><span class="row-t">${e.t}</span><span class="row-s">${fmt(e.d)}${e.body && e.body !== '—' ? ` · ${e.body}` : ''}</span></span></div>`).join('')}</div>` : '<p class="f-hint">None yet</p>'}`;
+  const tests = `<div class="group-label">Health tests</div>${x.tests.length ? `<div class="rows">${x.tests.map(([t, r, dt]) => `<div class="row static"><span class="row-main"><span class="row-t">${esc(t)} · ${esc(r)}</span><span class="row-s">${fmt(dt)}</span></span></div>`).join('')}</div>` : '<p class="f-hint">None yet</p>'}`;
+  return {
+    bar: bar('Dog record', { sub: d.name }),
+    body: `<section class="card app-card"><div class="f-head"><h2>${esc(d.name)}</h2><span>${d.sex === 'm' ? 'Male' : 'Female'} · ${esc(x.color)}</span></div>
+        ${facts([['Registered name', d.reg || '—'], ['Born', fmt(d.born)], ['Breed', 'Labrador Retriever'], ['Registration', d.reg ? 'AKC SS0' + (31000 + d.name.length * 917) : 'Not registered'], ['Microchip', '985 112 008 4410'], ['Sire', x.sire], ['Dam', x.dam], ...(ts.length ? [['Titles', ts.map((y) => esc(y.t)).join(', ')]] : [])])}
+        ${tests}${sec('Shots', of('Vaccination'))}${sec('Deworming', of('Preventative'))}${sec('Vet visits', of('Vet visit'))}</section>
+      <div class="actions-2"><button type="button" class="btn-2" data-toast="${esc(d.name)} Dog Record.pdf ready to share or save">${icon('share-2')}Share as PDF</button><button type="button" class="primary-btn" data-toast="Printing ${esc(d.name)}'s record">${icon('printer')}Print</button></div>`,
   };
 };
 

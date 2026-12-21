@@ -189,6 +189,9 @@ export function hubTiles(dog, data) {
     const docs = documents.filter(live);
     out.push(tile('docs', 'file-text', 'Documents', docs.length ? plural(docs.length, 'document') : 'None yet'));
   }
+  // Print record (Pro): the dog's record to print or share as a PDF, the same print as a
+  // pup's Puppy Record (pages/puppy-record.js; an adult's reads Dog Record). Back returns here.
+  if (flags.puppyRecord) out.push({ key: 'record', icon: 'printer', title: dog.status === 'puppy' ? 'Puppy record' : 'Dog record', sub: 'Print or share as PDF', href: `puppy-record.html?dogs=${enc(dog.id)}&back=dog` });
   // A sold or placed dog's Dog card, before one is sent (§5.7 item 16).
   const card = flags.dogCards && canSell(dog) ? dogCardLine(dog, sales) : null;
   if (card) out.push({ key: 'dogcard', icon: 'send', title: 'Dog card', sub: card, href: `dog-cards.html?dog=${enc(dog.id)}` });
