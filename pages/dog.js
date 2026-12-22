@@ -164,13 +164,13 @@ async function setDisposition(disp) {
 // --- Details ------------------------------------------------------------------------------
 function dogLink(id) {
   const d = id && D.dogsById.get(id);
-  return d ? `<a href="dog.html?id=${enc(d.id)}">${esc(nameOf(d))}</a>` : '';
+  return d ? `<a class="link" href="dog.html?id=${enc(d.id)}">${esc(nameOf(d))}</a>` : '';
 }
 function litterText(id) {
   const l = id && D.littersById.get(id);
   if (!l) return '';
   const n = (x) => nameOf(D.dogsById.get(x)) || '—';
-  return `<a href="litter.html?id=${enc(l.id)}">${esc(`${n(l.dam_id)} × ${n(l.sire_id)}`)}${l.whelp_date ? ` · ${esc(fmt(l.whelp_date))}` : ''}</a>`;
+  return `<a class="link" href="litter.html?id=${enc(l.id)}">${esc(`${n(l.dam_id)} × ${n(l.sire_id)}`)}${l.whelp_date ? ` · ${esc(fmt(l.whelp_date))}` : ''}</a>`;
 }
 function coiForm() {
   const kit = formKit(ui.coi, ui);
@@ -215,7 +215,7 @@ function drawDetails() {
       ['Kennel', editionFlags.multiKennel ? esc(D.kennelsById.get(d.kennel_id)?.kennel_name || '') : '']
     ]) : ''}
     ${mine ? factCard('Online', [
-      ['Photos link', d.url ? `<a href="${esc(safeHref(d.url))}" target="_blank" rel="noopener noreferrer">${esc(d.url)}</a>` : ''],
+      ['Photos link', d.url ? `<a class="link" href="${esc(safeHref(d.url))}" target="_blank" rel="noopener noreferrer">${esc(d.url)}</a>` : ''],
       ['Photos on family pages', editionFlags.waitlist && d.url ? (d.photos_online ? 'Shown' : 'Hidden') : ''],
       ['On your website', site ? (d.show_on_website ? 'Shown' : 'Hidden') : ''],
       ['Heats on your website', site && d.sex === 'female' && d.show_on_website ? (d.heats_online ? 'Shown' : 'Hidden') : '']

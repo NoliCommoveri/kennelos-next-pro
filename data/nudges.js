@@ -426,7 +426,7 @@ export async function computeNudges() {
       detail: studPartnerLabel(s, dogsById),
       subjectHref: `stud-service.html?id=${encodeURIComponent(s.id)}`,
       actions: [
-        { label: 'Create pairing', run: go(`pairing.html?new=1&stud_service=${encodeURIComponent(s.id)}`) }
+        { label: 'Create pairing', run: go(`pairing-edit.html?new=1&stud_service=${encodeURIComponent(s.id)}`) }
       ]
     });
   }
@@ -452,7 +452,7 @@ export async function computeNudges() {
       detail: ev.event_end_date ? `Heat concluded ${ev.event_end_date}.` : `Heat started ${ev.event_date}, with no end date logged.`,
       subjectHref: `dog.html?id=${encodeURIComponent(damId)}`,
       actions: [
-        { label: 'Create pairing', run: go(`pairing.html?new=1&dam=${encodeURIComponent(damId)}`) }
+        { label: 'Create pairing', run: go(`pairing-edit.html?new=1&dam=${encodeURIComponent(damId)}`) }
       ]
     });
   }
@@ -524,7 +524,7 @@ export async function computeNudges() {
       detail: `Expected ${p.expected_due_date}. The litter starts as "Expected" until the pups arrive.`,
       subjectHref: `pairing.html?id=${encodeURIComponent(p.id)}`,
       actions: [
-        { label: 'Create litter', run: go(`litter.html?new=1&pairing=${encodeURIComponent(p.id)}`) }
+        { label: 'Create litter', run: go(`litter-edit.html?new=1&pairing=${encodeURIComponent(p.id)}`) }
       ]
     });
   }
@@ -532,7 +532,7 @@ export async function computeNudges() {
   // Overdue pairing — still pre-whelp status past its own expected due date,
   // with no litter recorded against it yet. Suggests both fixes: sync the
   // status, or go record the litter (deep-links to the same
-  // litter.html?new=1&pairing=<id> prefill the pairing page's own "Create
+  // litter-edit.html?new=1&pairing=<id> prefill the pairing page's own "Create
   // Litter" button uses).
   for (const p of scopedPairings) {
     if (!PRE_WHELP_STATUSES.includes(p.status) || !p.expected_due_date || p.expected_due_date >= today) continue;
@@ -556,7 +556,7 @@ export async function computeNudges() {
       subjectHref: `pairing.html?id=${encodeURIComponent(p.id)}`,
       actions: [
         { label: 'Mark whelped', run: async () => { await pairingRepo.update(p.id, { status: 'whelped' }); } },
-        { label: 'Create litter', run: go(`litter.html?new=1&pairing=${encodeURIComponent(p.id)}`) }
+        { label: 'Create litter', run: go(`litter-edit.html?new=1&pairing=${encodeURIComponent(p.id)}`) }
       ]
     });
   }
@@ -645,7 +645,7 @@ export async function computeNudges() {
         detail: 'The pairing is marked Whelped but has no litter yet.',
         subjectHref: `pairing.html?id=${encodeURIComponent(p.id)}`,
         actions: [
-          { label: 'Create litter', run: go(`litter.html?new=1&pairing=${encodeURIComponent(p.id)}`) }
+          { label: 'Create litter', run: go(`litter-edit.html?new=1&pairing=${encodeURIComponent(p.id)}`) }
         ]
       });
     }

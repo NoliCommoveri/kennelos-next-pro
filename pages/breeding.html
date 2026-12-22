@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Breedings — KennelOS</title>
   <link rel="stylesheet" href="../assets/app.css">
-  <link rel="stylesheet" href="../assets/forest-shell.css">
+  <link rel="stylesheet" href="../assets/forest.css">
   <link rel="manifest" href="../manifest.json">
   <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
@@ -20,24 +20,11 @@
     <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
     <div class="main">
       <header class="appbar" id="appbar"></header>
-      <div class="screen legacy" id="screen" tabindex="-1">
-    <div id="app-nav" hidden></div>
-  <main>
-    <div class="page-header">
-      <div>
-        <h1>Breedings</h1>
-        <p class="page-subtitle">Each pairing with its litter and the resulting puppies, most recent first — the whole chain on one screen.</p>
-      </div>
-      <div class="pill-row">
-        <a class="btn" href="kels.html?task=record-litter">✨ Record a litter with Kels</a>
-        <button class="btn" id="log-heat-btn">+ Log heat cycle</button>
-        <a class="btn btn-primary" href="breeding-add.html">+ Add breeding</a>
-      </div>
-    </div>
-
-    <div id="page-error"></div>
-    <div id="breeding-body"><div class="card empty-state">Loading…</div></div>
-  </main>
+      <!-- The Breedings tab in the forest look (UI Redesign plan Phase 4; the prototype's S.litters):
+           Litters, Pairings or Active dams (?tab=). Drawn by ./breeding.js once her records are read. -->
+      <div class="screen forest" id="screen" tabindex="-1" data-shell-title="Breedings" data-shell-icon="paw-print" data-shell-action="New" data-shell-action-label="Add breeding" data-shell-action-go="pages/breeding-add.html" data-shell-more="1">
+        <div id="app-nav" hidden></div>
+        <div id="page-error" hidden></div>
       </div>
     </div>
   </div></div>

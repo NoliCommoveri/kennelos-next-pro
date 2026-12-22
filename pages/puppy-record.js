@@ -22,6 +22,7 @@ import { descriptor, SEX, EVENT_TYPES } from '../data/vocab.js';
 import { PUPPY_RECORD_HEALTH_TYPES as HEALTH_EVENT_TYPES, puppyRecordShows, healthKey } from '../data/puppyRecordFields.js';
 import { contractRepo } from '../data/contractRepo.js';
 import { breedFeedingScheduleRepo } from '../data/breedFeedingScheduleRepo.js';
+import { isReadOnly } from '../data/demoMode.js';
 import { editionFlags } from '../data/editionConfig.js';
 import { pupSale, readiness, doneText } from '../data/prepPups.js';
 import { getSaleStatements } from '../data/incomeView.js';
@@ -480,6 +481,7 @@ async function onSharePdf() {
   shareNote('');
   try {
     await shareOrDownload(await makePdfFile());
+    markPrinted();
   } catch (e) {
     shareNote(shareFailText(e, 'Share as PDF'), e?.name !== 'NotAllowedError');
   }
@@ -510,7 +512,10 @@ async function main() {
     const back = document.getElementById('pr-back');
     back.textContent = '← Back';
     // From a dog's own page (&back=dog): back to that dog; otherwise the Sales hub.
-    back.href = param('back') === 'dog' && dogs.length === 1 ? `dog.html?id=${encodeURIComponent(dogs[0].id)}` : 'sales.html';
+    // From a litter's Puppy records (&back=litter): back to that list.
+    const litterId = dogs[0].litter_id;
+    back.href = param('back') === 'dog' && dogs.length === 1 ? `dog.html?id=${encodeURIComponent(dogs[0].id)}`
+      : param('back') === 'litter' && litterId ? `litter.html?id=${encodeURIComponent(litterId)}&s=records` : 'sales.html';
   }
 
   const [kennels, activeKennel, contacts, eventLists] = await Promise.all([
@@ -543,6 +548,8 @@ async function main() {
     redrawAppbar();
   }
 
+  printedIds = pups.filter((p) => isPup(p.dog)).map((p) => p.dog.id);
+
   const records = [];
   for (const p of pups) records.push(await recordModel(p.dog, p.sale, p.events, ownKennel));
   const cover = param('cover') ? await coverModel(pups) : null;
@@ -555,13 +562,21 @@ async function main() {
   // (?autoprint=1) — open the browser print dialog as soon as the layout has
   // settled, so that flow really is a single click through to Print/Save-as-PDF.
   if (param('autoprint')) {
-    setTimeout(() => window.print(), 200);
+    setTimeout(printRecords, 200);
   }
   // Ready before she taps Share as PDF (makePdfFile); a failure shows on the tap.
   makePdfFile().catch(() => {});
 }
 
-document.getElementById('pr-print').addEventListener('click', () => window.print());
+// Printed or shared today: the litter's Puppy records list says so on each pup.
+let printedIds = [];
+async function markPrinted() {
+  if (isReadOnly()) return;
+  for (const id of printedIds) await dogRepo.update(id, { record_printed_on: todayYMD() }).catch(() => {});
+}
+function printRecords() { markPrinted(); window.print(); }
+
+document.getElementById('pr-print').addEventListener('click', printRecords);
 document.getElementById('pr-share').addEventListener('click', onSharePdf);
 wireActionMenu(document.getElementById('pr-more'));
 

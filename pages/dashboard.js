@@ -107,8 +107,8 @@ async function main() {
   body.innerHTML =
     card('Dogs by status', statusTiles, 'Active (non-archived) dogs grouped by status. Archived is a separate flag, never mixed in with a status.') +
     card(`This year (${year})`, [
-      stat(littersThisYear, 'Litters whelped', { href: 'litters.html' }),
-      stat(pairingsThisYear, 'Pairings', { href: 'pairings.html' }),
+      stat(littersThisYear, 'Litters whelped', { href: 'breeding.html?tab=litters' }),
+      stat(pairingsThisYear, 'Pairings', { href: 'breeding.html?tab=pairings' }),
       stat(salesThisYear, 'Sales', { href: 'sales.html' })
     ].join(''), 'Records dated in the current calendar year (excludes archived).') +
     card('Needs attention', [

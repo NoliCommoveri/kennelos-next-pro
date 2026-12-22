@@ -4,6 +4,6 @@ import { createImportView } from '../assets/importView.js';
 createImportView({
   mount: document.getElementById('import-root'),
   entity: 'litter',
-  listHref: 'litters.html',
+  listHref: 'breeding.html?tab=litters',
   listLabel: 'Litters'
 });

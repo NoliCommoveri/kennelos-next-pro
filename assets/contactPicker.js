@@ -4,7 +4,7 @@
 // Removes the round-trip through the Contacts page that point-of-entry
 // pickers (sale buyer, stud-service partner, boarding related contact) would
 // otherwise force (Data Integrity Brief §4.8). Same modal/overlay pattern as
-// puppyForm.js.
+// the other small dialogs.
 //
 // DELIBERATELY NOT KENNEL-SCOPED (Multi-Kennel Scope Spec §7). The Multi-Kennel
 // spec lists this file under §9's "scoped by default with an escape", but §7 —

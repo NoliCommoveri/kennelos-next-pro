@@ -36,8 +36,8 @@ const MORE_SCREENS = [
   { icon: 'calendar-days', label: 'Coming up', sub: 'Everything dated from today on', path: 'pages/upcoming.html' },
   { icon: 'calendar-days', label: 'Calendar', sub: 'A month at a time', path: 'pages/calendar.html' },
   { icon: 'house', label: 'Away from home', sub: 'Dogs boarding or away', path: 'pages/board.html' },
-  { icon: 'heart-handshake', label: 'Pairings', sub: 'Planned and past pairings', path: 'pages/pairings.html' },
-  { icon: 'paw-print', label: 'Active dams', sub: 'Heats, breedings and pregnancies now', path: 'pages/active-breeding.html' },
+  { icon: 'heart-handshake', label: 'Pairings', sub: 'Planned and past pairings', path: 'pages/breeding.html?tab=pairings' },
+  { icon: 'paw-print', label: 'Active dams', sub: 'Heats, breedings and pregnancies now', path: 'pages/breeding.html?tab=active' },
   { icon: 'house', label: 'Kennels', sub: 'Your kennels and outside kennels', path: 'pages/kennels.html', flag: 'multiKennel' },
 ];
 

@@ -14,9 +14,19 @@
 //   - &test=1[&name=<planned test>]: Log a test: the test (her planned ones first, then her
 //     usual tests), what it's filed as, the result and Normal or abnormal, the date, cost and
 //     lab, and on family pages (this test, and for a parent, all its results).
+//   - ?litter= or ?pairing= in place of ?dog=: the same form for a litter's own events (a
+//     whelping summary, a note) or a pairing's (a breeding logged on a planned pairing makes it
+//     Bred: data/pairingHub.tieChanges). A litter also offers a dog's types under Each
+//     puppy at home: she ticks which pups, and each gets its own entry (and its own cost).
 // A save goes back where she came from (else the dog's History, or Health tests for a test).
 // The Demo is read-only: the form opens, nothing is saved.
 import { dogRepo, dogName as nameOf } from '../data/dogRepo.js';
+import { litterRepo } from '../data/litterRepo.js';
+import { pairingRepo } from '../data/pairingRepo.js';
+import { saleRepo } from '../data/saleRepo.js';
+import { rosterOf, homePups } from '../data/litterCheckin.js';
+import { litterName } from '../data/litterHub.js';
+import { tieChanges } from '../data/pairingHub.js';
 import { eventRepo, testTokensOf, testMatchTokensOf } from '../data/eventRepo.js';
 import { expenseRepo } from '../data/expenseRepo.js';
 import { contactRepo } from '../data/contactRepo.js';
@@ -34,11 +44,12 @@ import {
   fieldSuggestions, fallbackKey, contactLabel, optValue, optLabel, prefillFromParams, dismissSourceReminder
 } from '../data/eventSave.js';
 import { TEST_TYPES, TEST_TYPE_FIELDS, testTypeFor, testEvent, unloggedPlanned, testResultSuggestions } from '../data/healthTestLog.js';
-import { pickerGroups, lookOf } from '../data/eventKinds.js';
+import { pickerGroups, lookOf, fits, GROUPS } from '../data/eventKinds.js';
 import { esc, param } from '../assets/ui.js';
 import { icon } from '../assets/icon.js';
 import { formKit, wireForm } from '../assets/forestForm.js';
-import { toast } from '../assets/forestToast.js';
+import { toast, toastNext } from '../assets/forestToast.js';
+import { shortDate } from '../assets/forestRows.js';
 import { ask } from '../assets/forestAsk.js';
 import { redrawAppbar, shellBack } from '../nav.js';
 
@@ -61,7 +72,9 @@ const addDays = (ymd, n) => {
   return d.toISOString().slice(0, 10);
 };
 
-const ctx = { dog: null, types: [], choices: null, event: null, linkedExpense: null, draft: null, mode: 'pick', today: todayYMD(), back: '' };
+// `on`: whose event it is { type: 'dog'|'litter'|'pairing', id, name }; `pups`: the litter's
+// pups at home; `each`: this event goes on each pup she ticks.
+const ctx = { dog: null, on: null, pups: [], each: false, types: [], choices: null, event: null, linkedExpense: null, draft: null, mode: 'pick', today: todayYMD(), back: '' };
 const ui = { selOpen: null };
 
 // The form's state is the draft itself: "d.<key>" is one of its details.
@@ -82,11 +95,28 @@ const kit = formKit(state, ui, { bools: ['is_done'] });
 
 // --- Add event: the type first ------------------------------------------------------------
 function drawPicker() {
+  if (ctx.on.type !== 'dog') { drawOtherPicker(); return; }
   const groups = pickerGroups(ctx.dog, ctx.types);
   const chip = (t) => `<button type="button" class="type-chip" data-type="${esc(t.value)}"><span class="row-ic ${esc(t.tone)}">${icon(t.icon)}</span>${esc(t.label)}</button>`;
   const card = (g) => `<section class="card app-card"><div class="group-label">${esc(g.label)}</div><div class="type-grid">${g.types.map(chip).join('')}</div></section>`;
   const tests = `<section class="card"><div class="rows"><button type="button" class="row" data-href="dog-event.html?dog=${enc(ctx.dog.id)}&test=1"><span class="row-ic blue">${icon('shield-check')}</span><span class="row-main"><span class="row-t">Health test</span><span class="row-s">OFA, PennHIP, DNA, eyes, cardiac</span></span><span class="row-end">${chev}</span></button></div></section>`;
   paint(`${groups.length ? card(groups[0]) : ''}${tests}${groups.slice(1).map(card).join('')}`);
+}
+
+// A litter's or a pairing's own types; then, for a litter, a dog's types for its pups.
+function drawOtherPicker() {
+  const chip = (t, each) => { const [ic, tone] = lookOf(t.value); return `<button type="button" class="type-chip" data-type="${esc(t.value)}"${each ? ' data-each' : ''}><span class="row-ic ${esc(tone)}">${icon(ic)}</span>${esc(t.label)}</button>`; };
+  const card = (title, types, each = false) => (types.length ? `<section class="card app-card"><div class="group-label">${esc(title)}</div><div class="type-grid">${types.map((t) => chip(t, each)).join('')}</div></section>` : '');
+  const own = card(ctx.on.type === 'litter' ? 'The litter' : 'The pairing', ctx.types);
+  // Her heat is logged on her, not on the pairing.
+  if (ctx.on.type === 'pairing' && ctx.on.rec.dam_id) {
+    paint(`${own}<section class="card"><div class="rows"><button type="button" class="row" data-href="dog-event.html?dog=${enc(ctx.on.rec.dam_id)}&type=heat_cycle"><span class="row-ic amber">${icon('flame')}</span><span class="row-main"><span class="row-t">Heat cycle</span><span class="row-s">On ${esc(ctx.on.dam || 'the dam')}’s history</span></span><span class="row-end">${chev}</span></button></div></section>`);
+    return;
+  }
+  if (ctx.on.type !== 'litter' || !ctx.pups.length) { paint(own); return; }
+  const care = `<section class="card"><div class="rows"><button type="button" class="row" data-href="litter.html?id=${enc(ctx.on.id)}&s=care"><span class="row-ic">${icon('stethoscope')}</span><span class="row-main"><span class="row-t">Puppy care</span><span class="row-s">Weights, shots, deworming or a vet visit for the whole litter</span></span><span class="row-end">${chev}</span></button></div></section>`;
+  const pupTypes = eventTypesFor('dog').filter((t) => fits({ status: 'puppy' }, t.value) && t.value !== 'weight_check' && t.value !== 'note');
+  paint(`${own}${care}${GROUPS.map((g) => card(`Each puppy · ${g.toLowerCase()}`, pupTypes.filter((t) => lookOf(t.value)[2] === g), true)).join('')}`);
 }
 
 // --- the form ------------------------------------------------------------------------------
@@ -141,11 +171,13 @@ function drawForm() {
   const done = span ? '' : `${kit.fSwitch('is_done', 'Done', true, false)}<small class="f-hint">${d.is_done ? 'Off makes it a to-do: it’s overdue if its date passes.' : 'A to-do: on Home and Coming up until you mark it done.'}</small>`;
   const costSet = String(d.cost ?? '').trim() !== '';
   const ev = ctx.event;
+  const costLabel = ctx.each ? 'Cost per pup ($)' : 'Cost ($)';
   const foot = ev ? `<section class="card big-rows"><div class="rows"><button type="button" class="row" data-arch><span class="row-ic gray">${icon(ev.is_archived ? 'archive-restore' : 'archive')}</span><span class="row-main"><span class="row-t">${ev.is_archived ? 'Unarchive this event' : 'Archive this event'}</span><span class="row-s">${ev.is_archived ? 'Back on the timeline' : 'Off the timeline; History’s filter can show it'}</span></span></button></div></section>
     <section class="card big-rows danger"><div class="rows"><button type="button" class="row" data-del><span class="row-ic">${icon('trash-2')}</span><span class="row-main"><span class="row-t">Delete this event</span></span></button></div></section>` : '';
   paint(`<button type="button" class="type-now" data-change><span class="row-ic ${esc(tone)}">${icon(ic)}</span><span>${esc(typeDef.label)}${ev?.is_archived ? ' · archived' : ''}</span><span class="link">Change</span></button>
-    ${kit.formCard('', `<div class="dates">${kit.fIn('event_date', span ? 'Start date' : 'Date', { type: 'date', required: true })}${span ? kit.fIn('event_end_date', 'End date', { type: 'date', hint: 'Blank while it’s still going' }) : kit.fIn('cost', 'Cost ($)', { type: 'number' })}</div>
-      ${span ? kit.fIn('cost', 'Cost ($)', { type: 'number' }) : ''}
+    ${ctx.each ? `<section class="card app-card">${kit.fChips('pups', 'Puppies', ctx.pups.map((d) => [d.id, nameOf(d)]), { multi: true })}</section>` : ''}
+    ${kit.formCard('', `<div class="dates">${kit.fIn('event_date', span ? 'Start date' : 'Date', { type: 'date', required: true })}${span ? kit.fIn('event_end_date', 'End date', { type: 'date', hint: 'Blank while it’s still going' }) : kit.fIn('cost', costLabel, { type: 'number' })}</div>
+      ${span ? kit.fIn('cost', costLabel, { type: 'number' }) : ''}
       ${costSet ? kit.fSel('expenseCategory', 'Cost category', EXPENSE_CATEGORIES.map((c) => [c.value, c.label])) : ''}
       ${kit.fIn('title', 'Title', { ph: typeDef.label })}
       ${typeDef.relatedContact ? contactField(typeDef) : ''}
@@ -223,15 +255,28 @@ async function saveEvent() {
   const d = ctx.draft;
   if (!d.event_date) { toast('A date is needed'); return; }
   d.reminder_date = reminderOf(d);
-  const sctx = { subjectType: 'dog', subjectId: ctx.dog.id, event: ctx.event, today: ctx.today };
-  for (const q of await softChecks(d, sctx)) {
+  const pups = ctx.each ? ctx.pups.filter((p) => (d.pups || []).includes(p.id)) : null;
+  if (pups && !pups.length) { toast('Pick at least one puppy'); return; }
+  const sctx = { subjectType: pups ? 'dog' : ctx.on.type, subjectId: ctx.on.id, event: ctx.event, today: ctx.today };
+  for (const q of await softChecks(d, { ...sctx, cascade: pups?.map((p) => ({ id: p.id, label: nameOf(p) })) || null })) {
     if (!(await ask({ title: q.title, text: q.message.split('\n\n'), ok: q.confirmLabel, no: q.cancelLabel }))) return;
   }
   await newContactIfAsked();
-  await saveDraft(d, { ...sctx, linkedExpense: ctx.linkedExpense });
-  if (!ctx.event) await dismissSourceReminder(param('fromReminder'), { subjectType: 'dog', subjectId: ctx.dog.id, eventType: d.event_type });
-  toast(ctx.event ? 'Saved' : 'Event added');
+  await saveDraft(d, { ...sctx, linkedExpense: ctx.linkedExpense, cascade: pups?.map((p) => p.id) || null });
+  if (!ctx.event) await dismissSourceReminder(param('fromReminder'), { subjectType: ctx.on.type, subjectId: ctx.on.id, eventType: d.event_type });
+  const bred = ctx.event ? '' : await tieOnPairing(d);
+  if (bred) { toastNext(bred); goBack(); return; }
+  toast(ctx.event ? 'Saved' : pups ? `Added to ${pups.length} pup${pups.length === 1 ? '' : 's'}` : 'Event added');
   goBack();
+}
+
+// A breeding logged on a planned pairing makes it Bred, due 63 days on; a later one is its Again on.
+async function tieOnPairing(d) {
+  if (ctx.on.type !== 'pairing' || d.event_type !== 'breeding_tie') return '';
+  const changes = tieChanges(ctx.on.rec, d.details?.tie_date || d.event_date, ctx.today);
+  if (!Object.keys(changes).length) return '';
+  const p = await pairingRepo.update(ctx.on.id, changes);
+  return changes.status ? `${ctx.on.name} is bred${p.expected_due_date ? `, due ${shortDate(p.expected_due_date)}` : ''}` : 'Event added';
 }
 
 async function saveTest() {
@@ -318,9 +363,13 @@ screen.addEventListener('click', (e) => {
   if (!b || !screen.contains(b)) return;
   if (b.dataset.href) { location.href = b.dataset.href; return; }
   if (b.dataset.type) {
+    const each = b.hasAttribute('data-each');
+    if (each !== ctx.each) ctx.draft = null;
+    ctx.each = each;
     if (ctx.draft) switchType(ctx.draft, b.dataset.type);
-    else ctx.draft = startDraft({ prefill: { event_type: b.dataset.type }, types: ctx.types, contacts: ctx.choices.contacts, today: ctx.today });
+    else ctx.draft = startDraft({ prefill: { event_type: b.dataset.type }, types: ctx.each ? eventTypesFor('dog') : ctx.types, contacts: ctx.choices.contacts, today: ctx.today });
     ctx.draft.remind ??= '';
+    if (each) ctx.draft.pups ??= ctx.pups.map((p) => p.id);
     ctx.mode = 'form';
     setTitle();
     draw();
@@ -334,18 +383,61 @@ screen.addEventListener('click', (e) => {
 });
 
 function setTitle() {
-  const name = nameOf(ctx.dog);
+  const name = ctx.on.name;
   const title = ctx.mode === 'test' ? 'Log a test' : ctx.event ? 'Edit event' : ctx.mode === 'form' ? descriptor(EVENT_TYPES, ctx.draft.event_type).label : 'Add event';
   Object.assign(screen.dataset, { shellTitle: title, shellSub: name });
   document.title = `${title} — ${name} — KennelOS`;
   redrawAppbar();
 }
 
+// The event being edited, or a new one (its type, when the address names it).
+async function loadEvent(id, back) {
+  ctx.back = back;
+  if (id) {
+    const event = await eventRepo.getById(id);
+    if (!event || event.subject_type !== ctx.on.type || event.subject_id !== ctx.on.id) { showError(`That event isn’t on this ${ctx.on.type}. It may have been deleted.`); return false; }
+    ctx.event = event;
+    ctx.linkedExpense = await expenseRepo.getOneByEvent(event.id);
+    // A type this edition doesn't offer (a Pro show restored into Lite) keeps its own.
+    if (!ctx.types.some((t) => t.value === event.event_type)) ctx.types = [...ctx.types, descriptor(EVENT_TYPES, event.event_type)];
+    ctx.draft = startDraft({ event, types: ctx.types, linkedExpense: ctx.linkedExpense, contacts: ctx.choices.contacts, today: ctx.today });
+    Object.assign(ctx.draft, { remind: event.reminder_date ? 'pick' : '', remindOn: event.reminder_date || '' });
+    ctx.mode = 'form';
+    return true;
+  }
+  const prefill = prefillFromParams(new URLSearchParams(location.search)) || (param('type') ? { event_type: param('type') } : null);
+  if (prefill && EVENT_TYPES.some((t) => t.value === prefill.event_type)) {
+    ctx.draft = startDraft({ prefill, types: ctx.types, contacts: ctx.choices.contacts, today: ctx.today });
+    ctx.draft.remind = '';
+    ctx.mode = 'form';
+  }
+  return true;
+}
+// A litter's or a pairing's event.
+async function loadOther() {
+  const type = param('litter') ? 'litter' : 'pairing';
+  const rec = await (type === 'litter' ? litterRepo : pairingRepo).getById(param(type));
+  if (!rec) { showError(`That ${type} isn’t in your records. It may have been deleted.`); return; }
+  const parents = new Map(await Promise.all([rec.dam_id, rec.sire_id].filter(Boolean).map(async (x) => [x, nameOf(await dogRepo.getById(x))])));
+  ctx.on = { type, id: rec.id, rec, dam: parents.get(rec.dam_id) || '', name: litterName(rec, (x) => parents.get(x) || '') };
+  ctx.types = eventTypesFor(type);
+  if (type === 'litter') {
+    const roster = rosterOf(rec.id, await dogRepo.getByLitter(rec.id));
+    ctx.pups = homePups(roster, (await Promise.all(roster.map((d) => saleRepo.getByDog(d.id)))).flat());
+  }
+  ctx.choices = await loadEventChoices(type === 'litter' ? [...ctx.types, ...eventTypesFor('dog')] : ctx.types);
+  if (!(await loadEvent(param('id'), `${type}.html?id=${enc(rec.id)}&s=${type === 'litter' ? 'history' : 'breeding'}`))) return;
+  setTitle();
+  draw();
+}
+
 async function main() {
+  if (param('litter') || param('pairing')) { await loadOther(); return; }
   const dogId = param('dog');
   const dog = dogId ? await dogRepo.getById(dogId) : null;
   if (!dog) { showError('That dog isn’t in your records. It may have been deleted.'); return; }
   ctx.dog = dog;
+  ctx.on = { type: 'dog', id: dog.id, name: nameOf(dog) };
   const hub = (s) => `dog.html?id=${enc(dog.id)}&s=${s}`;
   ctx.types = eventTypesFor('dog');
   ctx.choices = await loadEventChoices(ctx.types);
@@ -362,26 +454,7 @@ async function main() {
     ctx.draft = { event_date: ctx.today, tname: param('name') || todo[0] || '', tkind: '', tresult: '', toutcome: '', tlab: '', cost: '', notes: '', tfamily: '', dogtests: dog.waitlist_tests || '', details: {} };
     ctx.mode = 'test';
     ctx.back = hub('health');
-  } else if (id) {
-    const event = await eventRepo.getById(id);
-    if (!event || event.subject_type !== 'dog' || event.subject_id !== dog.id) { showError('That event isn’t on this dog. It may have been deleted.'); return; }
-    ctx.event = event;
-    ctx.linkedExpense = await expenseRepo.getOneByEvent(event.id);
-    // A type this edition doesn't offer (a Pro show restored into Lite) keeps its own.
-    if (!ctx.types.some((t) => t.value === event.event_type)) ctx.types = [...ctx.types, descriptor(EVENT_TYPES, event.event_type)];
-    ctx.draft = startDraft({ event, types: ctx.types, linkedExpense: ctx.linkedExpense, contacts: ctx.choices.contacts, today: ctx.today });
-    Object.assign(ctx.draft, { remind: event.reminder_date ? 'pick' : '', remindOn: event.reminder_date || '' });
-    ctx.mode = 'form';
-    ctx.back = hub('history');
-  } else {
-    const prefill = prefillFromParams(new URLSearchParams(location.search)) || (param('type') ? { event_type: param('type') } : null);
-    if (prefill && EVENT_TYPES.some((t) => t.value === prefill.event_type)) {
-      ctx.draft = startDraft({ prefill, types: ctx.types, contacts: ctx.choices.contacts, today: ctx.today });
-      ctx.draft.remind = '';
-      ctx.mode = 'form';
-    }
-    ctx.back = hub('history');
-  }
+  } else if (!(await loadEvent(id, hub('history')))) return;
   setTitle();
   draw();
 }

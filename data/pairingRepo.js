@@ -51,7 +51,7 @@ export const pairingRepo = {
     if (!existing) throw new Error(`pairings: no record with id ${id}`);
     validatePairing({ ...existing, ...changes });
     const saved = await base.update(id, changes);
-    if (!fromLitter && 'last_observed_date' in changes) {
+    if (!fromLitter && ('planned_date' in changes || 'last_observed_date' in changes)) {
       const litters = await db.litters.where('pairing_id').equals(id).toArray();
       const { litterChangesFor } = litters.length ? await import('./litterPairing.js') : {};
       for (const l of litters.filter((x) => !x.is_archived)) {

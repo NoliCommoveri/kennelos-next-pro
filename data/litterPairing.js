@@ -8,8 +8,8 @@
 //     any later stage is Whelped); an expected litter's due date (its whelp_date) as the
 //     pairing's due date; an actual pairing type once it's past planned. Only what differs.
 //   - litterChangesFor(before, after, litter): what a pairing save writes to its expected
-//     litter: a changed breeding date moves the due date 63 days on, unless she set the due
-//     date herself (it no longer matches the old breeding date's 63 days or the old due date).
+//     litter: a changed first breeding date moves the due date 63 days on, unless she set the
+//     due date herself (it isn't 63 days from the old breeding date).
 //   - endsAllowed(litter): a pairing with its litter can only end (Not pregnant, Failed,
 //     Cancelled) while the litter is expected.
 // Pure; litterRepo and pairingRepo apply them (no screen decides this).
@@ -44,14 +44,17 @@ export function pairingChangesFor(litter, pairing) {
   return out;
 }
 
+// The first breeding, which the due date counts from.
+const firstOn = (p) => p.planned_date || p.last_observed_date || '';
+
 /** What a saved pairing changes on its expected litter: {} when nothing. */
 export function litterChangesFor(before, after, litter) {
   if (!before || !after || !litter || litter.status !== 'expected' || litter.pairing_id !== after.id) return {};
-  if ((before.last_observed_date || '') === (after.last_observed_date || '') || blank(after.last_observed_date)) return {};
-  const due = addDaysToYMD(after.last_observed_date, DUE_DAYS);
-  const followed = blank(litter.whelp_date)
-    || litter.whelp_date === before.expected_due_date
-    || (!blank(before.last_observed_date) && litter.whelp_date === addDaysToYMD(before.last_observed_date, DUE_DAYS));
+  const was = firstOn(before), now = firstOn(after);
+  if (was === now || !now) return {};
+  const due = addDaysToYMD(now, DUE_DAYS);
+  // With no breeding date before, a due date the two share was never counted from one.
+  const followed = blank(litter.whelp_date) || (was && litter.whelp_date === addDaysToYMD(was, DUE_DAYS));
   return followed && litter.whelp_date !== due ? { whelp_date: due } : {};
 }
 

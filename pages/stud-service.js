@@ -185,7 +185,7 @@ function renderView() {
   const pairing = ctx.pairingsById.get(s.pairing_id);
   const pairingHtml = pairing
     ? `<a href="pairing.html?id=${encodeURIComponent(pairing.id)}">${esc(pairingLabel(pairing))}</a>`
-    : `<a class="btn btn-sm" href="pairing.html?new=1&stud_service=${encodeURIComponent(s.id)}">+ Create Pairing from this Stud Service</a>`;
+    : `<a class="btn btn-sm" href="pairing-edit.html?new=1&stud_service=${encodeURIComponent(s.id)}">+ Create Pairing from this Stud Service</a>`;
   els.body.innerHTML = `
     <dl class="dl-meta" style="margin-top:14px;">
       ${row('Our dog', `<a href="dog.html?id=${encodeURIComponent(s.our_dog_id)}">${esc(dogName(s.our_dog_id) || '—')}</a> ${badge(STUD_SERVICE_ROLE, ourRole(s, ctx.dogsById))}`)}

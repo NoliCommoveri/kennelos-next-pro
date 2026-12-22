@@ -106,79 +106,79 @@ export const WIZARD_STEPS = [
   },
   {
     id: 'dogs-buckets', hub: 'Dogs', page: 'dogs.html',
-    selector: '#dogs-bucket-tabs',
+    selector: '#screen',
     title: 'The dog roster',
     body: 'The roster lists your entire stock with key details on each dog, plus curated life-stage toggles to focus on dogs at a certain stage. Open any dog’s profile straight from here.'
   },
   {
     id: 'dogs-external', hub: 'Dogs', page: 'dogs.html',
-    selector: '#dogs-bucket-tabs',
+    selector: '#screen',
     title: 'External dogs',
     body: 'External dogs are relevant to your program but owned by someone else — dogs you stud with, or the parents of your own dogs. Create an external record for dogs you plan to breed with, switch a puppy to external after you’ve sold it, and archive dogs used only to fill out a pedigree so they don’t clutter the list.'
   },
   {
     id: 'dogs-filters', hub: 'Dogs', page: 'dogs.html',
-    selector: '#dog-list',
+    selector: '#screen',
     title: 'Filter, sort, archive, and export',
     body: 'Apply custom filters and sorts to pull exactly the dogs you need. Turn on “Show archived” to see archived dogs — handy for bringing back one you thought you were done with — and export your dog list as a spreadsheet.'
   },
   {
     id: 'dog-identity', hub: 'Dogs', page: 'dog.html', anchor: 'juniper',
-    selector: '#profile-body',
+    selector: '.sec-tile[data-href$="s=profile"]',
     title: 'Dog profile: identity',
     body: 'Record a dog’s details here — registered name and number, colors, and a URL that links out to a photo album or the dog’s own web page. Click “Edit” to add, remove, or change anything in this section.'
   },
   {
     id: 'dog-ownership', hub: 'Dogs', page: 'dog.html', anchor: 'gunnar',
-    selector: '#profile-body',
+    selector: '.sec-tile[data-href$="s=profile"]',
     title: 'Origin, breeder & ownership',
     body: 'See and record where a dog came from and who owns it. Dogs you’ve bred show their litter of origin with your kennel prefilled as owner; for dogs you’ve purchased, set the breeder kennel from the dropdown; and for dogs you no longer own, mark them external and fill in the owner and kennel details below.'
   },
   {
     id: 'dog-disposition', hub: 'Dogs', page: 'dog.html', anchor: 'fern',
-    selector: '#profile-body',
+    selector: '.stage-bar',
     title: 'Disposition',
     body: 'Disposition is for puppies only — it captures your plan for a pup you’ve bred or bought. Marking one “available” flags your intent to sell it and drives the tools that help you sell, like listing it for potential buyers on Companion share-outs.'
   },
   {
     id: 'dog-coi', hub: 'Dogs', page: 'dog.html', anchor: 'juniper',
-    selector: '#recorded-coi-section',
+    selector: '.sec-tile[data-href$="s=profile"]',
     title: 'Recorded COI',
     body: 'If you know a dog’s COI, record it here to help you make informed decisions about potential breeding partners. Note that KennelOS does not attempt to calculate COI itself.'
   },
   {
     id: 'dog-planned-tests', hub: 'Dogs', page: 'dog.html', anchor: 'juniper',
-    selector: '#planned-tests-section',
+    selector: '.sec-tile[data-href$="s=health"]',
     title: 'Planned tests',
     body: 'Record the tests you intend to run if your kennel regularly does genetic and breed-specific testing (like JHC). Once you log a test in the dog’s event history, it drops off the planned list automatically on the next refresh.'
   },
   {
     id: 'dog-health-tests', hub: 'Dogs', page: 'dog.html', anchor: 'daisy',
-    selector: '#health-tests-section',
+    selector: '.sec-tile[data-href$="s=health"]',
     title: 'Health-test summary',
     body: 'Because a dog’s event history can get long, this view pulls out just the health-testing events — so you can see at a glance which tests you’ve performed and their results.'
   },
   {
     id: 'dog-timeline', hub: 'Dogs', page: 'dog.html', anchor: 'percy',
-    selector: '#timeline-section',
+    selector: '.sec-tile[data-href$="s=history"]',
     title: 'Event history',
     body: 'This is the full list of dated events a dog has been through — its entire history from whelping or acquisition onward. Add new events with the “Add Event” button.'
   },
   {
     id: 'dog-add-event', hub: 'Dogs', page: 'dog.html', anchor: 'percy',
-    selector: '#ef-modal', beforeShow: { click: '#tl-add' },
+    selector: '.sec-tile[data-href$="s=history"]',
     title: 'Adding new events',
     body: 'Event fields adapt to the event type: some offer helpful dropdowns or auto-filled values, others suggest entries as you type (a health test offers your planned test suite). You can also log the cost of an event straight to your Expenses table from here.'
   },
   {
     id: 'dog-derived', hub: 'Dogs', page: 'dog.html', anchor: 'juniper',
-    selector: '#pairings-section',
+    selector: '.sec-tile[data-href$="s=breedings"]',
     title: 'Derived relationship panels',
     body: 'See the pairings, litters, sales, stud services and contracts your dog is associated with, all gathered in one place.'
   },
   {
     id: 'dog-pedigree', hub: 'Dogs', page: 'dog.html', anchor: 'juniper',
-    selector: '#pedigree-section',
+    selector: '.sec-tile[data-href$="s=pedigree"]',
     title: 'Pedigree & offspring',
     body: 'An interactive, branching tree showing a dog’s pedigree, its offspring, and how the dogs in your program relate to each other. Open the full view to switch between related dogs seamlessly.'
   },
@@ -191,49 +191,49 @@ export const WIZARD_STEPS = [
   },
   {
     id: 'breeding-chain', hub: 'Breeding', page: 'breeding.html',
-    selector: '#breeding-body',
-    title: 'The breeding chain',
-    body: 'Your view of every pairing and litter your program has logged. You’ll typically start by adding a female’s heat cycle, then add pairing plans, record the litter, and create records for the resulting puppies. The most recent records show first.'
+    selector: '#screen',
+    title: 'Litters, pairings and active dams',
+    body: 'Your view of every pairing and litter your program has logged, and where each of your females is now. You’ll typically start by adding a female’s heat cycle, then add pairing plans, record the litter, and create records for the resulting puppies. The most recent records show first.'
   },
   {
     id: 'breeding-log-heat', hub: 'Breeding', page: 'breeding.html',
-    selector: '#log-heat-btn',
+    selector: '#appbar [data-shell-more]',
     title: 'Log a heat cycle',
-    body: 'Add a heat cycle to a dog’s event history here. When it finishes you’ll get a nudge to record a pairing, successful or failed. Logging heat cycles helps you track skips and remember when to expect the next one.'
+    body: 'Log a heat is in this menu, and under Active dams. It goes in her history. When it finishes you’ll get a nudge to record a pairing, successful or failed. Logging heat cycles helps you track skips and remember when to expect the next one.'
   },
   {
     id: 'pairing-profile', hub: 'Breeding', page: 'pairing.html', anchor: 'pairingP2',
-    selector: '#profile-section',
+    selector: '.stage-bar',
     title: 'A pairing',
-    body: '“Add New Pairing” opens the pairing screen, where you choose the sire and dam, record the date of the first tie (planned or already passed) and the last observed tie, and track pregnancy updates — tie dates, ultrasounds, notes — with the Add event button.'
+    body: 'Every pairing opens here: its parents, then the stage it’s at with the next move as a button. Log a breeding and its due date fills in; mark her confirmed pregnant and the expected litter is added for you. Breeding keeps her progesterone tests, breedings and ultrasounds in one list.'
   },
   {
     id: 'litter-profile', hub: 'Breeding', page: 'litter.html', anchor: 'autumnLitter',
-    selector: '#profile-section',
+    selector: '.hub-head',
     title: 'A litter',
-    body: 'Once a pairing is recorded, create a litter. The litter record holds the general details that apply to the whole whelping — whelp date, when you’ll start accepting deposits, the litter registration number, born-alive and born-deceased counts, and expected prices for male and female pups. Tip: give the litter a nickname to tell apart litters from the same dam.'
+    body: 'Every litter opens here: its puppies, when they were born and when they’re ready, then the stage it’s at with the next move as a button. Tap a tile for the rest. “More” has Edit litter, where the dates, parents, papers and a nickname are.'
   },
   {
     id: 'litter-roster', hub: 'Breeding', page: 'litter.html', anchor: 'autumnLitter',
-    selector: '#roster-section',
+    selector: '.sec-tile[data-href$="s=puppies"]',
     title: 'Puppy roster',
-    body: 'The puppies produced in this litter. Adding puppies creates new dog records — quick-add several at once with “Add N Puppies”, record details like sex and nicknames, and log an event across multiple pups (vaccinations, weight checks) so it lands in every selected pup’s history from one screen.'
+    body: 'Each pup with its collar, latest weight, plan and registration, one tap to change. Record pups as they’re born, or add several at once. Puppy care does weights, shots and deworming for the whole litter in one go, saved on every pup.'
   },
   {
     id: 'litter-expenses', hub: 'Breeding', page: 'litter.html', anchor: 'autumnLitter',
-    selector: '#expenses-section',
+    selector: '.sec-tile[data-href$="s=expenses"]',
     title: 'Expenses & receipts',
     body: 'Log a litter’s costs here — vet visits, supplies, stud fees. Snap a photo of a paper receipt or attach a PDF when you add or edit an expense, and KennelOS stores it right alongside the entry so you can pull it up again later.'
   },
   {
     id: 'litter-income', hub: 'Breeding', page: 'litter.html', anchor: 'autumnLitter',
-    selector: '#income-section',
+    selector: '.sec-tile[data-href$="s=income"]',
     title: 'Sales & income',
     body: 'A quick view of a litter’s sales income against what you’ve spent, so you can see the profit you’re making. For the full breakdown — calculations and income split out by type (deposit, purchase price, transport) — head to the Financials hub.'
   },
   {
     id: 'litter-picks', hub: 'Breeding', page: 'litter.html', anchor: 'autumnLitter',
-    selector: '#waitlist-picks-section',
+    selector: '.sec-tile[data-href$="s=picks"]',
     title: 'Waitlist picks',
     body: 'Open picks and KennelOS offers each pup to your waitlist one family at a time, in order. Families who are paused, waiting for a different litter, or have no matching pup are skipped without losing their place. Record what each family decided: accepting creates the sale, and a second pass takes a family off the list.'
   },

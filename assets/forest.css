@@ -143,6 +143,8 @@ i[data-lucide], svg.lucide { width: 18px; height: 18px; flex: none; }
 .section-h h2 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .section-h h2 i[data-lucide], .section-h h2 svg.lucide { color: var(--primary); }
 .link { background: none; border: 0; padding: 0; color: var(--primary); font-weight: 600; font-size: 13px; cursor: pointer; }
+a.link { display: inline-block; text-decoration: none; text-align: center; }
+.fact .link { font-size: inherit; text-align: left; }
 .lede { color: var(--muted); margin: 0; font-size: 13.5px; }
 .sample-note { font-size: 11.5px; color: var(--faint); text-align: center; }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }

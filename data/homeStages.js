@@ -121,7 +121,7 @@ export function stageTiles(k, entries, ctx) {
       const dam = dogsById.get(p.dam_id);
       out.push({ key: 'heat', icon: 'flame', title: 'Heat log', sub: `${dam?.call_name || '—'}${ymd(p.planned_date) ? ` · planned ${shortDate(p.planned_date)}` : ''}`, href: `dog.html?id=${encodeURIComponent(p.dam_id)}` });
     } else {
-      out.push({ key: 'heat', icon: 'flame', title: 'Heat log', sub: plural(entries.length, 'pairing') + ' planned', href: 'pairings.html' });
+      out.push({ key: 'heat', icon: 'flame', title: 'Heat log', sub: plural(entries.length, 'pairing') + ' planned', href: 'breeding.html?tab=active' });
     }
   } else if (k === 'expecting') {
     const e = one;
@@ -144,7 +144,7 @@ export function stageTiles(k, entries, ctx) {
   } else if (k === 'newborns') {
     const weighed = events.filter((ev) => ev.event_type === 'weight_check' && ev.subject_type === 'dog' && pupIds.has(ev.subject_id) && ymd(ev.event_date) && ev.event_date <= today)
       .map((ev) => ev.event_date).sort().pop();
-    out.push({ key: 'weigh', icon: 'scale', title: one ? 'Weigh puppies' : many('Weigh puppies'), sub: weighed ? `Last weighed ${shortDate(weighed)}` : 'No weights yet', href: one ? litterHref(one.litter) : 'litters.html' });
+    out.push({ key: 'weigh', icon: 'scale', title: one ? 'Weigh puppies' : many('Weigh puppies'), sub: weighed ? `Last weighed ${shortDate(weighed)}` : 'No weights yet', href: one ? litterHref(one.litter) : 'breeding.html?tab=litters' });
     if (one) out.push({ key: 'births', icon: 'baby', title: 'Births', sub: `${plural(pups.length, 'pup')} on record`, href: litterHref(one.litter) });
   } else if (k === 'picks') {
     if (flags.waitlist && lits.some((l) => ymd(l.picks_opened_date))) {

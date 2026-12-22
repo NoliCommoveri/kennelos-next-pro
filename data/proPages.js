@@ -87,6 +87,8 @@ export const PRO_ONLY_STANDALONE = [
   // The Litter page's waitlist picks panel — litter.js imports it dynamically only
   // when editionFlags.waitlist is on, so Lite never requests it.
   'assets/waitlistPicksPanel.js',
+  // Its Picks and Puppy records sections (litter.js imports each only when its flag is on).
+  'assets/litterPicksView.js', 'assets/litterRecordsView.js',
   // The picks preview (Picks Preview Spec), opened by the picks panel and the
   // Waitlist page before Open picks. Its rules, data/picksPreview.js, stay shared.
   'assets/picksPreviewModal.js',

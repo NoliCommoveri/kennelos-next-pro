@@ -5,6 +5,8 @@
 // one card that opens to them (D27). Each card shows its type, title, cost, a to-do's state
 // and a line of its details; it opens Edit event (dog-event.html?dog=&id=). Archived events
 // stay out until the filter's Show asks for them (§5.7 item 10). Add event is in the band.
+// A litter's History (litter.html?s=history) is this view too: `subject` { type, id, name,
+// event(id) } in place of `dog`.
 import { eventRepo, eventDueState } from '../data/eventRepo.js';
 import { expenseRepo } from '../data/expenseRepo.js';
 import { contactRepo } from '../data/contactRepo.js';
@@ -19,17 +21,18 @@ import { createFilter } from './filterSheet.js';
 const enc = encodeURIComponent;
 const DUE_TONE = { overdue: 'red', due: 'amber', upcoming: 'blue' };
 
-export async function mountHistory({ screen, paint, dog }) {
+export async function mountHistory({ screen, paint, dog = null, subject = null }) {
+  const on = subject || { type: 'dog', id: dog.id, name: dog.call_name || 'this dog', event: (id) => `dog-event.html?dog=${enc(dog.id)}${id ? `&id=${enc(id)}` : ''}` };
   const today = todayYMD();
   const [events, expenses, contacts] = await Promise.all([
-    eventRepo.getForSubject('dog', dog.id, { includeArchived: true }),
-    expenseRepo.getForSubject('dog', dog.id, { includeArchived: true }),
+    eventRepo.getForSubject(on.type, on.id, { includeArchived: true }),
+    expenseRepo.getForSubject(on.type, on.id, { includeArchived: true }),
     contactRepo.getAll({ includeArchived: true })
   ]);
   const cost = new Map(expenses.filter((x) => x.event_id && !x.is_archived).map((x) => [x.event_id, Number(x.amount) || 0]));
   const contactName = (id) => (id ? contacts.find((c) => c.id === id)?.name || '' : '');
   const open = new Set();
-  const href = (e) => `dog-event.html?dog=${enc(dog.id)}&id=${enc(e.id)}`;
+  const href = (e) => on.event(e.id);
 
   const typePill = (e) => {
     const [ic, tone] = lookOf(e.event_type);
@@ -58,12 +61,12 @@ export async function mountHistory({ screen, paint, dog }) {
     const total = events.filter((e) => !e.is_archived).length;
     const days = dayGroups(list);
     const empty = !events.length
-      ? `<section class="card empty">${icon('history')}<p>Nothing logged for ${esc(dog.call_name || 'this dog')} yet.</p><button type="button" class="primary-btn" data-href="dog-event.html?dog=${enc(dog.id)}">${icon('plus')}Add event</button></section>`
+      ? `<section class="card empty">${icon('history')}<p>Nothing logged for ${esc(on.name)} yet.</p><button type="button" class="primary-btn" data-href="${esc(on.event())}">${icon('plus')}Add event</button></section>`
       : '<section class="card"><p class="lede pad">No events match.</p></section>';
     paint(`${events.length ? filter.barHtml({ shown: list.length, total, placeholder: 'Search events' }) : ''}
       ${days.length ? `<div class="timeline">${days.map((d) => (d.grouped ? group(d) : d.events.map(one).join(''))).join('')}</div>` : empty}`);
   }
-  filter = createFilter({ key: 'dog:history', def: { ...HISTORY_FILTER, today }, onChange: draw });
+  filter = createFilter({ key: `${on.type}:history`, def: { ...HISTORY_FILTER, today }, onChange: draw });
   filter.setSheetItems(() => events);
 
   screen.addEventListener('input', (e) => { filter.handle(e); });

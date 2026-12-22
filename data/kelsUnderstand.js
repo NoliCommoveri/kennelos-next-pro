@@ -67,7 +67,7 @@ export const ENTRIES = [
       + tail(ctx.page('kennel.html'), 'On your kennel\'s page you can pick an age, one for boys and one for girls, and you\'ll be prompted when a kept pup reaches it.') },
   { id: 'unfinished-litter', section: 'dogs', q: 'Why does a litter still look unfinished?',
     keywords: ['litter', 'open', 'active', 'close', 'closed', 'finished', 'done', 'today', 'undecided', 'available', 'plan'],
-    href: 'litters.html', show: 'Show me my litters',
+    href: 'breeding.html?tab=litters', show: 'Show me my litters',
     a: 'It\'s the pups\' plans and their sales. A pup marked Available keeps its litter showing as active. A pup marked Undecided, or never given a plan, stops me from suggesting you close the litter, and so does any sale on the litter that isn\'t finished yet, even for a pup marked Placed. Every sale has to be Delivered, Cancelled, Voided or Returned, with at least one pup gone home Delivered. Keeping and Health hold settle a pup, so a pup you\'re holding back won\'t keep its litter open.' },
   { id: 'health-hold', section: 'dogs', q: 'What does Health hold do?',
     keywords: ['health', 'hold', 'sick', 'not for sale', 'returned', 'plan', 'disposition'],

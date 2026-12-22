@@ -1,593 +1,275 @@
-// pairing.js — Pairing Detail. Edit-in-place profile (same pattern as Dog
-// Detail), a Linked Litter panel (derived litter, or a "Create Litter from this
-// Pairing" action), and a Timeline of pairing-subject events. Hard blocks come
-// from pairingRepo (required fields, sire≠dam); soft/interactive rules (sex
-// mismatch, due-date ordering) live here because they need the user. Once it has its litter
-// the litter leads (UI Redesign plan §5.7 item 22, data/litterPairing.js): the parents show
-// read-only and it can only end while the litter is expected; marking it Whelped with no litter
-// asks when they were born (assets/whenBorn.js) and opens the new litter with that date.
-import { showDeleteBlockers } from '../assets/deleteBlockers.js';
-import { pairingRepo, ReferenceBlockedError } from '../data/pairingRepo.js';
+// pairing.js — the Pairing hub in the forest look (UI Redesign plan Phase 4, batch C, §5.9;
+// the prototype's S.pairing and S.pairingsec; what it says is data/pairingHub.js):
+//   - pairing.html?id=: its parents, the stage bar (what each stage does to its litter is
+//     data/pairingStage.js), what needs her (line warnings, to-dos past their date), and tiles.
+//   - &s=details, check (COI, warnings and, in Pro, shared ancestors), breeding (events on the
+//     pairing and the dam's around it), expenses.
+//   - an old address (?new=1, &edit=1, &openEvent=, &logEvent=) goes to the page that has it now.
+// With its litter, the pairing follows it (data/litterPairing.js). Reached by id it always
+// opens, with the scope notice when it's another kennel's.
+import { pairingRepo } from '../data/pairingRepo.js';
 import { litterRepo } from '../data/litterRepo.js';
-import { dogRepo } from '../data/dogRepo.js';
-import { studServiceRepo } from '../data/studServiceRepo.js';
-import { PAIRING_TYPE, PAIRING_METHOD, PAIRING_STATUS, LITTER_STATUS, STUD_SERVICE_DIRECTION, STUD_SERVICE_ROLE, STUD_SERVICE_STATUS, PAIRING_ENDED_STATUSES, descriptor } from '../data/vocab.js';
-import { esc, badge, fmtDate, param, confirmModal, dogRefHtml, dogOptgroups } from '../assets/ui.js';
-import { addDaysToYMD } from '../data/dateUtils.js';
-import { endsAllowed } from '../data/litterPairing.js';
-import { ourStudPairingIds, studParents, ourRole } from '../data/studRules.js';
+import { dogRepo, dogName } from '../data/dogRepo.js';
+import { eventRepo, eventDueState } from '../data/eventRepo.js';
+import { expenseRepo } from '../data/expenseRepo.js';
+import { kennelRepo } from '../data/kennelRepo.js';
 import { editionFlags } from '../data/editionConfig.js';
+import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
 import { websiteLinkOffered } from '../data/kennelportApi.js';
-import { renderTimeline } from '../assets/timeline.js';
-import { openEventFromQuery } from '../assets/eventForm.js';
-import { renderExpensePanel } from '../assets/expensePanel.js';
-import { resolveKennelIdForWrite, dogInScope, isScoped } from '../data/kennelScope.js';
+import { CapExceededError } from '../data/repoBase.js';
+import { todayYMD, addDaysToYMD } from '../data/dateUtils.js';
+import { createKinship } from '../data/kinship.js';
+import { pairingWarnings } from '../data/pairingWarnings.js';
+import { pctText } from '../data/dogSections.js';
+import { plural } from '../data/dogLists.js';
+import { ourRole, ourStudPairingIds } from '../data/studRules.js';
+import { lookOf, summary, whenText } from '../data/eventKinds.js';
+import { rosterOf } from '../data/litterCheckin.js';
+import { litterName, bredOn } from '../data/litterHub.js';
+import { movePairing } from '../data/pairingStage.js';
+import { EVENT_TYPES, LITTER_DELIVERY_TYPE, PAIRING_STATUS, descriptor } from '../data/vocab.js';
+import * as P from '../data/pairingHub.js';
+import { esc, param } from '../assets/ui.js';
+import { icon } from '../assets/icon.js';
+import { formKit, wireForm } from '../assets/forestForm.js';
+import { row, rows, pill, fmtDate, shortDate, empty, setLink } from '../assets/forestRows.js';
+import { toast } from '../assets/forestToast.js';
+import { renderUpgradeNudge } from '../assets/upgradeNudge.js';
 import { renderScopeNotice } from '../assets/kennelScopeUI.js';
+import { redrawAppbar } from '../nav.js';
 
-const els = {
-  title: document.getElementById('pairing-title'),
-  subtitle: document.getElementById('pairing-subtitle'),
-  headerActions: document.getElementById('header-actions'),
-  profileActions: document.getElementById('profile-actions'),
-  body: document.getElementById('profile-body'),
-  error: document.getElementById('page-error'),
-  litter: document.getElementById('litter-section'),
-  studService: document.getElementById('stud-service-section'),
-  timeline: document.getElementById('timeline-section'),
-  expenses: document.getElementById('expenses-section')
-};
-
-// Set when arriving via "Create Pairing from this Stud Service" — the id of the
-// stud service to write pairing_id back onto after this pairing is created
-// (StudService owns pairing_id; there is no Pairing.stud_service_id to set here —
-// Stage4 Revision v2 §5).
-let sourceStudServiceId = null;
-
-// Expected due date defaults to 63 days after the planned first (tie) date.
-const DUE_DAYS_AFTER_PLANNED = 63;
-
-const blankPairing = () => ({
-  sire_id: '', dam_id: '', pairing_type: '', method: '', status: '',
-  planned_date: '', last_observed_date: '', expected_due_date: '', notes: ''
-});
-
-const ctx = {
-  mode: 'view',        // 'new' | 'view' | 'edit'
-  original: null,
-  draft: null,
-  pickerArchived: false,
-  // §9's "show all kennels" escape — see dogOptions().
-  pickerAllKennels: false,
-  allDogs: [],
-  dogsById: new Map(),
-  // Its litter, once it has one: the litter leads (UI Redesign plan §5.7 item 22).
-  litter: null
-};
-
-async function loadLitter() {
-  ctx.litter = ctx.original ? (await litterRepo.getAllForPairing(ctx.original.id)).find((l) => !l.is_archived) || null : null;
-}
-
-async function loadRefs() {
-  const dogs = await dogRepo.getAll({ includeArchived: true });
-  ctx.allDogs = dogs;
-  ctx.dogsById = new Map(dogs.map((d) => [d.id, d]));
-}
-
-function dogName(id) {
-  const d = ctx.dogsById.get(id);
-  return d ? (d.call_name + (d.registered_name ? ` (${d.registered_name})` : '')) : '';
-}
-// Read-only dog reference → a link to that dog's detail page. Returns '' when the
-// id doesn't resolve, so row() falls back to its faint dash. Escapes the name.
-function dogLink(id) {
-  const name = dogName(id);
-  if (!name) return '';
-  return dogRefHtml(id, name, ctx.dogsById.get(id)?.is_archived);
-}
-
-// --- Option builders -----------------------------------------------------
-function vocabOptions(vocab, current, placeholder) {
-  const head = placeholder != null ? `<option value="">${esc(placeholder)}</option>` : '';
-  return head + vocab.map((v) =>
-    `<option value="${esc(v.value)}"${v.value === current ? ' selected' : ''}>${esc(v.label)}</option>`
-  ).join('');
-}
-
-// Statuses eligible as a pairing's sire/dam: our own active breeding stock,
-// plus external dogs (outside studs, foster dams) — those carry
-// 'external_reference' rather than 'active_breeding' since they aren't our own
-// breeding stock, but they're still valid breeding partners.
-const BREEDING_ELIGIBLE_STATUS = ['active_breeding', 'external_reference'];
-
-// Sire/dam picker: excludes archived by default (Stage 2 cross-cutting rule),
-// limited to the matching sex plus "unknown", and scoped to breeding-eligible
-// dogs (a retired/deceased/pet-home/puppy dog isn't a breeding candidate) —
-// the current selection always stays listed so a mismatched legacy record is
-// still editable (warned, not hidden).
-//
-// Active-kennel scope (Multi-Kennel Scope Spec §9): scoped BY DEFAULT with an
-// escape, never a hard filter. Two workflows are intentionally cross-kennel —
-// stud services (the whole point is a dog from elsewhere) and co-breeding
-// between your own kennels (a sire at A over a dam at B) — and a hard filter
-// would break both. So the default hides the other kennel's dogs and the
-// "Show dogs from all my kennels" checkbox brings them back, exactly the shape
-// the existing "include archived" toggle already has. External/leased dogs are
-// scope-transparent and stay listed either way, and the CURRENT selection is
-// always listed so an existing record never becomes uneditable.
-function dogOptions(current, sex) {
-  const dogs = ctx.allDogs
-    .filter((d) => ctx.pickerAllKennels || d.id === current || dogInScope(d))
-    .filter((d) => ctx.pickerArchived || !d.is_archived || d.id === current)
-    .filter((d) => !sex || d.id === current || d.sex === sex || d.sex === 'unknown')
-    .filter((d) => d.id === current || BREEDING_ELIGIBLE_STATUS.includes(d.status));
-  // Her dogs, then other dogs (then pedigree only), A–Z within each (pickerGroups).
-  const opt = (d) => `<option value="${esc(d.id)}"${d.id === current ? ' selected' : ''}>${esc(d.call_name)}${d.registered_name ? ' — ' + esc(d.registered_name) : ''}${d.is_archived ? ' (archived)' : ''}</option>`;
-  return `<option value="">— select —</option>` + dogOptgroups(dogs, opt, (d) => d.call_name || d.registered_name);
-}
-
-// --- Read-only view ------------------------------------------------------
-function row(label, valueHtml) {
-  return `<dt>${esc(label)}</dt><dd>${valueHtml || '<span class="faint">—</span>'}</dd>`;
-}
-
-function renderView() {
-  const p = ctx.original;
-  els.body.innerHTML = `
-    <dl class="dl-meta" style="margin-top:14px;">
-      ${row('Sire', dogLink(p.sire_id))}
-      ${row('Dam', dogLink(p.dam_id))}
-      ${row('Type', badge(PAIRING_TYPE, p.pairing_type))}
-      ${row('Method', p.method ? badge(PAIRING_METHOD, p.method) : '')}
-      ${row('Status', badge(PAIRING_STATUS, p.status))}
-      ${row('Planned first date', p.planned_date ? esc(fmtDate(p.planned_date)) : '')}
-      ${row('Last observed date', p.last_observed_date ? esc(fmtDate(p.last_observed_date)) : '')}
-      ${row('Expected due date', p.expected_due_date ? esc(fmtDate(p.expected_due_date)) : '')}
-      ${websiteLinkOffered() && p.show_on_website ? row('Your website', '<span class="badge badge-blue">Shown on website</span>') : ''}
-      ${row('Notes', p.notes ? esc(p.notes).replace(/\n/g, '<br>') : '')}
-    </dl>`;
-}
-
-// --- Edit form -----------------------------------------------------------
-function field(label, inner, { required = false, hint = '', wide = false } = {}) {
-  return `<div class="field${wide ? ' field-wide' : ''}">
-    <label>${esc(label)}${required ? ' <span class="req">*</span>' : ''}</label>
-    ${inner}
-    ${hint ? `<span class="field-hint">${esc(hint)}</span>` : ''}
-  </div>`;
-}
-
-function renderEdit() {
-  const p = ctx.draft;
-  // With its litter, the parents are the litter's (changed there), and it can only end while
-  // the litter is still expected (data/litterPairing.js).
-  const l = ctx.litter;
-  const lock = l ? ' disabled' : '';
-  const statuses = endsAllowed(l) ? PAIRING_STATUS : PAIRING_STATUS.filter((v) => !PAIRING_ENDED_STATUSES.includes(v.value) || v.value === p.status);
-  els.body.innerHTML = `
-    ${l ? `<p class="muted" style="margin:14px 0 0;">This pairing has its litter: the parents and stage you set on the litter show here. <a href="litter.html?id=${encodeURIComponent(l.id)}">Open the litter →</a></p>` : ''}
-    <div class="form-grid" id="pairing-form" style="margin-top:14px;">
-      ${field('Sire', `<select id="f-sire_id"${lock}>${dogOptions(p.sire_id, 'male')}</select>`, { required: true, hint: l ? 'Change it on the litter.' : '' })}
-      ${field('Dam', `<select id="f-dam_id"${lock}>${dogOptions(p.dam_id, 'female')}</select>`, { required: true, hint: l ? 'Change it on the litter.' : '' })}
-      ${field('Type', `<select id="f-pairing_type">${vocabOptions(PAIRING_TYPE, p.pairing_type, 'Select…')}</select>`, { required: true })}
-      ${field('Method', `<select id="f-method">${vocabOptions(PAIRING_METHOD, p.method, '— none —')}</select>`)}
-      ${field('Status', `<select id="f-status">${vocabOptions(statuses, p.status, 'Select…')}</select>`, { required: true })}
-      ${field('Planned first date', `<input id="f-planned_date" type="date" value="${esc(p.planned_date)}">`)}
-      ${field('Last observed date', `<input id="f-last_observed_date" type="date" value="${esc(p.last_observed_date)}">`)}
-      ${field('Expected due date', `<input id="f-expected_due_date" type="date" value="${esc(p.expected_due_date)}">`, { hint: 'Defaults to 63 days after the planned first date. Still editable.' })}
-      ${editionFlags.includeArchivedToggles ? `<div class="field field-wide">
-        <label class="check-inline"><input id="picker-archived" type="checkbox"${ctx.pickerArchived ? ' checked' : ''}> Include archived dogs in the pickers above</label>
-      </div>` : ''}
-      ${isScoped() ? `<div class="field field-wide">
-        <label class="check-inline"><input id="picker-all-kennels" type="checkbox"${ctx.pickerAllKennels ? ' checked' : ''}> Show dogs from all my kennels</label>
-        <span class="field-hint">Off by default while a kennel is active. Turn it on to co-breed across your own kennels — a sire at one over a dam at another.</span>
-      </div>` : ''}
-      ${websiteLinkOffered() ? field('Your website', `<label class="check-inline"><input id="f-show_on_website" type="checkbox"${p.show_on_website ? ' checked' : ''}> Show this on the website</label>`, { hint: 'Under Coming up on your KennelPort website, from your next Update website (Settings). Its litter carries the mark on when it\'s born.' + (ctx.original ? '' : ' Ticked for you when the dam is on the website.') }) : ''}
-      ${field('Notes', `<textarea id="f-notes">${esc(p.notes)}</textarea>`, { wide: true })}
-    </div>
-    <div id="form-warn"></div>`;
-
-  const form = document.getElementById('pairing-form');
-  form.addEventListener('input', updateWarnings);
-  form.addEventListener('change', updateWarnings);
-  document.getElementById('picker-archived')?.addEventListener('change', (e) => {
-    ctx.draft = readForm();
-    ctx.pickerArchived = e.target.checked;
-    renderEdit();
-  });
-  document.getElementById('picker-all-kennels')?.addEventListener('change', (e) => {
-    ctx.draft = readForm();
-    ctx.pickerAllKennels = e.target.checked;
-    renderEdit();
-  });
-  // A new pairing asks "Show this on the website?" pre-ticked when the dam is on it
-  // (KennelPort plan 5.3), until she ticks or unticks it herself.
-  if (!ctx.original) {
-    document.getElementById('f-dam_id').addEventListener('change', (e) => {
-      const box = document.getElementById('f-show_on_website');
-      if (box && !box.dataset.touched) box.checked = ctx.dogsById.get(e.target.value)?.show_on_website === true;
-    });
-    document.getElementById('f-show_on_website')?.addEventListener('change', (e) => { e.target.dataset.touched = '1'; });
-  }
-  // Planned first date prefills expected due date (63 days later) — while that
-  // field is empty, or still exactly 63 days after the old first date (the
-  // prefill), so a corrected first date moves the due date with it but a
-  // deliberate edit is never clobbered (review K09-2).
-  document.getElementById('f-planned_date').addEventListener('change', (e) => {
-    const prevPlanned = ctx.draft.planned_date;
-    ctx.draft = readForm();
-    const dueWasPrefill = !ctx.draft.expected_due_date
-      || (prevPlanned && ctx.draft.expected_due_date === addDaysToYMD(prevPlanned, DUE_DAYS_AFTER_PLANNED));
-    if (e.target.value && dueWasPrefill) {
-      ctx.draft.expected_due_date = addDaysToYMD(e.target.value, DUE_DAYS_AFTER_PLANNED);
-    }
-    renderEdit();
-  });
-  updateWarnings();
-}
-
-function readForm() {
-  const val = (id) => document.getElementById(id)?.value ?? '';
-  return {
-    ...ctx.draft,
-    sire_id: val('f-sire_id') || '',
-    dam_id: val('f-dam_id') || '',
-    pairing_type: val('f-pairing_type'),
-    method: val('f-method') || '',
-    status: val('f-status'),
-    planned_date: val('f-planned_date'),
-    last_observed_date: val('f-last_observed_date'),
-    expected_due_date: val('f-expected_due_date'),
-    notes: val('f-notes'),
-    // Only read when it rendered (Pro), else kept.
-    show_on_website: document.getElementById('f-show_on_website') ? document.getElementById('f-show_on_website').checked : Boolean(ctx.draft?.show_on_website)
-  };
-}
-
-function updateWarnings() {
-  const p = readForm();
-  const warns = [];
-  const sire = ctx.dogsById.get(p.sire_id);
-  const dam = ctx.dogsById.get(p.dam_id);
-  if (sire && sire.sex === 'female') warns.push('Selected sire is recorded as female.');
-  if (dam && dam.sex === 'male') warns.push('Selected dam is recorded as male.');
-  if (p.sire_id && p.dam_id && p.sire_id === p.dam_id) warns.push('Sire and dam are the same dog — this will be blocked on save.');
-  if (p.expected_due_date && p.planned_date && p.expected_due_date < p.planned_date) {
-    warns.push('Expected due date is before the planned first date.');
-  }
-  const box = document.getElementById('form-warn');
-  if (box) box.innerHTML = warns.length ? `<div class="inline-warn">${warns.map(esc).join('<br>')}</div>` : '';
-}
-
-// --- Actions -------------------------------------------------------------
-function renderProfileActions() {
-  if (ctx.mode === 'view') {
-    els.profileActions.innerHTML = `<button class="btn btn-sm" id="btn-edit">Edit</button>`;
-    document.getElementById('btn-edit').onclick = enterEdit;
-  } else {
-    els.profileActions.innerHTML = `
-      <button class="btn btn-primary btn-sm" id="btn-save">Save</button>
-      <button class="btn btn-sm" id="btn-cancel">Cancel</button>`;
-    document.getElementById('btn-save').onclick = save;
-    document.getElementById('btn-cancel').onclick = cancel;
-  }
-}
-
-async function renderHeaderActions() {
-  els.headerActions.innerHTML = '';
-  showDeleteBlockers(els.headerActions, []);
-  if (ctx.mode === 'new' || !ctx.original) return;
-  const p = ctx.original;
-  const blockers = await pairingRepo.getDeleteBlockers(p.id);
-  showDeleteBlockers(els.headerActions, blockers, {
-    linked: { table: 'pairings', id: p.id, onDone: () => { location.href = 'pairings.html'; } },
-    what: 'this pairing'
-  });
-  const delTitle = blockers.length
-    ? 'Still in use: see the note below'
-    : 'Permanently delete this record.';
-  // Archive control. Lite hides the archive machinery (cap spec §5/§7) — no
-  // manual pairing-archive at all (pairings have no "departure" substitute).
-  const archiveBtn = editionFlags.manualDogArchive
-    ? `<button class="btn btn-sm" id="btn-archive">${p.is_archived ? 'Unarchive' : 'Archive'}</button>`
-    : '';
-  els.headerActions.innerHTML = `
-    ${archiveBtn}
-    <button class="btn btn-danger btn-sm" id="btn-delete"${blockers.length ? ' disabled' : ''} title="${esc(delTitle)}">Delete</button>`;
-  document.getElementById('btn-archive')?.addEventListener('click', toggleArchive);
-  const del = document.getElementById('btn-delete');
-  if (!blockers.length) del.onclick = doDelete;
-}
+const screen = document.getElementById('screen');
+const errorBox = document.getElementById('page-error');
+const enc = encodeURIComponent;
+const label = (vocab, v) => (v ? descriptor(vocab, v)?.label || v : '');
 
 function showError(msg) {
-  els.error.innerHTML = `<div class="inline-error">${esc(msg)}</div>`;
-  els.error.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  errorBox.hidden = false;
+  errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function clearError() { els.error.innerHTML = ''; }
-
-function enterEdit() {
-  clearError();
-  ctx.mode = 'edit';
-  ctx.draft = { ...ctx.original };
-  renderEdit();
-  renderProfileActions();
-  renderLitterSection();   // hide derived panels while editing the profile
-  renderStudServiceSection();
-  renderTimelineSection();
-  renderExpensesSection();
+function paint(html) {
+  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
+  screen.insertAdjacentHTML('beforeend', html);
 }
 
-function cancel() {
-  clearError();
-  if (ctx.mode === 'new') { location.href = 'pairings.html'; return; }
-  ctx.mode = 'view';
-  renderView();
-  renderProfileActions();
-  renderLitterSection();
-  renderStudServiceSection();
-  renderTimelineSection();
-  renderExpensesSection();
+let D = null; // the records
+const ui = { selOpen: null, stageOpen: false, born: null, archived: false };
+const say = (ymd) => (String(ymd).slice(0, 4) === D.today.slice(0, 4) ? shortDate(ymd) : fmtDate(ymd));
+
+async function load(id) {
+  const pairing = await pairingRepo.getById(id);
+  if (!pairing) return null;
+  const today = todayYMD();
+  const [dogs, kennels, litters, own, damEvents, expenses, overdue, services] = await Promise.all([
+    dogRepo.getAll({ includeArchived: true, includePedigreeOnly: true }),
+    kennelRepo.getAll({ includeArchived: true }),
+    litterRepo.getAllForPairing(id),
+    eventRepo.getForSubject('pairing', id, { includeArchived: true }),
+    pairing.dam_id ? eventRepo.getForSubject('dog', pairing.dam_id) : [],
+    expenseRepo.getForSubject('pairing', id, { includeArchived: true }),
+    eventRepo.getOverdue().catch(() => []),
+    editionFlags.studServices ? import('../data/studServiceRepo.js').then((m) => m.studServiceRepo.getByPairing(id)) : []
+  ]);
+  const dogsById = new Map(dogs.map((d) => [d.id, d]));
+  const nameOf = (x) => (dogsById.has(x) ? dogName(dogsById.get(x)) : '');
+  const kin = createKinship(dogs);
+  const known = kin.has(pairing.sire_id) && kin.has(pairing.dam_id);
+  const sorted = litters.slice().sort((a, b) => Number(Boolean(a.is_archived)) - Number(Boolean(b.is_archived)));
+  return {
+    pairing, today, dogs, dogsById, nameOf, kennels, litters: sorted, litter: P.liveLitter(sorted), own, damEvents, expenses, overdue, kin,
+    services: services.filter((s) => !s.is_archived),
+    events: P.breedEvents(pairing, { own: own.filter((e) => !e.is_archived), damEvents, today }),
+    ourStud: ourStudPairingIds(services, dogsById).has(id),
+    coi: known ? kin.litterCoi(pairing.sire_id, pairing.dam_id, { recordedCoi: pairing.recorded_coi }) : null,
+    warnings: known ? pairingWarnings(kin, pairing.sire_id, pairing.dam_id, { recordedCoi: pairing.recorded_coi, nameOf }) : [],
+    name: P.pairingName(pairing, nameOf)
+  };
+}
+const refresh = async () => { D = await load(D.pairing.id); };
+// How many pups a litter has: on its roster, else the counts typed on it.
+const pupsOf = (l) => rosterOf(l.id, D.dogs.filter((d) => d.litter_id === l.id && !d.pedigree_only)).length || Number(l.puppies_born_alive ?? l.puppies_born_total) || 0;
+const here = (s) => `pairing.html?id=${enc(D.pairing.id)}&s=${s}`;
+const dogLink = (id) => (D.nameOf(id) ? `<a class="link" href="dog.html?id=${enc(id)}">${esc(D.nameOf(id))}</a>` : 'Unknown');
+
+// --- the hub --------------------------------------------------------------------------------
+const kit = formKit(new Proxy({}, { get: (_, k) => ui.born?.[k], set: (_, k, v) => { if (ui.born) ui.born[k] = v; return true; } }), ui);
+
+function stageHtml() {
+  const st = P.pairingStage(D.pairing, { litter: D.litter, pups: D.litter ? pupsOf(D.litter) : 0, ourStud: D.ourStud, today: D.today, fmt: say });
+  const open = ui.stageOpen;
+  const btnAttr = (b) => (b.href ? `data-href="${esc(b.href)}"` : b.born ? 'data-born' : `data-to="${esc(b.to)}"`);
+  const btns = st.btns.length && !open && !ui.born
+    ? `<div class="sb-btns">${st.btns.map((b) => `<button type="button" class="sb-btn" ${btnAttr(b)}>${b.icon ? icon(b.icon) : ''}${esc(b.label)}</button>`).join('')}</div>` : '';
+  const picks = open ? `<div class="sb-picks"><div class="chips wrap">${st.picks.map((p) => `<button type="button" class="chip" data-to="${esc(p.to)}" aria-pressed="${p.on}">${esc(p.label)}</button>`).join('')}</div><p class="sb-note">${esc(st.note)}</p></div>` : '';
+  return `<section class="stage-bar ${esc(st.tone)}"><div class="sb-top"><button type="button" class="sb-stage" data-stage aria-expanded="${open}" aria-label="Stage: ${esc(st.label)}. Change">${esc(st.label)}${icon(open ? 'chevron-up' : 'chevron-down')}</button>${st.line ? `<span class="sb-line">${esc(st.line)}</span>` : ''}</div>${btns}${picks}</section>`;
+}
+// Whelped asks when they were born: saving it records the litter.
+function bornCard() {
+  if (!ui.born) return '';
+  const y = addDaysToYMD(D.today, -1), due = D.pairing.expected_due_date;
+  return kit.formCard('When were they born?', `${kit.fChips('when', '', [['today', `Today · ${say(D.today)}`], ['yest', `Yesterday · ${say(y)}`], ['earlier', 'Earlier']])}
+    ${ui.born.when === 'earlier' ? `<div class="dates">${kit.fIn('d', 'Born on', { type: 'date', max: D.today })}</div>` : ''}
+    ${kit.fChips('delivery', 'Delivery', LITTER_DELIVERY_TYPE.map((x) => [x.value, x.label]), { toggle: true })}
+    <div class="sa-btns"><button type="button" class="chip" data-borncancel>Cancel</button><button type="button" class="chip go" data-bornsave>Mark whelped</button></div>`, due ? `Due ${say(due)}` : '');
+}
+function attention() {
+  const wday = (d) => fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' });
+  return [
+    ...D.warnings.map((w) => row({ icon: 'triangle-alert', tone: 'red', title: w.text, href: here('check') })),
+    ...D.overdue.filter((e) => !e.is_archived && e.subject_type === 'pairing' && e.subject_id === D.pairing.id)
+      .map((e) => row({ icon: 'clock', tone: 'amber', title: e.title || 'To-do', sub: e.event_date && e.event_date < D.today ? `Was due ${wday(e.event_date)}` : 'Due today', href: `dog-event.html?pairing=${enc(D.pairing.id)}&id=${enc(e.id)}` }))
+  ];
+}
+function drawHub() {
+  const p = D.pairing;
+  const tiles = P.pairingTiles(p, {
+    litters: D.litters, pupsOf, events: D.events, expenses: D.expenses, services: D.services, roleOf: (s) => ourRole(s, D.dogsById),
+    coi: D.coi && !D.warnings.length ? pctText(D.coi.value) : '', fmt: say
+  });
+  paint(`<div id="scope-notice"></div>
+    <section class="card hub-head"><div class="hub-line">${dogLink(p.dam_id)} × ${dogLink(p.sire_id)}</div></section>
+    ${p.is_archived && editionFlags.manualDogArchive && !isReadOnly() ? `<section class="card big-rows"><div class="rows">${row({ icon: 'folder', tone: 'gray', title: 'Bring back', sub: 'Archived. Bring it back into Breedings', attr: 'data-unarchive' })}</div></section>` : ''}
+    ${stageHtml()}${bornCard()}
+    ${rows(attention())}
+    <div class="sec-grid">${tiles.map((t) => `<button type="button" class="sec-tile" data-href="${esc(t.href)}">${icon(t.icon)}<b>${esc(t.title)}</b><span>${esc(t.sub)}</span></button>`).join('')}</div>`);
+  renderScopeNotice(document.getElementById('scope-notice'), p, { kind: 'pairing' });
 }
 
-// Guards against a rapid double-tap/double-click firing save() twice before
-// the first call's await chain has a chance to disable anything itself —
-// each call would otherwise run to completion independently, e.g. creating
-// two pairings from one "Save" tap.
-async function save() {
-  const btn = document.getElementById('btn-save');
-  if (btn?.disabled) return;
-  if (btn) btn.disabled = true;
+let busy = false;
+async function setStage(to, born = null) {
+  if (busy) return;
+  if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is changed`); return; }
+  const adding = to === 'confirmed_pregnant' && !D.litter && !D.ourStud;
+  if (D.pairing.status === to && !adding && !born) { ui.stageOpen = false; drawHub(); return; }
+  ui.stageOpen = false;
+  if (to === 'whelped' && !D.ourStud && !D.litter && !born) { askBorn(); return; }
+  busy = true;
+  errorBox.hidden = true;
+  let did = '', litter = null;
   try {
-    await doSave();
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-async function doSave() {
-  clearError();
-  const candidate = readForm();
-  try {
-    if (ctx.mode === 'new') {
-      // Kennel scope (Multi-Kennel Scope Spec §6): the pairing belongs to the
-      // kennel of whichever parent we own — dam first, then sire — falling back to
-      // the active/sole kennel when neither is ours (an all-external pairing).
-      candidate.kennel_id = await resolveKennelIdForWrite({
-        inheritFrom: [ctx.dogsById.get(candidate.dam_id), ctx.dogsById.get(candidate.sire_id)]
-      });
-      const saved = await pairingRepo.create(candidate);
-      // Write the canonical link back onto the source stud service (StudService
-      // owns pairing_id — this repo's own update() is the only thing allowed to
-      // write it, per the ownership rule in Stage4 Revision v2 §5).
-      if (sourceStudServiceId) {
-        await studServiceRepo.update(sourceStudServiceId, { pairing_id: saved.id });
-      }
-      if (await promptLinkedLitter(saved, null)) return;
-      location.href = `pairing.html?id=${encodeURIComponent(saved.id)}`;
-      return;
-    }
-    const prevStatus = ctx.original.status;
-    const saved = await pairingRepo.update(ctx.original.id, candidate);
-    ctx.original = saved;
-    ctx.mode = 'view';
-    await loadRefs();
-    ctx.original = await pairingRepo.getById(saved.id);
-    await loadLitter();
-    renderAll();
-    if (await promptLinkedLitter(saved, prevStatus)) return;
-    renderLitterSection();
+    ({ did, litter } = await movePairing(D.pairing, to, { ourStud: D.ourStud, today: D.today, ...(born || {}) }));
+    await refresh();
   } catch (e) {
-    showError(e.message || String(e));
-  }
-}
-
-// Soft-suggestion prompts on the transition INTO a status (re-saving doesn't
-// re-nag; Today's nudges are the backstop for every other route):
-//   - Whelped, with no litter recorded → offer to create it (prefilled from here).
-//   - Not pregnant / Failed / Cancelled, with a litter still "Expected" → offer
-//     to archive that litter (it never happened).
-// Resolves true when it navigated away.
-async function promptLinkedLitter(pairing, prevStatus) {
-  if (pairing.status === prevStatus) return false;
-  // Our stud bred to somebody else's dam: the litter is the dam's owner's, so
-  // don't ask to record it (studRules.ourStudPairingIds).
-  if (ourStudPairingIds(await studServiceRepo.getByPairing(pairing.id), ctx.dogsById).has(pairing.id)) return false;
-  const litters = await litterRepo.getAllForPairing(pairing.id);
-  if (pairing.status === 'whelped' && !litters.length) {
-    const ok = await confirmModal({
-      title: 'Record the litter now?',
-      message: 'This pairing is marked Whelped but has no litter yet.',
-      confirmLabel: 'Create litter', cancelLabel: 'Later'
-    });
-    if (!ok) return false;
-    // When they were born comes with it (§5.7 item 24); cancelling leaves the date to her.
-    const { askWhenBorn } = await import('../assets/whenBorn.js');
-    const born = await askWhenBorn();
-    location.href = `litter.html?new=1&pairing=${encodeURIComponent(pairing.id)}${born ? `&whelp=${born}` : ''}`;
-    return true;
-  }
-  if (PAIRING_ENDED_STATUSES.includes(pairing.status)) {
-    for (const l of litters.filter((x) => !x.is_archived && x.status === 'expected')) {
-      const ok = await confirmModal({
-        title: 'Archive the expected litter?',
-        message: `This pairing is now "${descriptor(PAIRING_STATUS, pairing.status).label}", but its litter is still marked Expected.`,
-        confirmLabel: 'Archive litter', cancelLabel: 'Keep it'
-      });
-      if (ok) {
-        try { await litterRepo.archive(l.id); } catch (e) { showError(e.message || String(e)); }
-      }
-    }
-  }
-  return false;
-}
-
-async function toggleArchive() {
-  const p = ctx.original;
-  const verb = p.is_archived ? 'Unarchive' : 'Archive';
-  if (!(await confirmModal({ title: `${verb} this pairing?`, confirmLabel: verb }))) return;
-  ctx.original = p.is_archived ? await pairingRepo.unarchive(p.id) : await pairingRepo.archive(p.id);
-  renderAll();
-}
-
-async function doDelete() {
-  const p = ctx.original;
-  if (!(await confirmModal({ title: 'Delete this pairing?', message: 'Permanently delete this pairing? This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
-  try {
-    await pairingRepo.hardDelete(p.id);
-    location.href = 'pairings.html';
-  } catch (e) {
-    if (e instanceof ReferenceBlockedError) { showError(e.message); await renderHeaderActions(); }
-    else showError(e.message || String(e));
-  }
-}
-
-// --- Linked Litter panel -------------------------------------------------
-async function renderLitterSection() {
-  if (!els.litter) return;
-  if (ctx.mode !== 'view' || !ctx.original) { els.litter.innerHTML = ''; return; }
-  const litters = await litterRepo.getAllForPairing(ctx.original.id);
-
-  let inner;
-  if (litters.length) {
-    inner = `<ul class="linked-list" style="margin:14px 0 0; padding:0; list-style:none;">` + litters.map((l) => `
-      <li class="row-between" style="padding:8px 0; border-top:1px solid var(--border);">
-        <span>${badge(LITTER_STATUS, l.status)} <strong>${esc(dogName(l.dam_id) || 'Dam')} × ${esc(dogName(l.sire_id) || 'Sire')}</strong>${l.whelp_date ? ` <span class="faint">whelped ${esc(fmtDate(l.whelp_date))}</span>` : ''}</span>
-        <a class="btn btn-sm" href="litter.html?id=${encodeURIComponent(l.id)}">Open litter →</a>
-      </li>`).join('') + `</ul>`;
-  } else {
-    inner = `
-      <p class="muted" style="margin:14px 0 0;">No litter is linked to this pairing yet.</p>
-      <div class="form-actions">
-        <a class="btn btn-primary" href="litter.html?new=1&pairing=${encodeURIComponent(ctx.original.id)}">+ Create Litter from this Pairing</a>
-      </div>`;
-  }
-
-  els.litter.innerHTML = `
-    <section class="card" style="margin-top:16px;">
-      <h2 style="margin:0;">Linked Litter</h2>
-      ${inner}
-    </section>`;
-}
-
-// --- Linked Stud Service panel (derived — StudService owns pairing_id, so
-// there is nothing to link/create from this side; Data Model v3 §5.8) --------
-async function renderStudServiceSection() {
-  if (!els.studService) return;
-  if (!editionFlags.studServices) { els.studService.innerHTML = ''; return; } // Pro-only in Lite
-  if (ctx.mode !== 'view' || !ctx.original) { els.studService.innerHTML = ''; return; }
-  const studServices = await studServiceRepo.getByPairing(ctx.original.id);
-  if (!studServices.length) { els.studService.innerHTML = ''; return; }
-
-  const inner = `<ul class="linked-list" style="margin:14px 0 0; padding:0; list-style:none;">` + studServices.map((s) => `
-    <li class="row-between" style="padding:8px 0; border-top:1px solid var(--border);">
-      <span>${badge(STUD_SERVICE_ROLE, ourRole(s, ctx.dogsById))} ${badge(STUD_SERVICE_DIRECTION, s.direction)} <strong>${esc(dogName(s.our_dog_id) || '—')} × ${esc(dogName(s.partner_dog_id) || '—')}</strong> ${badge(STUD_SERVICE_STATUS, s.status)}</span>
-      <a class="btn btn-sm" href="stud-service.html?id=${encodeURIComponent(s.id)}">Open stud service →</a>
-    </li>`).join('') + `</ul>`;
-
-  els.studService.innerHTML = `
-    <section class="card" style="margin-top:16px;">
-      <h2 style="margin:0;">Linked Stud Service</h2>
-      ${inner}
-    </section>`;
-}
-
-// --- Timeline ------------------------------------------------------------
-function renderTimelineSection() {
-  if (!els.timeline) return;
-  if (ctx.mode === 'view' && ctx.original) {
-    renderTimeline({ mount: els.timeline, subjectType: 'pairing', subjectId: ctx.original.id, title: 'Timeline' });
-  } else {
-    els.timeline.innerHTML = '';
-  }
-}
-function renderExpensesSection() {
-  if (!els.expenses) return;
-  if (ctx.mode === 'view' && ctx.original) {
-    renderExpensePanel({ mount: els.expenses, subjectType: 'pairing', subjectId: ctx.original.id });
-  } else {
-    els.expenses.innerHTML = '';
-  }
-}
-
-// --- Top-level render ----------------------------------------------------
-function renderTitle() {
-  if (ctx.mode === 'new') {
-    els.title.textContent = 'New Pairing';
-    els.subtitle.textContent = 'Choose a sire and dam, then save.';
+    if (e instanceof CapExceededError) { errorBox.hidden = false; renderUpgradeNudge(errorBox, e); errorBox.scrollIntoView({ block: 'nearest' }); } else toast(e.message || String(e));
+    drawHub();
     return;
-  }
-  const p = ctx.original;
-  const label = `${dogName(p.sire_id) || '—'} × ${dogName(p.dam_id) || '—'}`;
-  els.title.innerHTML = esc(label) + (p.is_archived ? ' <span class="badge badge-gray">Archived</span>' : '');
-  els.subtitle.innerHTML = '';
+  } finally { busy = false; }
+  ui.born = null;
+  drawHub();
+  const more = { added: '. Its litter is on Litters as expected', back: '. Its expected litter is back on Litters', born: '. Litter added: record each puppy on its Births', off: '. Its expected litter is off Litters' }[did] || '';
+  toast(`${D.name}: ${label(PAIRING_STATUS, to).toLowerCase()}${more}`);
+  if (did === 'born') location.href = `litter.html?id=${enc(litter.id)}`;
+}
+function askBorn() {
+  const due = D.pairing.expected_due_date;
+  ui.born = { when: '', d: due && due < addDaysToYMD(D.today, -1) ? due : '', delivery: '' };
+  drawHub();
+}
+function saveBorn() {
+  const b = ui.born;
+  const d = b.when === 'today' ? D.today : b.when === 'yest' ? addDaysToYMD(D.today, -1) : b.d;
+  if (!b.when) return toast('Pick when they were born');
+  if (!d) return toast('A date is needed');
+  if (d > D.today) return toast('That date hasn’t come yet');
+  return setStage('whelped', { born: d, delivery: b.delivery });
 }
 
-function renderAll() {
-  renderTitle();
-  renderProfileActions();
-  renderHeaderActions();
-  if (ctx.mode === 'view') renderView();
-  else renderEdit();
-  renderLitterSection();
-  renderStudServiceSection();
-  renderTimelineSection();
-  renderExpensesSection();
+// --- Details --------------------------------------------------------------------------------
+function drawDetails() {
+  const p = D.pairing, bred = bredOn(p), again = P.againOn(p), planned = P.isPlanned(p);
+  const own = D.kennels.filter((k) => k.is_own_kennel && !k.is_archived);
+  const facts = [
+    ['Dam', dogLink(p.dam_id)], ['Sire', dogLink(p.sire_id)], ['Stage', esc(label(PAIRING_STATUS, p.status))], ['Method', esc(P.methodLabel(p.method)) || 'Not set'],
+    planned ? ['Planned for', esc(fmtDate(p.planned_date)) || 'Not set'] : ['Bred', bred ? `${esc(fmtDate(bred))}${again ? ` and ${esc(shortDate(again))}` : ''}` : 'Not set'],
+    ['Due', esc(fmtDate(p.expected_due_date))],
+    ['On website', websiteLinkOffered() ? (p.show_on_website ? 'Upcoming litter' : 'Not listed') : ''],
+    ['Kennel', editionFlags.multiKennel && own.length > 1 ? esc(D.kennels.find((k) => k.id === p.kennel_id)?.kennel_name || '') : '']
+  ].filter(([, v]) => v);
+  paint(`<section class="card"><dl class="facts">${facts.map(([k, v]) => `<div class="fact"><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl></section>
+    ${p.notes ? `<section class="card app-card"><div class="group-label">Notes</div><div class="quote" style="white-space:pre-wrap">${esc(p.notes)}</div></section>` : ''}`);
 }
+
+// --- Pairing check -----------------------------------------------------------------------------
+// The COI and her warnings; Pro adds the ancestors behind it (Line Management plan D9).
+function drawCheck() {
+  const p = D.pairing, c = D.coi;
+  if (!c) { paint(empty('git-compare', 'Pick both parents to see what a litter of theirs would be.')); return; }
+  const r = D.kin.relationship(p.sire_id, p.dam_id);
+  const sire = D.nameOf(p.sire_id), dam = D.nameOf(p.dam_id);
+  const rel = r.kind === 'none' ? 'No shared ancestors on record' : r.role ? `${sire} is ${dam}’s ${String(r.role).toLowerCase()}` : `${sire} and ${dam} are related`;
+  const pro = editionFlags.lineManagement;
+  const gens = c.depth?.complete || 0;
+  const source = c.source === 'recorded' ? `Recorded${p.recorded_coi?.method ? ` (${p.recorded_coi.method})` : ''} · calculated ${pctText(c.calculated)}` : gens > 1 ? `Calculated from ${gens} full generations of pedigree` : 'Calculated from the pedigree on record';
+  const paths = (list) => list.map((x) => (x ? x.split('.').join('’s ') : 'itself')).join(', ');
+  const shared = pro ? D.kin.sharedAncestors(p.sire_id, p.dam_id) : [];
+  const related = D.kin.relatedness(p.sire_id, p.dam_id);
+  paint(`<section class="card hub-head"><div class="hub-reg">${esc(rel)}</div>
+      <div class="coi-big"><b>${esc(pctText(c.value))}</b><span>COI of a litter${pro && related > 0 ? ` · related ${esc(pctText(related))}` : ''}</span></div><p class="f-hint">${esc(source)}</p></section>
+    ${rows(D.warnings.length ? D.warnings.map((w) => still({ icon: 'triangle-alert', tone: 'red', title: w.text })) : [still({ icon: 'circle-check', title: 'No warnings at your settings' })])}
+    ${pro ? `<section class="card"><div class="section-h"><h2>Shared ancestors</h2><span class="fcount">${shared.length}</span></div><div class="rows">${shared.map((x) => row({ icon: 'git-fork', title: D.nameOf(x.id) || 'Unnamed dog', sub: `${sire}: ${paths(x.pathsFromA)} · ${dam}: ${paths(x.pathsFromB)}`, href: `dog.html?id=${enc(x.id)}` })).join('') || '<p class="lede pad">None recorded.</p>'}</div></section>` : ''}`);
+}
+const still = ({ icon: ic, tone = '', title }) => `<div class="row" style="cursor:default"><span class="row-ic ${tone}">${icon(ic)}</span><span class="row-main"><span class="row-t">${esc(title)}</span></span></div>`;
+
+// --- Breeding ----------------------------------------------------------------------------------
+function drawBreeding() {
+  const p = D.pairing;
+  const cost = new Map(D.expenses.filter((x) => x.event_id && !x.is_archived).map((x) => [x.event_id, Number(x.amount) || 0]));
+  const gone = D.own.filter((e) => e.is_archived);
+  const list = ui.archived ? P.breedEvents(p, { own: D.own, damEvents: D.damEvents, today: D.today }) : D.events;
+  const dam = D.nameOf(p.dam_id) || 'the dam';
+  const DUE = { overdue: ['Overdue', 'red'], due: ['Due', 'amber'], upcoming: ['Upcoming', 'blue'] };
+  const card = (e) => {
+    const [ic, tone] = lookOf(e.event_type), type = descriptor(EVENT_TYPES, e.event_type).label, line = summary(e, '');
+    const href = `dog-event.html?${e.subject_type === 'pairing' ? 'pairing' : 'dog'}=${enc(e.subject_id)}&id=${enc(e.id)}`;
+    const n = cost.get(e.id);
+    return `<div class="tl-item"><div class="tl-date">${esc(whenText(e))}</div><button type="button" class="card tl-card" data-href="${esc(href)}"><div class="tl-top"><span class="pill ${esc(tone)}">${icon(ic)}${esc(type)}</span><b>${esc(e.title || type)}</b>${e.is_archived ? pill(['Archived', 'gray']) : ''}${pill(DUE[eventDueState(e, D.today)])}${n ? `<span class="cost">$${esc(n.toLocaleString('en-US'))}</span>` : ''}</div>${line ? `<div class="tl-body">${esc(line)}</div>` : ''}</button></div>`;
+  };
+  paint(`${list.length ? `<p class="lede">This pairing’s events, and ${esc(dam)}’s heat, progesterone, breedings and ultrasounds around it. Tap one to change it.</p><div class="timeline">${list.map(card).join('')}</div>`
+    : empty('heart', `Nothing logged yet. ${dam}’s heat, progesterone tests and breedings show here.`, { btn: 'Add event', href: `dog-event.html?pairing=${enc(p.id)}` })}
+    ${gone.length ? `<button type="button" class="set-link" data-archived aria-pressed="${ui.archived}">${icon('folder')}${ui.archived ? 'Hide archived events' : `Show ${plural(gone.length, 'archived event')}`}</button>` : ''}`);
+}
+
+// --- opening --------------------------------------------------------------------------------------
+const SECTIONS = {
+  details: { title: 'Details', draw: drawDetails, bar: (id) => ({ shellAction: 'Edit', shellActionGo: `pages/pairing-edit.html?id=${enc(id)}`, shellActionIcon: 'pencil' }) },
+  check: { title: 'Pairing check', draw: drawCheck },
+  breeding: { title: 'Breeding', draw: drawBreeding, bar: (id) => ({ shellAction: 'Add', shellActionGo: `pages/dog-event.html?pairing=${enc(id)}`, shellActionIcon: 'plus' }) },
+  expenses: { title: 'Expenses', draw: async () => (await import('../assets/dogExpensesView.js')).mountExpenses({ screen, paint, subject: { type: 'pairing', id: D.pairing.id, name: D.name, event: (id) => `dog-event.html?pairing=${enc(D.pairing.id)}${id ? `&id=${enc(id)}` : ''}` } }) }
+};
+let section = null;
+
+screen.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b || !screen.contains(b)) return;
+  if (b.dataset.href) { location.href = b.dataset.href; return; }
+  if (b.hasAttribute('data-archived')) { ui.archived = !ui.archived; drawBreeding(); return; }
+  if (section !== null) return;
+  if (b.hasAttribute('data-stage')) { ui.stageOpen = !ui.stageOpen; ui.born = null; drawHub(); }
+  else if (b.dataset.to) setStage(b.dataset.to);
+  else if (b.hasAttribute('data-born')) askBorn();
+  else if (b.hasAttribute('data-borncancel')) { ui.born = null; drawHub(); }
+  else if (b.hasAttribute('data-bornsave')) saveBorn();
+  else if (b.hasAttribute('data-unarchive')) {
+    try { await pairingRepo.unarchive(D.pairing.id); await refresh(); } catch (err) { toast(err.message || String(err)); return; }
+    drawHub();
+    toast(`${D.name} is back`);
+  }
+});
 
 async function main() {
-  await loadRefs();
+  const target = P.oldAddressTarget(new URLSearchParams(location.search));
+  if (target) { location.replace(target); return; }
   const id = param('id');
-  const isNew = param('new');
-
-  if (isNew) {
-    ctx.mode = 'new';
-    ctx.draft = blankPairing();
-    // Pre-fill from a stud service via "Create Pairing from this Stud Service"
-    // (Data Model v3 §5.8 direction mapping; Stage4 Revision v2 §5).
-    const studServiceId = param('stud_service');
-    if (studServiceId) {
-      const ss = await studServiceRepo.getById(studServiceId);
-      if (ss) {
-        sourceStudServiceId = ss.id;
-        // Sire and dam by our dog's sex (studRules.studParents).
-        const parents = studParents(ss, ctx.dogsById);
-        if (parents) {
-          ctx.draft.sire_id = parents.sireId || '';
-          ctx.draft.dam_id = parents.damId || '';
-        }
-        ctx.draft.pairing_type = 'actual';
-        ctx.draft.status = 'planned';
-      }
-    }
-    // Pre-fill dam from the heat-conclusion nudge deep-link (Data Integrity
-    // Brief §4.5) — a lighter-weight seed than `stud_service`, just the dam.
-    const damId = param('dam');
-    if (damId && ctx.dogsById.has(damId)) ctx.draft.dam_id = damId;
-    // And the sire, from a stud's Breedings (?sire=).
-    const sireId = param('sire');
-    if (sireId && ctx.dogsById.has(sireId)) ctx.draft.sire_id = sireId;
-    ctx.draft.show_on_website = ctx.dogsById.get(ctx.draft.dam_id)?.show_on_website === true;
-    renderTitle();
-    renderEdit();
-    renderProfileActions();
-    renderHeaderActions();
-    return;
-  }
-
-  if (!id) { showError('No pairing id provided.'); return; }
-  const p = await pairingRepo.getById(id);
-  if (!p) { showError('Pairing not found. It may have been deleted.'); return; }
-  ctx.original = p;
-  ctx.mode = 'view';
-  await loadLitter();
-  // Out-of-scope banner (Multi-Kennel Scope Spec §7). A detail page reached by id
-  // is deliberately NEVER scope-filtered — a direct link, a bookmark, or a click
-  // through from a pedigree must always resolve — so an pairing belonging to another
-  // kennel renders in full, with this above it saying whose it is and offering a
-  // one-click switch. Renders nothing in the ordinary in-scope case.
-  renderScopeNotice(document.getElementById('scope-notice'), p, { kind: 'pairing' });
-  renderAll();
-  openEventFromQuery('pairing', p.id, renderTimelineSection);
+  if (!id) { showError('No pairing was named. Open one from Breedings.'); return; }
+  D = await load(id);
+  if (!D) { showError('That pairing isn’t in your records. It may have been deleted.'); return; }
+  section = SECTIONS[param('s')] ? param('s') : null;
+  const s = SECTIONS[section];
+  document.title = `${s ? `${s.title} · ` : ''}${D.name} — KennelOS`;
+  Object.assign(screen.dataset, s ? { shellTitle: s.title, shellSub: D.name, ...(s.bar?.(id) || {}) } : { shellTitle: D.name, shellSub: 'Pairing' });
+  redrawAppbar();
+  if (s) { await s.draw(); return; }
+  wireForm(screen, kit, { redraw: drawHub });
+  if (param('born') && !D.litter && !D.ourStud) askBorn(); else drawHub();
 }
-
-main();
+main().catch((e) => showError(e.message || String(e)));

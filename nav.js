@@ -121,7 +121,7 @@ function drawAppbar(bar, tabs) {
   const scr = document.getElementById('screen');
   const sub = t.sub ? `<span class="sub">${esc(t.sub)}</span>` : '';
   const act = scr?.dataset.shellAction && scr.dataset.shellActionGo
-    ? `<button type="button" class="bar-btn" data-go="${esc(scr.dataset.shellActionGo)}">${icon(scr.dataset.shellActionIcon || 'plus')}${esc(scr.dataset.shellAction)}</button>` : '';
+    ? `<button type="button" class="bar-btn" data-go="${esc(scr.dataset.shellActionGo)}"${scr.dataset.shellActionLabel ? ` aria-label="${esc(scr.dataset.shellActionLabel)}"` : ''}>${icon(scr.dataset.shellActionIcon || 'plus')}${esc(scr.dataset.shellAction)}</button>` : '';
   // data-shell-more: an icon-only More beside the action; tapping it sends kennelos:shell-more.
   const more = scr?.dataset.shellMore ? `<button type="button" class="bar-btn icon" aria-label="More" title="More" data-shell-more>${icon('ellipsis')}</button>` : '';
   bar.innerHTML = `${backBtn()}<h1>${ic ? icon(ic) : ''}<span class="shell-title">${esc(t.text)}${sub}</span></h1>${act}${more}${onSearch ? '' : searchBtn}`;

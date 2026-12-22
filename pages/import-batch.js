@@ -21,8 +21,8 @@ const label = (e) => getMapping(e).label;
 
 // Each entity's list page, for the finished screen's links.
 const ENTITY_LIST = {
-  kennel: 'kennels.html', contact: 'contacts.html', dog: 'dogs.html', pairing: 'pairings.html',
-  litter: 'litters.html', sale: 'sales.html', event: 'dogs.html', stud_service: 'stud-services.html',
+  kennel: 'kennels.html', contact: 'contacts.html', dog: 'dogs.html', pairing: 'breeding.html?tab=pairings',
+  litter: 'breeding.html?tab=litters', sale: 'sales.html', event: 'dogs.html', stud_service: 'stud-services.html',
   waitlist: 'waitlist.html'
 };
 

@@ -6,6 +6,8 @@
 // Financials › Entries (financials.html filtered to the dog). Show archived brings archived
 // costs into the list. The expense form is the old look's (assets/expensePanel.js) until
 // Business's Edit expense is built (Phase 6).
+// A litter's Expenses (litter.html?s=expenses) is this view too: `subject` { type, id, name,
+// event(id) } in place of `dog`; its total is all time, "Spent on this litter".
 import { expenseRepo } from '../data/expenseRepo.js';
 import { dogName as nameOf } from '../data/dogRepo.js';
 import { isReadOnly } from '../data/demoMode.js';
@@ -21,19 +23,21 @@ import { toast } from './forestToast.js';
 
 const enc = encodeURIComponent;
 
-export async function mountExpenses({ screen, paint, dog }) {
+export async function mountExpenses({ screen, paint, dog = null, subject = null }) {
+  const on = subject || { type: 'dog', id: dog.id, name: nameOf(dog), event: (id) => `dog-event.html?dog=${enc(dog.id)}&id=${enc(id)}` };
+  const isDog = on.type === 'dog';
   let all = [];
   let showArchived = false;
   let current = [];
-  const who = nameOf(dog);
+  const who = on.name;
   const year = todayYMD().slice(0, 4);
   const open = async (x = null) => {
     const { openExpenseForm } = await import('./expensePanel.js');
-    openExpenseForm({ subjectType: 'dog', subjectId: dog.id, expense: x, onSaved: refresh });
+    openExpenseForm({ subjectType: on.type, subjectId: on.id, expense: x, onSaved: refresh });
   };
 
   async function refresh() {
-    all = (await expenseRepo.getForSubject('dog', dog.id, { includeArchived: true }))
+    all = (await expenseRepo.getForSubject(on.type, on.id, { includeArchived: true }))
       .sort((a, b) => String(b.expense_date || '').localeCompare(String(a.expense_date || '')) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
     draw();
   }
@@ -41,7 +45,7 @@ export async function mountExpenses({ screen, paint, dog }) {
     const active = all.filter((x) => !x.is_archived);
     const archived = all.length - active.length;
     const shown = showArchived ? all : active;
-    const spent = active.filter((x) => String(x.expense_date || '').startsWith(year)).reduce((n, x) => n + (Number(x.amount) || 0), 0);
+    const spent = active.filter((x) => !isDog || String(x.expense_date || '').startsWith(year)).reduce((n, x) => n + (Number(x.amount) || 0), 0);
     const list = shown.map((x, i) => row({
       icon: 'receipt', tone: x.is_archived ? 'gray' : '',
       title: x.description || descriptor(EXPENSE_CATEGORIES, x.category)?.label || 'Expense',
@@ -51,12 +55,12 @@ export async function mountExpenses({ screen, paint, dog }) {
       attr: `data-xp="${i}"`
     }));
     const toggle = archived ? `<button type="button" class="set-link" data-xparch>${icon('folder')}${showArchived ? 'Hide archived' : `Show archived (${archived})`}</button>` : '';
-    const entries = `<button type="button" class="set-link" data-href="financials.html?view=expenses&dog=${enc(dog.id)}">${icon('receipt')}See ${esc(who)}'s in Financials › Entries</button>`;
+    const entries = !isDog ? '' : `<button type="button" class="set-link" data-href="financials.html?view=expenses&dog=${enc(dog.id)}">${icon('receipt')}See ${esc(who)}'s in Financials › Entries</button>`;
     const add = isReadOnly() ? '' : `<button type="button" class="primary-btn" data-xpadd>${icon('plus')}Add expense</button>`;
     paint(active.length || showArchived
-      ? `<div class="card kpi">${icon('receipt')}<span>Spent on ${esc(who)} in ${esc(year)}</span><b>${esc(usd(spent))}</b></div>
+      ? `<div class="card kpi">${icon('receipt')}<span>${isDog ? `Spent on ${esc(who)} in ${esc(year)}` : `Spent on this ${esc(on.type)}`}</span><b>${esc(usd(spent))}</b></div>
         ${rows(list)}${add}${entries}${toggle}`
-      : `<section class="card empty">${icon('receipt')}<p>No expenses logged for this dog.</p>${add}</section>${toggle}`);
+      : `<section class="card empty">${icon('receipt')}<p>No expenses logged for this ${esc(on.type)}.</p>${add}</section>${toggle}`);
     current = shown;
   }
 
@@ -68,7 +72,7 @@ export async function mountExpenses({ screen, paint, dog }) {
     if (b.dataset.xp == null) return;
     const x = current[Number(b.dataset.xp)];
     if (!x) return;
-    if (isReadOnly()) { if (x.event_id) location.href = `dog-event.html?dog=${enc(dog.id)}&id=${enc(x.event_id)}`; return; }
+    if (isReadOnly()) { if (x.event_id) location.href = on.event(x.event_id); return; }
     const pick = await menu({
       title: x.description || 'Expense',
       lede: `${usd(Number(x.amount) || 0)} · ${fmtDate(x.expense_date)}`,
@@ -81,7 +85,7 @@ export async function mountExpenses({ screen, paint, dog }) {
     });
     try {
       if (pick === 'edit') open(x);
-      else if (pick === 'event') location.href = `dog-event.html?dog=${enc(dog.id)}&id=${enc(x.event_id)}`;
+      else if (pick === 'event') location.href = on.event(x.event_id);
       else if (pick === 'arch') { if (x.is_archived) await expenseRepo.unarchive(x.id); else await expenseRepo.archive(x.id); await refresh(); toast(x.is_archived ? 'Expense back' : 'Expense archived'); }
       else if (pick === 'del' && await ask({ title: 'Delete this expense?', text: `${usd(Number(x.amount) || 0)}, for good. Archive keeps it out of totals instead.`, ok: 'Delete' })) { await expenseRepo.hardDelete(x.id); await refresh(); toast('Expense deleted'); }
     } catch (err) { toast(err.message || String(err)); }

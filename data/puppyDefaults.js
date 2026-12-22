@@ -1,5 +1,5 @@
 // puppyDefaults.js — what a new puppy record inherits from its litter. Shared by
-// the Litter page's Add Puppy / Add several puppies forms (assets/puppyForm.js)
+// a litter's Births, one pup or several at once (assets/litterPupsView.js)
 // and the guided "Record a new litter" flow (data/guidedLitter.js), so a pup is
 // filled in the same way whichever door she used. Pure: no db, no DOM.
 import { todayYMD } from './dateUtils.js';

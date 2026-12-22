@@ -309,7 +309,7 @@ export async function seedSampleData() {
 
   // Fern/Birch/Hazel carry breeder_kennel_id: thornfield.id — Juniper (their dam)
   // is an owned dog whose own kennel_id is Thornfield, exercising the
-  // dam-is-my-dog auto-prefill (dog.js / puppyForm.js) rather than a manual set.
+  // dam-is-my-dog auto-prefill (dog.js) rather than a manual set.
   // Fern — `available` again on a SOLD litter (see litter above): the reopen-nudge
   // anchor. url (G6): a puppy photo for the companion prospective/family bundle.
   const fern = await dogRepo.create({

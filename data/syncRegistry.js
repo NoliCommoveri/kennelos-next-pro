@@ -86,7 +86,8 @@ export const SYNC_REGISTRY = Object.freeze({
       // breeders (owner decision 2026-11-25).
       'at_stud'
     ],
-    private: ['notes'],
+    // When its puppy record was last printed or shared (a litter's Puppy records list).
+    private: ['notes', 'record_printed_on'],
     pending: []
   },
 
