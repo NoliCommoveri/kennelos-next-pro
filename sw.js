@@ -6,7 +6,7 @@
 // never re-fetches a stale precached file on its own; only a CACHE_NAME change
 // (which changes these bytes, so the browser detects a new service worker,
 // installs it, and purges the old cache in `activate`) rolls it over.
-const CACHE_NAME = 'kennelos-pro-shell-v194-next-65d54c0';
+const CACHE_NAME = 'kennelos-pro-shell-v194-next-bc45705';
 
 const PRECACHE_URLS = [
   './',
@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   'assets/icon.js',
   'assets/hubRows.js',
   'assets/filterSheet.js',
+  'assets/forestSheet.js',
   'assets/forestToast.js',
   'assets/forestForm.js',
   'assets/forestMenu.js',
@@ -372,6 +373,9 @@ const PRECACHE_URLS = [
   'data/waitlistRules.js',
   'data/waitlistFamilyRules.js',
   'data/waitlistStanding.js',
+  'data/waitlistKennel.js',
+  'data/waitlistNeeds.js',
+  'data/waitlistTab.js',
   'data/waitlistReview.js',
   'data/wizardState.js',
   'data/wizardSteps.js',
@@ -567,6 +571,8 @@ const PRECACHE_URLS = [
   'pages/waitlist-import.js',
   'pages/waitlist-programs.html',
   'pages/waitlist-programs.js',
+  'pages/waitlist-add.html',
+  'pages/waitlist-add.js',
   'pages/waitlist.html',
   'pages/waitlist.js',
   'vendor/dexie.min.mjs',

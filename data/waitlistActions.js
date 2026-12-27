@@ -237,6 +237,19 @@ export const declineSuggestedProgram = atomic(async function declineSuggestedPro
   return waitlistEntryRepo.update(entryId, { program_suggestions_declined: [...declined] });
 });
 
+// A family she types in herself (Add family, UI Redesign plan Phase 5): the application, its
+// approval and, when they've paid, the fee, in one go. `record` is waitlistTab.familyRecord's;
+// `paidOn`: the day they paid, which is their place; null asks for the fee. With no fee to
+// pay they join on `date`. → the entry, on the list or waiting for its fee.
+export const addTypedFamily = atomic(async function addTypedFamily(record, { paidOn = null, date } = {}) {
+  date ??= await kennelDay(record.kennel_id);
+  const entry = await waitlistEntryRepo.create(record);
+  const approved = await approve(entry.id, { date, contactId: record.contact_id || null });
+  if (approved.status === 'active') return approved;
+  if (approved.fee_amount == null) return feeReceived(entry.id, { date: paidOn || date, amount: null });
+  return paidOn ? feeReceived(entry.id, { date: paidOn }) : approved;
+});
+
 export const decline = atomic(async function decline(entryId, { date } = {}) {
   const entry = await load(entryId);
   date ??= await kennelDay(entry.kennel_id);

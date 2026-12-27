@@ -79,7 +79,7 @@ export const hubRows = (rows, flags, hidden) =>
 // currentTab() does.
 const TAB_PAGES = {
   home: ['today', 'dashboard', 'reminders', 'upcoming', 'calendar', 'board', 'scheduled-placements'],
-  waitlist: ['waitlist', 'waitlist-entry', 'waitlist-programs', 'waitlist-import', 'waitlist-form', 'waitlist-publish'],
+  waitlist: ['waitlist', 'waitlist-add', 'waitlist-entry', 'waitlist-programs', 'waitlist-import', 'waitlist-form', 'waitlist-publish'],
   dogs: ['dogs', 'dog', 'dog-edit', 'dog-event', 'dog-stud', 'dog-title', 'roster', 'pedigree', 'pedigree-import', 'dog-cards', 'dog-import'],
   litters: ['breeding', 'pairings', 'pairing', 'litters', 'litter', 'active-breeding', 'live-births', 'litter-import', 'pairing-import', 'breed-feeding-schedules', 'breeding-add'],
   business: ['business', 'sales', 'sale', 'sale-import', 'stud-services', 'stud-service', 'stud-service-import', 'contracts', 'contract',

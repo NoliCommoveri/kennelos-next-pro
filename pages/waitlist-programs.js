@@ -1,191 +1,185 @@
-// waitlist-programs.js — her waitlist programs for one kennel (Waitlist Spec
-// §4.4/§7; End-State guide §29): named bundles of adjustments (fee override,
-// `ahead` priority, pause allowance, passes not counted, a longer response
-// window). List + an inline add/edit form. Pro-only page (proPages.js).
+// waitlist-programs.js — her waitlist programs in the forest look (UI Redesign plan Phase 5,
+// §5.10 batch A; the prototype's S.wlprograms and S.wlprogram): groups of families with their
+// own fee, place in line, time to answer, passes and pauses.
+//   - the list, each with what it changes and how many families are in it (?kennel=<id>);
+//   - ?id=<program>: its name, rules (each saved as she picks it, a value of her own typed in),
+//     what families read, its icon on the public list, her notes, its families, and Archive or
+//     Delete; ?new=1: the same, saved with Save program.
+// The rules' choices and words are data/waitlistTab.js. Pro and Demo (proPages.js).
 import { waitlistProgramRepo, ReferenceBlockedError } from '../data/waitlistProgramRepo.js';
 import { waitlistEntryRepo } from '../data/waitlistEntryRepo.js';
-import { WAITLIST_PRIORITY, WAITLIST_PROGRAM_ICON } from '../data/vocab.js';
-import { PROGRAM_ICON_SVG, programIconHtml } from '../assets/programIcons.js';
-import { waitlistConfig } from '../data/waitlistRules.js';
-import { esc, badge, fmtMoney, param, confirmModal } from '../assets/ui.js';
-import { resolveWaitlistKennel, mountKennelPicker } from '../assets/waitlistUI.js';
+import { contactRepo } from '../data/contactRepo.js';
+import { resolveWaitlistKennel } from '../data/waitlistKennel.js';
+import { PROGRAM_RULES, ownRule, programLine, familyHref, GROUP_LABEL } from '../data/waitlistTab.js';
+import { entryName } from '../data/waitlistRules.js';
+import { WAITLIST_PROGRAM_ICON } from '../data/vocab.js';
+import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
+import { PROGRAM_ICON_SVG } from '../assets/programIcons.js';
+import { esc, param } from '../assets/ui.js';
+import { icon } from '../assets/icon.js';
+import { row, rows, empty, pill } from '../assets/forestRows.js';
+import { formKit } from '../assets/forestForm.js';
+import { ask } from '../assets/forestAsk.js';
+import { toast, toastNext } from '../assets/forestToast.js';
+import { redrawAppbar, shellBack } from '../nav.js';
 
-const els = {
-  back: document.getElementById('back-link'),
-  picker: document.getElementById('prog-kennel-picker'),
-  form: document.getElementById('prog-form'),
-  list: document.getElementById('prog-list'),
-  error: document.getElementById('page-error'),
-  newBtn: document.getElementById('btn-new-program')
-};
+const screen = document.getElementById('screen');
+const errorBox = document.getElementById('page-error');
+const enc = encodeURIComponent;
+const OPEN = ['active', 'approved', 'applied'];
+const NEED_WORDS = 'Add what families read first: it shows when they tap the icon.';
+let kennel = null, own = [], programs = [], families = new Map(), contacts = new Map();
+let p = null;          // the program open, or null on the list
+const ui = { rule: null, typing: false, archived: false, icons: false };
 
-const ctx = { kennel: null, config: null, programs: [], counts: new Map(), editing: null };
-const none = '<span class="faint">—</span>';
-const showError = (msg) => { els.error.innerHTML = `<div class="inline-error">${esc(msg)}</div>`; };
-const clearError = () => { els.error.innerHTML = ''; };
-
-function feeLabel(p) {
-  if (p.fee_override == null || p.fee_override === '') return 'Normal fee';
-  return Number(p.fee_override) === 0 ? 'Waived' : fmtMoney(p.fee_override);
+function paint(html) {
+  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
+  screen.insertAdjacentHTML('beforeend', html);
 }
-
-function adjustments(p) {
-  const out = [];
-  if (p.priority === 'ahead') out.push(badge(WAITLIST_PRIORITY, 'ahead'));
-  out.push(esc(feeLabel(p)));
-  if (p.max_passes_override) out.push(`${esc(p.max_passes_override)} pass${Number(p.max_passes_override) === 1 ? '' : 'es'} before removal`);
-  else if (p.passes_count === false) out.push('Passes don\'t count');
-  if (p.pause_allowed) out.push('May pause');
-  if (p.respond_days_override) out.push(`${esc(p.respond_days_override)} days to accept and pay`);
-  return out.join(' · ');
-}
+const url = (q = '') => `waitlist-programs.html?kennel=${enc(kennel.id)}${q}`;
+const isNew = () => p && !p.id;
+const openFamilies = (id) => (families.get(id) || []).filter((e) => OPEN.includes(e.status));
 
 async function load() {
-  const [programs, entries] = await Promise.all([
-    waitlistProgramRepo.getByKennel(ctx.kennel.id, { includeArchived: true }),
-    waitlistEntryRepo.getByKennel(ctx.kennel.id, { includeArchived: true })
+  const [list, entries, people] = await Promise.all([
+    waitlistProgramRepo.getByKennel(kennel.id, { includeArchived: true }), waitlistEntryRepo.getByKennel(kennel.id), contactRepo.getAll({ includeArchived: true })
   ]);
-  ctx.programs = programs.sort((a, b) => Number(a.is_archived) - Number(b.is_archived) || a.name.localeCompare(b.name));
-  ctx.counts = new Map();
-  for (const e of entries) {
-    if (e.waitlist_program_id) ctx.counts.set(e.waitlist_program_id, (ctx.counts.get(e.waitlist_program_id) || 0) + 1);
-  }
+  programs = list.sort((a, b) => a.name.localeCompare(b.name));
+  contacts = new Map(people.map((c) => [c.id, c]));
+  families = new Map();
+  for (const e of entries) if (e.waitlist_program_id) families.set(e.waitlist_program_id, [...(families.get(e.waitlist_program_id) || []), e]);
 }
 
-function renderList() {
-  if (!ctx.programs.length) {
-    els.list.innerHTML = '<div class="empty-state">No programs yet. Add one for families you treat differently, e.g. a family in cancer treatment, a veteran, or a returning family.</div>';
-    return;
-  }
-  els.list.innerHTML = `<section class="card"><table class="data"><thead><tr><th>Program</th><th>What it changes</th><th>Families</th><th></th></tr></thead><tbody>${
-    ctx.programs.map((p) => `<tr>
-      <td>${programIconHtml(p) ? `${programIconHtml(p)} ` : ''}<strong>${esc(p.name)}</strong>${p.is_archived ? ' <span class="badge badge-gray">Archived</span>' : ''}</td>
-      <td>${adjustments(p)}</td>
-      <td>${ctx.counts.get(p.id) || none}</td>
-      <td class="pill-row"><button class="btn btn-sm" data-edit="${esc(p.id)}">Edit</button></td>
-    </tr>`).join('')
-  }</tbody></table></section>`;
-  els.list.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => {
-    ctx.editing = ctx.programs.find((p) => p.id === b.dataset.edit);
-    renderForm();
-  }));
+function header(title, sub, action) {
+  Object.assign(screen.dataset, { shellTitle: title, shellSub: sub });
+  if (action) Object.assign(screen.dataset, { shellAction: 'New', shellActionLabel: 'New program', shellActionGo: `pages/${url('&new=1')}` });
+  document.title = `${title} — KennelOS`;
+  redrawAppbar();
+}
+function drawList() {
+  header('Programs', own.length > 1 ? kennel.kennel_name : '', true);
+  if (!programs.length) { paint(empty('award', 'Give some families their own terms: a waived fee for military, a place ahead for returning buyers.', { btn: 'New program', href: url('&new=1') })); return; }
+  const rowOf = (x) => { const n = openFamilies(x.id).length; return row({ icon: 'award', tone: x.is_archived ? 'gray' : 'violet', title: x.name, extra: x.is_archived ? pill(['Archived', 'gray']) : '', sub: `${programLine(x)} · ${n ? `${n} famil${n === 1 ? 'y' : 'ies'}` : 'no families yet'}`, href: url(`&id=${enc(x.id)}`) }); };
+  const live = programs.filter((x) => !x.is_archived), arch = programs.filter((x) => x.is_archived);
+  paint(`${rows(live.map(rowOf)) || '<p class="lede">Every program is archived.</p>'}${ui.archived && arch.length ? `<div class="group-label">Archived</div>${rows(arch.map(rowOf))}` : ''}
+    ${arch.length ? `<button type="button" class="set-link" data-arch>${icon('folder')}${ui.archived ? 'Hide archived' : `${arch.length} archived · Show them`}</button>` : ''}`);
 }
 
-function renderForm() {
-  const p = ctx.editing;
-  if (!p) { els.form.innerHTML = ''; return; }
-  const isNew = !p.id;
-  const priorityOpts = WAITLIST_PRIORITY.map((o) => `<option value="${esc(o.value)}"${o.value === (p.priority || 'standard') ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
-  els.form.innerHTML = `<section class="card" style="margin-bottom:16px;">
-      <h2 style="margin-top:0;">${isNew ? 'New program' : `Edit “${esc(p.name)}”`}</h2>
-      <div class="form-grid">
-        <div class="field"><label>Name <span class="req">*</span></label><input id="p-name" type="text" value="${esc(p.name || '')}" placeholder="e.g. Cancer-treatment family"></div>
-        <div class="field"><label>Place in line</label><select id="p-priority">${priorityOpts}</select>
-          <span class="field-hint">Ahead: listed before standard families, still in fee-date order among themselves.</span></div>
-        <div class="field"><label>Application fee</label><input id="p-fee" type="number" min="0" step="0.01" value="${esc(p.fee_override ?? '')}" placeholder="Normal fee${ctx.config.fee_amount != null ? ` (${fmtMoney(ctx.config.fee_amount)})` : ''}">
-          <span class="field-hint">Blank = your normal fee. 0 = waived (they join the list as soon as you approve them).</span></div>
-        <div class="field"><label>Days to accept and pay the deposit</label><input id="p-respond" type="number" min="1" step="1" value="${esc(p.respond_days_override ?? '')}" placeholder="Normal (${esc(ctx.config.respond_days)})"></div>
-        <div class="field"><label>Passes before removal</label><input id="p-passes" type="number" min="1" step="1" value="${esc(p.max_passes_override ?? '')}" placeholder="Normal (${esc(ctx.config.max_passes)})">
-          <span class="field-hint">Blank = your normal number.</span></div>
-        <div class="field field-wide">
-          <label class="check-inline"><input id="p-pause" type="checkbox"${p.pause_allowed ? ' checked' : ''}> These families may pause without it counting against them</label>
-        </div>
-        <div class="field field-wide"><label>Description for families</label><textarea id="p-public">${esc(p.public_description || '')}</textarea>
-          <span class="field-hint">Shown to families only if you fill it in. Leave blank to keep the program private. With an icon below, it's also what anyone reads when they tap the icon on the public list.</span></div>
-        <div class="field field-wide"><label>Icon on the public list</label>
-          <div class="icon-choices" role="radiogroup">
-            <label class="icon-choice"><input type="radio" name="p-icon" value=""${p.public_icon ? '' : ' checked'}> None</label>
-            ${WAITLIST_PROGRAM_ICON.map((i) => `<label class="icon-choice" title="${esc(i.label)}"><input type="radio" name="p-icon" value="${esc(i.value)}"${p.public_icon === i.value ? ' checked' : ''}> ${PROGRAM_ICON_SVG[i.value]} <span>${esc(i.label)}</span></label>`).join('')}
-          </div>
-          <span class="field-hint">Shows to the left of each of these families' numbers on your public list, so others can see why they're ahead; tapping it shows the description above. Only the icon shows, never the program's name. Needs "Show program icons on the public list" on in Waitlist settings${ctx.config.public_show_programs ? ' (on now)' : ' (off now)'}.</span></div>
-        <div class="field field-wide"><label>Private notes</label><textarea id="p-notes">${esc(p.notes || '')}</textarea></div>
-      </div>
-      <div class="form-actions">
-        <button class="btn btn-primary btn-sm" id="p-save">Save</button>
-        <button class="btn btn-sm" id="p-cancel">Cancel</button>
-        ${isNew ? '' : `<button class="btn btn-sm" id="p-archive">${p.is_archived ? 'Unarchive' : 'Archive'}</button>
-        <button class="btn btn-danger btn-sm" id="p-delete">Delete</button>`}
-      </div>
-    </section>`;
-  els.form.querySelector('#p-save').onclick = save;
-  els.form.querySelector('#p-cancel').onclick = () => { ctx.editing = null; clearError(); renderForm(); };
-  if (!isNew) {
-    els.form.querySelector('#p-archive').onclick = toggleArchive;
-    els.form.querySelector('#p-delete').onclick = doDelete;
-  }
-  els.form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+function ruleHtml(r) {
+  const open = ui.rule === r.k, now = r.value(p);
+  const opts = r.opts.map(([label]) => label);
+  const shown = opts.includes(now) ? opts : [...opts, now];
+  const typing = open && ui.typing;
+  return `<div class="q-row"><button type="button" class="q-head" data-rule="${r.k}" aria-expanded="${open}"><span class="q">${esc(r.label)}</span><span class="a">${esc(now)}</span>${icon(open ? 'chevron-up' : 'chevron-down')}</button>${open ? `<div class="q-edit">${shown.map((o) => `<button type="button" class="chip" data-set="${r.k}|${esc(o)}" aria-pressed="${o === now}">${esc(o)}</button>`).join('')}${r.own ? `<button type="button" class="chip own" data-own aria-label="Add your own">${icon('plus')}</button>` : ''}
+    ${typing ? `<label>${esc(r.own[0])}<input id="own-value" type="text" inputmode="decimal" autocomplete="off"></label><button type="button" class="chip" data-ownset="${r.k}">Save</button>` : ''}</div>` : ''}</div>`;
 }
-
-function readForm() {
-  const v = (id) => els.form.querySelector(id).value;
-  const c = (id) => els.form.querySelector(id).checked;
-  return {
-    name: v('#p-name').trim(),
-    priority: v('#p-priority'),
-    fee_override: v('#p-fee') === '' ? null : Number(v('#p-fee')),
-    respond_days_override: v('#p-respond') === '' ? null : Number(v('#p-respond')),
-    max_passes_override: v('#p-passes') === '' ? null : Number(v('#p-passes')),
-    passes_count: true,
-    pause_allowed: c('#p-pause'),
-    public_description: v('#p-public').trim(),
-    public_icon: els.form.querySelector('input[name="p-icon"]:checked')?.value || null,
-    notes: v('#p-notes')
-  };
+function drawOne() {
+  header(p.name || 'New program', 'Program');
+  const kit = formKit(p, {});
+  const fams = openFamilies(p.id);
+  const ic = WAITLIST_PROGRAM_ICON.find((i) => i.value === p.public_icon);
+  paint(`${kit.formCard('', kit.fIn('name', 'Name', { required: true, ph: 'Military, Cancer support, Returning family' }))}
+    <div class="group-label">Rules</div><section class="card"><div class="rows">${PROGRAM_RULES.map(ruleHtml).join('')}</div></section>
+    ${kit.formCard('Public description', kit.fText('public_description', 'Shown on family status pages', 'Optional'))}
+    <section class="card"><div class="rows"><div class="q-row"><button type="button" class="q-head" data-icons aria-expanded="${ui.icons}"><span class="q">Icon on the public list</span><span class="a">${esc(ic?.label || 'None')}</span>${icon(ui.icons ? 'chevron-up' : 'chevron-down')}</button>${ui.icons ? `<div class="q-edit"><button type="button" class="chip" data-icon="" aria-pressed="${!ic}">None</button>${WAITLIST_PROGRAM_ICON.map((i) => `<button type="button" class="chip" data-icon="${esc(i.value)}" aria-pressed="${p.public_icon === i.value}">${PROGRAM_ICON_SVG[i.value]}${esc(i.label)}</button>`).join('')}</div>` : ''}</div></div></section>
+    ${kit.formCard('', kit.fText('notes', 'Your notes'))}
+    ${isNew() ? `<button type="button" class="primary-btn" data-create>${icon('check')}Save program</button>` : `<div class="group-label">Assigned families</div>
+      <section class="card">${fams.length ? `<div class="rows">${fams.map((e) => row({ icon: 'user-round', title: entryName(e, contacts.get(e.contact_id)), sub: GROUP_LABEL[e.status], href: familyHref(e) })).join('')}</div>` : '<p class="lede pad">No families assigned.</p>'}</section>
+      <button type="button" class="set-link" data-archive>${icon('folder')}${p.is_archived ? 'Bring it back' : 'Archive'}</button>
+      <button type="button" class="set-link" data-delete>${icon('trash-2')}Delete</button>`}`);
+  if (ui.typing) document.getElementById('own-value')?.focus();
 }
+const draw = () => (p ? drawOne() : drawList());
 
-async function refresh() {
-  await load();
-  renderForm();
-  renderList();
+// Each change to a saved program is kept as she makes it; a new one waits for Save program.
+async function change(changes) {
+  if (isNew()) { Object.assign(p, changes); return true; }
+  if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return false; }
+  p = await waitlistProgramRepo.update(p.id, changes);
+  return true;
 }
-
-async function save() {
-  clearError();
-  try {
-    const data = readForm();
-    if (data.public_icon && !data.public_description) throw new Error('Add a description for families: it\'s what people read when they tap the icon.');
-    if (ctx.editing.id) await waitlistProgramRepo.update(ctx.editing.id, data);
-    else await waitlistProgramRepo.create({ ...data, kennel_id: ctx.kennel.id });
-    ctx.editing = null;
-    await refresh();
-  } catch (e) { showError(e.message || String(e)); }
+async function setRule(changes) {
+  if (await change(changes)) { ui.rule = null; if (!isNew()) toast('Saved'); }
+  ui.typing = false;
+  drawOne();
 }
-
-async function toggleArchive() {
-  const p = ctx.editing;
-  const verb = p.is_archived ? 'Unarchive' : 'Archive';
-  const message = p.is_archived ? '' : 'It stops being offered for new families. Families already in it keep its adjustments.';
-  if (!(await confirmModal({ title: `${verb} “${p.name}”?`, message, confirmLabel: verb }))) return;
-  try {
-    if (p.is_archived) await waitlistProgramRepo.unarchive(p.id); else await waitlistProgramRepo.archive(p.id);
-    ctx.editing = null;
-    await refresh();
-  } catch (e) { showError(e.message || String(e)); }
+async function saveText(k, v) {
+  const val = v.trim();
+  if ((p[k] || '') === val) return;
+  if (k === 'name' && !val && !isNew()) { toast('Name is required'); drawOne(); return; }
+  if (k === 'public_description' && !val && p.public_icon && !isNew()) { toast('Take the icon off first: this is what it says when tapped.'); drawOne(); return; }
+  if (await change({ [k]: val }) && !isNew()) { toast('Saved'); if (k === 'name') header(val, 'Program'); }
 }
-
-async function doDelete() {
-  const p = ctx.editing;
-  if (!(await confirmModal({ title: `Delete “${p.name}”?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
+async function create() {
+  if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
+  if (!String(p.name || '').trim()) { toast('Name is required'); return; }
+  if (p.public_icon && !p.public_description) { toast(NEED_WORDS); return; }
+  await waitlistProgramRepo.create({ ...p, name: p.name.trim(), kennel_id: kennel.id });
+  toastNext('Program added');
+  shellBack(url());
+}
+async function archive() {
+  if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
+  if (!p.is_archived && !(await ask({ title: `Archive ${p.name}?`, text: 'New families aren’t offered it. The ones in it keep its rules.', ok: 'Archive' }))) return;
+  await (p.is_archived ? waitlistProgramRepo.unarchive(p.id) : waitlistProgramRepo.archive(p.id));
+  toastNext(p.is_archived ? `${p.name} is back` : `${p.name} archived`);
+  shellBack(url());
+}
+async function remove() {
+  if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
+  if (!(await ask({ title: `Delete ${p.name}?`, text: 'This can’t be undone.', ok: 'Delete' }))) return;
   try {
     await waitlistProgramRepo.hardDelete(p.id);
-    ctx.editing = null;
-    await refresh();
-  } catch (e) {
-    showError(e instanceof ReferenceBlockedError
-      ? `“${p.name}” still has families in it. Archive it instead.`
-      : e.message || String(e));
-  }
+    toastNext('Program deleted');
+    shellBack(url());
+  } catch (e) { toast(e instanceof ReferenceBlockedError ? `${p.name} has families in it. Archive it instead.` : e.message || String(e)); }
 }
+
+const run = (fn) => Promise.resolve().then(fn).catch((e) => toast(e.message || String(e)));
+const ownSave = () => {
+  const r = PROGRAM_RULES.find((x) => x.k === ui.rule), got = ownRule(r, document.getElementById('own-value')?.value ?? '');
+  if (got.error) toast(got.error); else run(() => setRule(got.changes));
+};
+screen.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button');
+  if (!b || !screen.contains(b)) return;
+  const d = b.dataset;
+  if (d.href) location.href = d.href;
+  else if ('arch' in d) { ui.archived = !ui.archived; drawList(); }
+  else if (d.rule) { ui.rule = ui.rule === d.rule ? null : d.rule; ui.typing = false; drawOne(); }
+  else if (d.set) {
+    const [k, label] = d.set.split('|'), r = PROGRAM_RULES.find((x) => x.k === k), opt = r.opts.find(([l]) => l === label);
+    if (opt && r.value(p) !== label) run(() => setRule(opt[1])); else { ui.rule = null; drawOne(); }
+  } else if ('own' in d) { ui.typing = true; drawOne(); }
+  else if (d.ownset) ownSave();
+  else if ('icons' in d) { ui.icons = !ui.icons; drawOne(); }
+  else if ('icon' in d) run(async () => {
+    if (d.icon && !p.public_description) { toast(NEED_WORDS); return; }
+    if (await change({ public_icon: d.icon || null })) { ui.icons = false; if (!isNew()) toast('Saved'); }
+    drawOne();
+  });
+  else if ('create' in d) run(create);
+  else if ('archive' in d) run(archive);
+  else if ('delete' in d) run(remove);
+});
+// A new program keeps every keystroke, so a rule picked before leaving a box loses nothing.
+screen.addEventListener('input', (ev) => { const k = ev.target.dataset?.fv; if (k && isNew()) p[k] = ev.target.value; });
+screen.addEventListener('change', (ev) => { const k = ev.target.dataset?.fv; if (k && !isNew()) run(() => saveText(k, ev.target.value)); });
+screen.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'own-value') { ev.preventDefault(); ownSave(); } });
 
 async function main() {
-  const resolved = await resolveWaitlistKennel(param('kennel'));
-  if (!resolved.kennel) { showError('Set up your kennel first.'); return; }
-  ctx.kennel = resolved.kennel;
-  ctx.config = waitlistConfig(ctx.kennel);
-  mountKennelPicker(els.picker, resolved);
-  els.back.href = `waitlist.html?kennel=${encodeURIComponent(ctx.kennel.id)}`;
-  els.newBtn.onclick = () => { ctx.editing = { priority: 'standard', passes_count: true }; clearError(); renderForm(); };
-  await refresh();
+  ({ kennel, own } = await resolveWaitlistKennel(param('kennel')));
+  if (!kennel) { paint(empty('house', 'Set up your kennel first.')); return; }
+  if (param('id')) {
+    const asked = await waitlistProgramRepo.getById(param('id'));
+    if (asked && own.some((k) => k.id === asked.kennel_id)) kennel = own.find((k) => k.id === asked.kennel_id);
+  }
+  await load();
+  if (param('new')) p = { name: '', priority: 'standard', passes_count: true, pause_allowed: false, fee_override: null, respond_days_override: null, max_passes_override: null, public_description: '', public_icon: null, notes: '' };
+  else if (param('id')) p = programs.find((x) => x.id === param('id')) || null;
+  draw();
 }
-
-main().catch((e) => showError(e.message || String(e)));
+main().catch((e) => {
+  errorBox.hidden = false;
+  errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(e.message || String(e))}</span></div>`;
+});

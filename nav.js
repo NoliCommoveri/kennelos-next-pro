@@ -20,7 +20,7 @@
 // up into the band (and follows the page when it renames it, as a record's page does once
 // loaded). Tabs and hub rows come from data/shellNav.js; the history from data/navHistory.js.
 import { editionLabel, editionFlags } from './data/editionConfig.js';
-import { getNavKennels, getActiveKennelId } from './data/settings.js';
+import { getNavKennels, getActiveKennelId, getWaitlistBadge, WAITLIST_BADGE_EVENT } from './data/settings.js';
 import { shellTabs, tabOf, isOffered, SETUP_PATH } from './data/shellNav.js';
 import { arrive, leave, goBack, loadHistory, saveHistory, takeBacking, setBacking } from './data/navHistory.js';
 import { icon } from './assets/icon.js';
@@ -140,13 +140,18 @@ function mirrorTitle(from, to) {
 }
 
 // --- the tab bar / rail ---------------------------------------------------------------------
+// How many things on the Waitlist need her, as last counted (data/waitlistNeeds.js).
+const tabBadge = () => {
+  const n = getWaitlistBadge();
+  return n ? `<span class="tab-badge" aria-label="${n} need you">${n}</span>` : '';
+};
 function drawTabbar(nav, tabs) {
   const active = currentTab(tabs);
   const setup = isOffered({ path: SETUP_PATH })
     ? `<div class="rail-foot"><button type="button" class="tab" data-go="${esc(SETUP_PATH)}"${fileOf(location.pathname) === fileOf(SETUP_PATH) ? ' aria-current="page"' : ''}>${icon('settings')}<span>Setup</span></button></div>`
     : '';
   nav.innerHTML = `<div class="rail-brand">${brandName()}${kennelSwitch()}</div>`
-    + tabs.map((t) => `<button type="button" class="tab" data-go="${esc(t.path)}"${t.key === active ? ' aria-current="page"' : ''}>${icon(t.icon)}<span>${esc(t.label)}</span></button>`).join('')
+    + tabs.map((t) => `<button type="button" class="tab" data-go="${esc(t.path)}"${t.key === active ? ' aria-current="page"' : ''}>${icon(t.icon)}<span>${esc(t.label)}</span>${t.key === 'waitlist' ? tabBadge() : ''}</button>`).join('')
     + setup;
 }
 
@@ -276,6 +281,7 @@ export function renderNav() {
     ['appbar', 'tabbar'].forEach((id) => { const el = document.getElementById(id); if (el) wire(el); });
     if (document.getElementById('appbar')) document.addEventListener('keydown', onKey);
     addEventListener('pagehide', remember);
+    addEventListener(WAITLIST_BADGE_EVENT, () => { const nav = document.getElementById('tabbar'); if (nav) drawTabbar(nav, shellTabs()); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') remember(); });
     // Back to a page the browser kept in memory: the page isn't loaded again, so the
     // history and the header are brought up to date here.

@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Waitlist programs — KennelOS</title>
+  <title>Programs — KennelOS</title>
   <link rel="stylesheet" href="../assets/app.css">
-  <link rel="stylesheet" href="../assets/forest-shell.css">
+  <link rel="stylesheet" href="../assets/forest.css">
   <link rel="manifest" href="../manifest.json">
   <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
@@ -20,22 +20,9 @@
     <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
     <div class="main">
       <header class="appbar" id="appbar"></header>
-      <div class="screen legacy" id="screen" tabindex="-1">
-    <div id="app-nav" hidden></div>
-  <main>
-    <div class="page-header">
-      <div>
-        <a class="muted" id="back-link" href="waitlist.html">← Waitlist</a>
-        <h1 id="prog-title">Waitlist programs</h1>
-        <p class="page-subtitle">Named adjustments you can give a family: a waived or reduced fee, a place ahead of standard families, passes that don't count, or a longer time to respond.</p>
-      </div>
-      <div class="pill-row"><button class="btn btn-primary" id="btn-new-program">+ New program</button></div>
-    </div>
-    <div id="page-error"></div>
-    <div id="prog-kennel-picker"></div>
-    <div id="prog-form"></div>
-    <div id="prog-list"></div>
-  </main>
+      <div class="screen forest" id="screen" tabindex="-1" data-shell-title="Programs" data-shell-icon="none">
+        <div id="app-nav" hidden></div>
+        <div id="page-error" hidden></div>
       </div>
     </div>
   </div></div>

@@ -57,7 +57,7 @@ export const PRO_ONLY_PAGES = [
   // Show tracking — the Shows page (Show Tracking Spec §5.2/§7)
   'shows.html',
   // Waitlist (Waitlist Spec §11) — the list, one family, and programs
-  'waitlist.html', 'waitlist-entry.html', 'waitlist-programs.html', 'waitlist-import.html',
+  'waitlist.html', 'waitlist-add.html', 'waitlist-entry.html', 'waitlist-programs.html', 'waitlist-import.html',
   // ...and her application form editor (Waitlist Spec §15.1)
   'waitlist-form.html',
   // ...and publishing the list: online, or as text to copy (Spec §15.3)

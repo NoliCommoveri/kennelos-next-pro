@@ -445,8 +445,8 @@ dialog.drawer::backdrop { background: rgba(10, 20, 14, .45); }
 /* ---- v3: six tabs, filters, setup, waitlist, planned markers ---- */
 .tab { font-size: 11px; padding-inline: 0; min-width: 0; }
 /* six equal tabs: a long name (Breedings, Business) keeps to its own sixth and never meets the next */
-.tab > span:not(.badge) { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.015em; font-size: clamp(10px, 2.9vw, 11px); }
-.tab .badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; border-radius: 9px; background: #e9b45e; color: #1d2a21; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
+.tab > span:not(.tab-badge) { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.015em; font-size: clamp(10px, 2.9vw, 11px); }
+.tab .tab-badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; border-radius: 9px; background: #e9b45e; color: #1d2a21; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
 .rail-foot { display: none; }
 .row-ic.violet { background: var(--p-violet-bg); color: var(--p-violet-fg); }
 .row-ic.gray { background: var(--p-gray-bg); color: var(--p-gray-fg); }
@@ -564,7 +564,7 @@ dialog.drawer::backdrop { background: rgba(10, 20, 14, .45); }
 
 @container app (min-width: 760px) {
   .tab { font-size: 14px; }
-  .tab .badge { position: static; margin-left: auto; }
+  .tab .tab-badge { position: static; margin-left: auto; }
   .rail-foot { display: flex; margin-top: auto; border-top: 1px solid rgba(255,255,255,.15); padding-top: 8px; flex-direction: column; }
   .sheet-back { align-items: stretch; justify-content: flex-end; }
   .sheet { width: 380px; max-height: none; border-radius: 0; }
@@ -1048,7 +1048,7 @@ button.tl-card:hover { border-color: var(--line-strong); }
     <p>A person is one page, however she reaches them: from the Waitlist, People, a sale or search. Their name, email, phone and address show once, at the top, and <b>Edit</b> there changes them everywhere: offers, fee requests, sign-in codes, contracts, invoices. Their application, place in line, offers, sale and messages are tiles on that same page. No screen shows a second copy of their details, says where anything is kept, or sends her somewhere else to change what she's looking at. What a family typed on their application stays with their answers, without their name, email or phone repeated.</p>
 
     <h3>Waitlist</h3>
-    <p>The Waitlist tab answers "what do I do next?" first. <b>Needs you</b> lists the open offer, new applications, fees waiting and family requests, and the tab shows that count as a badge. <b>Selling now</b> shows the litter with picks open, its turn order, and which pups are still open. Each item opens a screen that does that one thing: record an offer's answer, approve an application, mark a fee received, answer a request. When a turn ends, nobody is offered until she taps <b>Offer to them</b> on the next family, as live does with automatic offers off.</p>
+    <p>The Waitlist tab answers "what do I do next?" first. <b>Needs you</b> lists the open offer, new applications, fees waiting and family requests, and the tab shows that count as a badge. <b>Selling now</b> shows the litter with picks open, its turn order, and which pups are still open. Approving is one tap unless something needs her answer (someone on file who may be them, a private listing); an application closes as declined, withdrawn or fee never came, and reopens for 7 days. Each item opens a screen that does that one thing: record an offer's answer, approve an application, mark a fee received, answer a request. When a turn ends, nobody is offered until she taps <b>Offer to them</b> on the next family, as live does with automatic offers off.</p>
     <p><b>Picks across litters.</b> Each litter with picks open has its own Selling now card; one family holds a turn at a time across all of them, and the turn shows every pup they match in each. A born litter whose picks aren't open has <b>Preview and open picks</b>. The <b>Picks preview</b> says what opening will do (offer a turn, join the turn a family already holds when they're first in line for it, or wait for it to end), with the turn order, each pup and who qualifies for it in order, who's left out and why, families worth checking, and the settings behind it. Each pup opens the litter's Puppies, where its plan and registration are set; settings open Setup › Waitlist. <b>Open picks now</b> is at its foot. Once picks are open, the litter has one <b>Picks</b> screen: the turn now (or <b>Next turn … Offer to them</b>), then a tile each for Turns, In line, Skipped, Pups, Settings and Programs, and <b>Close picks</b> (no new turns; an open turn stays open). <b>Add sale</b> is a tile on the Waitlist itself.</p>
     <p><b>Turns at the same time.</b> Setup › Waitlist › How offers go out › <b>At the same time when they can’t take the same pup</b> (off until she chooses it). The pups in her open litters fall in groups, one per sex per litter: Willow’s girls, Willow’s boys. A family reaches the groups of the sex they want in the litters they wait for. A family starts their turn while others decide when no open turn and nobody still ahead of them reaches any of their groups: a girls-only family deciding doesn’t hold up the next boys-only family, unless a family who’ll take either (or another boy family) is ahead of them, and a family waiting for one litter doesn’t hold up a family waiting for another. Color, breed and placement never split turns. Each turn still lists every pup the family could get, so nobody decides without seeing all of them. Who can start shows in Needs you and on the Waitlist as <b>Can start now</b> with Offer to them (or by itself, with her automatic offers); every open turn shows under <b>Deciding now</b> with what it covers, and works like any turn. At most two turns per open litter. A family who widens their answer during their turn keeps the pups it listed; the new answer counts from their next turn. Families are told nothing new: their turn just comes sooner. The <b>Turns</b> switch at the top shows it: Wren open, and the Bennett and Ito families passed on Willow’s pups, so the Kowalskis can decide on Wren alongside the Reyes family. Plan: <code>docs/KennelOS_Split_Turns_Plan.md</code>.</p>
     <p><b>Communicate.</b> One way to reach anyone. On a person's page, the <b>Communicate</b> tile holds everything sent to and from them, then what to send (the messages that fit where they are: their turn, a pup held, pickup, payment link, transport, checking in, their status page, Companion or Furever links, a note) and how: email from KennelOS, her own email app, a text or any app through the phone's share sheet, or copied. On the Waitlist, <b>Communicate</b> picks who (everyone on the list, almost their turn, a litter's reach, placed families, fee due, or by name with the list's search and filters), what, and how: from KennelOS all at once or one at a time, one email from her own app with everyone BCC'd, texts one family at a time, or their addresses copied. After an action that live emails about (a turn offered, a pass, approved, a request answered, backing out), <b>Email them?</b> shows the message to edit and send, or text instead. Her wording is Setup › Waitlist › <b>Messages</b>, split by what it's for, with the status page's text and the automatic reminders.</p>
@@ -1296,13 +1296,14 @@ const WL = [
   { id: 'delgado', n: 'Delgado family', st: 'active', pos: 7, joined: '2026-11-10', wants: 'female', use: 'Pet', passes: 0, paused: 'Jan 4', feeOnline: '2026-11-10' },
   { id: 'nguyen', n: 'Nguyen family', st: 'approved', joined: '2026-11-14', wants: 'any', use: 'Pet', feeDue: '2026-11-21' },
   { id: 'park', n: 'Park family', st: 'applied', joined: '2026-11-17', wants: 'female', use: 'Pet', app: 'Fenced yard · first dog · both work from home', from: 'Website' },
-  { id: 'silva', n: 'Silva family', st: 'applied', joined: '2026-11-18', wants: 'male', use: 'Pet', app: 'Had Labs for 12 years · two kids (6 and 9)', from: 'Referred by the Okafor family', paidOnline: '2026-11-18' },
+  { id: 'silva', n: 'Silva family', st: 'applied', joined: '2026-11-18', wants: 'male', use: 'Pet', app: 'Had Labs for 12 years · two kids (6 and 9)', from: 'Referred by the Okafor family', paidOnline: '2026-11-18', askPrivate: true, match: { n: 'Ana Silva', by: 'email', s: 'Inquired in March' } },
   { id: 'turner', n: 'Turner family', st: 'removed', joined: '2026-05-02', wants: 'female', use: 'Pet', note: 'Second pass', removedOn: '2026-11-08' },
   { id: 'abbott', n: 'Abbott family', st: 'client', pup: 'Sorrel', joined: '2025-04-12', wants: 'any', use: 'Pet', page: true },
+  { id: 'weber', n: 'Weber family', st: 'expired', joined: '2026-11-02', wants: 'male', use: 'Pet', closedOn: '2026-11-16', closedFrom: 'approved', feeDue: '2026-11-15' },
   { id: 'young', n: 'Young family', st: 'withdrawn', joined: '2026-04-11', wants: 'any', use: 'Pet' },
 ];
-const WL_ST = { client: ['Client', 'gray'], applied: ['Applied', 'violet'], approved: ['Fee due', 'amber'], active: ['On the list', 'green'], placed: ['Placed', 'gray'], removed: ['Removed', 'red'], withdrawn: ['Withdrawn', 'gray'], declined: ['Declined', 'gray'] };
-const WL_ORDER = ['active', 'approved', 'applied', 'placed', 'removed', 'withdrawn', 'declined'];
+const WL_ST = { client: ['Client', 'gray'], applied: ['Applied', 'violet'], approved: ['Fee due', 'amber'], active: ['On the list', 'green'], placed: ['Placed', 'gray'], removed: ['Removed', 'red'], withdrawn: ['Withdrawn', 'gray'], declined: ['Declined', 'gray'], expired: ['Fee never came', 'gray'] };
+const WL_ORDER = ['active', 'approved', 'applied', 'placed', 'removed', 'withdrawn', 'declined', 'expired'];
 const WANTS = { male: 'Male', female: 'Female', any: 'Either' };
 const fam = (id) => WL.find((f) => f.id === id);
 /* one turn at a time across every litter with picks open (Waitlist spec §16.1): the family
@@ -1709,7 +1710,7 @@ function ddBox(g, label, value, open, inner) {
 function openMenu(title, rows) { ui.menu = { title, rows }; renderSheet(); }
 function renderSheet() {
   const host = $('#sheet');
-  if (ui.menu && !ui.sheet) { host.innerHTML = `<div class="sheet-back" data-sclose><div class="sheet menu-sheet" role="dialog" aria-label="${ui.menu.title}"><div class="sheet-h"><h2>${ui.menu.title}</h2><button type="button" class="ghost" data-sclose>${icon('x')}Close</button></div><section class="card"><div class="rows">${ui.menu.rows}</div></section></div></div>`; icons(); return; }
+  if (ui.menu && !ui.sheet) { host.innerHTML = `<div class="sheet-back" data-sclose><div class="sheet menu-sheet" role="dialog" aria-label="${ui.menu.title}"><div class="sheet-h"><h2>${ui.menu.title}</h2><button type="button" class="ghost" data-sclose>${icon('x')}Close</button></div>${ui.menu.html ? ui.menu.html() : `<section class="card"><div class="rows">${ui.menu.rows}</div></section>`}</div></div>`; icons(); return; }
   if (!ui.sheet) { host.innerHTML = ''; return; }
   const { key, draft, dd, ddq = '' } = ui.sheet, def = FDEF[key];
   const count = (g, o) => sheetItems.filter((it) => { const v = def.get[g](it); return Array.isArray(v) ? v.includes(o) : v === o; }).length;
@@ -1879,6 +1880,7 @@ function needsYou() {
   if (apps.length) out.push(['inbox', 'violet', `${apps.length} new application${apps.length > 1 ? 's' : ''} to review`, 'wlapps', apps.map((f) => f.n.replace(' family', '')).join(', ')]);
   WL.filter((f) => f.st === 'approved').forEach((f) => out.push(['wallet', 'amber', `${f.n} · ${SET.waitlist.fee} fee`, 'wlfees', `Approved ${short(f.joined)} · due ${wday(f.feeDue)}`]));
   REQUESTS.filter((r) => r.open && r.kind !== 'Back out').forEach((r) => out.push(['message-square-text', 'blue', `${fam(r.fam).n} · ${r.kind.toLowerCase()}`, 'wlrequests', r.sum]));
+  if (dupLeft('apps').length) out.push(['copy', 'amber', 'Park family may have applied twice', 'dupes:apps', 'Same phone as an older application']);
   return out;
 }
 
@@ -1959,11 +1961,11 @@ S.waitlist = () => {
     ${OFFER.open ? starters.map((f) => startCard(f, true)).join('') : nxs.map((f, i) => startCard(f, i > 0)).join('')}`;
   const expected = LITTERS.find((l) => l.status[0] === 'Expected' && !selling.includes(l));
   return {
-    bar: bar('Waitlist', { ic: 'list-ordered', action: addBtn('Add family', 'addfamily') }),
+    bar: bar('Waitlist', { ic: 'list-ordered', action: addBtn('Add family', 'addfamily') + `<button type="button" class="bar-btn icon" data-littermore="wl" aria-label="More" title="More">${icon('ellipsis')}</button>` }),
     body: `
       <section class="card"><div class="section-h"><h2>${icon('bell-ring')}Needs you</h2><span class="fcount">${ny.length}</span></div>
         <div class="rows">${ny.map(([ic, tone, t, go, s]) => row({ ic, tone, t, s, go })).join('') || '<p class="lede" style="padding:4px 14px 12px">Nothing waiting on you.</p>'}
-        ${dupLeft('apps').length ? row({ ic: 'copy', tone: 'amber', t: 'Park family may have applied twice', s: 'Same phone as an older application', go: 'dupes:apps' }) : ''}</div></section>
+</div></section>
       ${selling.length ? `<div class="group-label">Selling now</div>${openLitters().length ? `<section class="card"><div class="rows">${row({ ic: 'calendar-clock', tone: 'blue', t: 'Turn forecast', s: fcLine(), go: 'wlforecast' })}</div></section>` : ''}${turnCard}${selling.map(sellCard).join('')}` : ''}
       ${tiles([
         ['wllist', 'users', 'The list', `${act.length} waiting · ${WL.filter((f) => f.st === 'placed').length} placed`],
@@ -2639,6 +2641,26 @@ S.wlheld = (fid) => {
   };
 };
 
+/* approving asks only what needs her answer (item 36): someone on file who may be them, their
+   request to be listed privately, or a Do not sell match; with none of those it's one tap */
+const apAsks = (f) => Boolean(f.match || f.askPrivate || dnsMatch({ name: f.n, ...(DETAILS[f.id] || {}) }));
+function approveSheet(id) {
+  const f = fam(id);
+  formFor('approve:' + id, () => ({ who: f.match ? 'use' : 'new', priv: '', prog: PROGRAMS.find((x) => x.n === f.program)?.id || '', on: TODAY }));
+  ui.menu = { title: `Approve the ${f.n}?`, html: () => `<div class="stack">${dnsNote(dnsMatch({ name: f.n, ...(DETAILS[f.id] || {}) }))}
+    ${f.match ? formCard('', fChips('who', `Same ${f.match.by} as ${esc(f.match.n)} (${esc(f.match.s)})`, [['use', `Use ${esc(f.match.n)}`], ['new', 'Someone new']])) : ''}
+    ${f.askPrivate ? formCard('', `${fChips('priv', 'They asked to be listed privately', [['yes', 'List as S****'], ['no', 'List as Silva']])}`) : ''}
+    ${formCard('', `${fSel('prog', 'Program', [['', 'None'], ...PROGRAMS.filter((x) => x.n).map((x) => [x.id, x.n])])}${fIn('on', 'Approved on', { type: 'date' })}`)}
+    <button type="button" class="primary-btn" data-wl="approve-go|${id}">${icon('check')}Approve</button></div>` };
+  renderSheet();
+}
+/* closing an application (item 39): why, then 7 days to reopen it from the same screen */
+function closeSheet39(id) {
+  const f = fam(id), r = (v, ic, t, s) => `<button type="button" class="row" data-wl="close-${v}|${id}"><span class="row-ic">${icon(ic)}</span><span class="row-main"><span class="row-t">${t}</span><span class="row-s">${s}</span></span></button>`;
+  openMenu(`Close the ${f.n}’s application?`, `${f.st === 'approved' ? r('expired', 'clock', 'The fee never came', 'Reopen it within 7 days, or they apply again') : r('declined', 'x', 'Decline', 'You’re turning them down')}${r('withdrawn', 'user-round', 'They withdrew', 'They told you they no longer want a place')}`);
+}
+const closedLately = (from) => WL.filter((f) => f.closedOn && f.closedFrom === from && days(f.closedOn, TODAY) <= 7);
+const closedBlock = (from) => { const l = closedLately(from); return l.length ? `<div class="group-label">Closed this week</div><section class="card"><div class="rows">${l.map((f) => `<div class="row" style="cursor:default"><span class="row-main"><span class="row-t">${f.n}</span><span class="row-s">${WL_ST[f.st][0]} · ${short(f.closedOn)}</span></span><button type="button" class="btn-2" style="width:auto;padding:8px 12px" data-wl="reopen|${f.id}">Reopen</button></div>`).join('')}</div></section>` : ''; };
 S.wlapps = () => {
   const apps = WL.filter((f) => f.st === 'applied' && !f.arch), archApps = WL.filter((f) => f.st === 'applied' && f.arch);
   const archBlock = `${archOn('apps') && archApps.length ? `<div class="group-label">Archived</div><section class="card"><div class="rows">${archApps.map((f) => row({ ic: 'folder', tone: 'gray', t: esc(f.n), extra: archPill(), s: `Applied ${short(f.joined)} · archived ${fmt(f.arch)}`, go: `archived:person|${f.id}` })).join('')}</div></section>` : ''}${archLink('apps', archApps.length)}`;
@@ -2651,7 +2673,8 @@ S.wlapps = () => {
         ${progAsk(f)}
         <div class="actions-2"><button type="button" class="btn-2" data-wl="decline|${f.id}">${icon('x')}Decline</button><button type="button" class="primary-btn" data-wl="approve|${f.id}">${icon('check')}Approve</button></div>
         <button type="button" class="set-link" data-open="person:${f.id}">${icon('user-round')}Their page and full application</button>
-      </section>`).join('') + archBlock : empty('inbox', 'No applications waiting.', '') + archBlock,
+        <button type="button" class="set-link" data-wl="close-withdrawn|${f.id}">${icon('x')}They withdrew</button>
+      </section>`).join('') + closedBlock('applied') + archBlock : empty('inbox', 'No applications waiting.', '') + closedBlock('applied') + archBlock,
   };
 };
 
@@ -2659,8 +2682,9 @@ S.wlfees = () => {
   const due = WL.filter((f) => f.st === 'approved');
   return {
     bar: bar('Fees due'),
-    body: due.length ? `<section class="card"><div class="rows">${due.map((f) => `<div class="row" style="cursor:default"><span class="row-ic amber">${icon('wallet')}</span><span class="row-main"><span class="row-t">${f.n}</span><span class="row-s">${SET.waitlist.fee} · approved ${short(f.joined)} · due ${wday(f.feeDue)}</span></span><button type="button" class="primary-btn" style="width:auto;padding:8px 12px" data-wl="fee|${f.id}">Fee received</button></div>`).join('')}</div></section>
-      <p class="lede">A family's place starts when you mark the fee received. They join at the end of the list.</p>` : empty('wallet', 'No fees waiting.', ''),
+    body: `${due.length ? `<section class="card"><div class="rows">${due.map((f) => `<div class="row" style="cursor:default"><span class="row-ic amber">${icon('wallet')}</span><span class="row-main"><span class="row-t">${f.n}</span><span class="row-s">${SET.waitlist.fee} · approved ${short(f.joined)} · due ${wday(f.feeDue)}</span></span><button type="button" class="primary-btn" style="width:auto;padding:8px 12px" data-wl="fee|${f.id}">Fee received</button></div>`).join('')}</div></section>
+      <p class="lede">A family's place starts when you mark the fee received. They join at the end of the list.</p>
+      ${due.map((f) => `<button type="button" class="set-link" data-wl="close|${f.id}">${icon('x')}Close the ${f.n}’s application</button>`).join('')}` : empty('wallet', 'No fees waiting.', '')}${closedBlock('approved')}`,
   };
 };
 
@@ -5209,7 +5233,7 @@ function wlImpAct(spec) {
 
 S.addfamily = (again) => {
   const prev = again && fam(again);
-  const fm = formFor('addfamily' + (again ? ':' + again : ''), () => ({ who: '', wants: prev?.wants || 'any', use: prev ? prev.use.split(', ') : ['Pet'], ready: READY[0], listen: 'all', fee: 'paid', prog: PROGRAMS.find((x) => x.n === prev?.program)?.id || '', ...(again ? { pick: again } : {}) }));
+  const fm = formFor('addfamily' + (again ? ':' + again : ''), () => ({ who: '', wants: prev?.wants || 'any', use: prev ? prev.use.split(', ') : ['Pet'], ready: READY[0], listen: 'all', fee: 'paid', paid: TODAY, prog: PROGRAMS.find((x) => x.n === prev?.program)?.id || '', ...(again ? { pick: again } : {}) }));
   const m = fm.who === 'new' ? null : fm.pick ? { p: personOf(fm.pick), d: DETAILS[fm.pick] || {} } : knownMatch(fm);
   const mf = m && fam(m.p.id), onList = mf && ['active', 'approved', 'applied'].includes(mf.st);
   const prog = PROGRAMS.find((x) => x.id === fm.prog);
@@ -5217,16 +5241,16 @@ S.addfamily = (again) => {
   let body = '';
   if (fm.pick) body += `<section class="card hub-head"><div class="hub-pills"><b class="ped-root">${esc(m.p.n)}</b>${pill([m.p.t, 'gray'])}</div>${m.d.email ? `<div class="hub-line">${icon('mail')}${esc(m.d.email)}</div>` : ''}${m.d.phone ? `<div class="hub-line">${icon('phone')}${esc(m.d.phone)}</div>` : ''}${mf && mf.pup ? `<div class="hub-line">Previous purchase: ${esc(mf.pup)}</div>` : ''}<button type="button" class="set-link" data-fc="pick|">${icon('arrow-left-right')}Change contact</button></section>`;
   else body += formCard('Contact', `${fIn('name', 'Name', { req: 1 })}${fIn('email', 'Email', { type: 'email' })}${fIn('phone', 'Phone', { type: 'tel' })}${fIn('addr', 'Address')}`)
-    + (m && onList ? `<div class="stub-note ${onList ? 'warn' : ''}">${icon(onList ? 'triangle-alert' : 'user-round')}<span>${onList ? `${esc(m.p.n)} is already on the waitlist${mf.st === 'active' ? ` (#${mf.pos})` : ''}. <button type="button" class="link" data-open="person:${m.p.id}">View</button>` : ''}</span></div>` : '') + (m && !onList ? personMatchNote(fm, m, `data-fc="pick|${m.p.id}"`) : '') + (m ? '' : archPersonNote(fm)) + dnsNote(dnsMatch(fm));
+    + (m && onList ? `<div class="stub-note ${onList ? 'warn' : ''}">${icon(onList ? 'triangle-alert' : 'user-round')}<span>${onList ? `${esc(m.p.n)} is already on the waitlist${mf.st === 'active' ? ` (#${mf.pos})` : ''}. <button type="button" class="link" data-open="person:${m.p.id}">View</button> · <button type="button" class="link" data-fc="who|new">Someone else</button>` : ''}</span></div>` : '') + (m && !onList ? personMatchNote(fm, m, `data-fc="pick|${m.p.id}"`) : '') + (m ? '' : archPersonNote(fm)) + dnsNote(dnsMatch(fm));
   if (!onList) body += `<section class="card app-card">${fChips('wants', 'Sex', [['female', 'Female'], ['male', 'Male'], ['any', 'Either']])}${fChips('use', 'Purpose', PURPOSES, { multi: 1 })}${fChips('ready', 'Timing', READY)}</section>
       <section class="card app-card">${fChips('listen', 'Litters', [['all', 'Any'], ['some', 'Specific dams or sires']])}
         ${fm.listen === 'some' ? `<div class="form-stack">${fSel('ldam', 'Dam', [['', 'Any dam'], ...ownDogs('f').filter((x) => x.status === 'active_breeding').map((x) => [x.id, x.name])])}${fSel('lsire', 'Sire', [['', 'Any sire'], ...pairDogs('m').map((x) => [x.id, x.name])])}</div>` : ''}</section>
       <section class="card app-card">${fChips('prog', 'Program', [['', 'None'], ...PROGRAMS.map((x) => [x.id, x.n])])}
-        ${prog && prog.fee === 'Waived' ? `<p class="f-hint">Fee waived (${prog.n})</p>` : fChips('fee', `Fee (${SET.waitlist.fee})`, [['paid', 'Paid'], ['due', `Request (due in ${SET.waitlist.feeDays})`]])}
+        ${prog && prog.fee === 'Waived' ? `<p class="f-hint">Fee waived (${prog.n})</p>` : fChips('fee', `Fee (${SET.waitlist.fee})`, [['paid', 'Paid'], ['due', `Request (due in ${SET.waitlist.feeDays})`]]) + (fm.fee === 'paid' ? `<div class="form-stack">${fIn('paid', 'Paid on', { type: 'date', hint: 'Their place starts this day' })}</div>` : '')}
         <p class="f-hint">${at ? `Position: #${at}${prog && prog.priority === 'Ahead of standard' ? ' (priority)' : ''}` : 'Position assigned on payment'}</p></section>
       ${formCard('', `${fIn('from', 'Referral source')}${fText('notes', 'Notes')}`)}
       ${saveBar('data-famsave="1"', 'Add to waitlist')}`;
-  if (!again && !fm.pick) body += `<button type="button" class="set-link" data-open="wlimport">${icon('sheet')}Bringing a list over? Import a spreadsheet</button>`;
+  if (!again && !fm.pick) body += `<button type="button" class="set-link" data-open="wlimport">${icon('sheet')}Bringing a list over? Import a spreadsheet</button><button type="button" class="set-link" data-toast="Opens your whole application form, to type in">${icon('file-pen-line')}Type in their whole application</button>`;
   return { bar: bar('Add family'), body };
 };
 
@@ -5245,7 +5269,8 @@ const PROG_Q = [
 const progLine = (p) => [p.fee === 'Same as everyone' ? '' : p.fee === 'Waived' ? 'Fee waived' : `${p.fee} fee`, p.priority === 'Ahead of standard' ? 'ahead of standard' : '', p.respond === 'Same as everyone' ? '' : `${p.respond} to answer`, p.passes === 'No' ? 'passes don’t count' : ''].filter(Boolean).join(' · ') || 'Same rules as everyone';
 S.wlprogram = (id) => {
   let p = PROGRAMS.find((x) => x.id === id);
-  if (!p) { p = { id: 'p' + (PROGRAMS.length + 1), n: '', ic: 'award', tone: 'violet', fee: 'Same as everyone', priority: 'Same as everyone', respond: 'Same as everyone', passes: 'Yes', pause: 'No', desc: '', fresh: 1 }; PROGRAMS.push(p); hist[hist.length - 1].p = p.id; }
+  if (p) p.pubicon = p.pubicon || 'None';
+  if (!p) { p = { pubicon: 'None', id: 'p' + (PROGRAMS.length + 1), n: '', ic: 'award', tone: 'violet', fee: 'Same as everyone', priority: 'Same as everyone', respond: 'Same as everyone', passes: 'Yes', pause: 'No', desc: '', fresh: 1 }; PROGRAMS.push(p); hist[hist.length - 1].p = p.id; }
   const fams = WL.filter((f) => f.program === p.n && p.n);
   const q = ([k, label, opts, own]) => {
     const key = 'prog|' + k, open = ui.qOpen === key;
@@ -5257,9 +5282,11 @@ S.wlprogram = (id) => {
     body: `${formCard('', `<label>Name<input data-progname="${p.id}" value="${esc(p.n)}" autocomplete="off"></label>`)}
       <div class="group-label">Rules</div><section class="card"><div class="rows">${PROG_Q.map(q).join('')}</div></section>
       ${formCard('Public description', `<label>Shown on family status pages<textarea data-progdesc="${p.id}" rows="2" placeholder="Optional">${esc(p.desc)}</textarea></label>`)}
+      <section class="card"><div class="rows">${q(['pubicon', 'Icon on the public list', ['None', 'Heart', 'Star', 'Ribbon', 'Medal']])}</div></section>
+      ${formCard('', '<label>Your notes<textarea rows="2"></textarea></label>')}
       <div class="group-label">Assigned families</div>
       <section class="card">${fams.length ? `<div class="rows">${fams.map((f) => row({ ic: 'user-round', t: f.n, s: famLine(f), go: `person:${f.id}` })).join('')}</div>` : `<p class="lede pad">No families assigned.</p>`}</section>
-      ${p.fresh ? `<button type="button" class="primary-btn" data-progdone="${p.id}">${icon('check')}Save program</button>` : ''}`,
+      ${p.fresh ? `<button type="button" class="primary-btn" data-progdone="${p.id}">${icon('check')}Save program</button>` : `<button type="button" class="set-link" data-toast="Archived: new families aren’t offered it">${icon('folder')}Archive</button><button type="button" class="set-link" data-toast="${esc(p.n)} has families in it. Archive it instead.">${icon('trash-2')}Delete</button>`}`,
   };
 };
 
@@ -5897,9 +5924,10 @@ S.unlinked = (id) => {
   return {
     bar: bar(`${f.n.replace(' family', '')} bought ${u.pup}`, { sub: 'Still on the list' }),
     body: `<section class="card hub-head"><div class="hub-reg">${esc(u.pup)} · ${esc(u.lit)}</div><div class="hub-line">${icon('tag')}Sold to ${esc(u.who)} on ${short(u.date)}</div><div class="hub-line">${icon('list-ordered')}${esc(f.n)}: #${f.pos} on the list, applied ${short(f.joined)}</div></section>
-      <p class="lede">If they’re the same family, link them: they’re placed with ${esc(u.pup)}, and any turn or pick they hold ends without counting as a pass. Everyone behind them moves up.</p>
+      <p class="lede">Link them: they’re placed with ${esc(u.pup)}, and any turn or pick they hold ends without counting as a pass. Everyone behind them moves up.</p>
       ${ui.ulAsk === id ? `<div class="stub-note warn">${icon('circle-alert')}<span>Link them? The ${esc(f.n)} comes off the list as placed with ${esc(u.pup)}. <button type="button" class="link" data-mm="ullink|${id}">Link them</button> · <button type="button" class="link" data-mm="ulask|">Cancel</button></span></div>` : ''}
-      <div class="actions-2"><button type="button" class="btn-2" data-mm="ulno|${id}">Not the same family</button><button type="button" class="primary-btn" data-mm="ulask|${id}">${icon('link')}Link them</button></div>`,
+      <div class="actions-2"><button type="button" class="btn-2" data-mm="ulno|${id}">Not the same family</button><button type="button" class="primary-btn" data-mm="ulask|${id}">${icon('link')}Link them</button></div>
+      ${f.st === 'active' ? `<section class="card"><div class="rows">${row({ ic: 'globe', t: 'Family page only', s: `Off the list, with a status page for ${esc(u.pup)}: pickup, extras, your messages`, go: '' }).replace('<button type="button" class="row"', `<button type="button" class="row" data-mm="ulpage|${id}"`)}</div></section>` : ''}`,
   };
 };
 function mmSale(act, a, b) {
@@ -5909,6 +5937,7 @@ function mmSale(act, a, b) {
   if (act === 'famoff') { const f = fam(a); f.payOff = (f.payOff ||= []).includes(b) ? f.payOff.filter((x) => x !== b) : [...f.payOff, b]; render(); toast(f.payOff.includes(b) ? `${payName(b)} off for them` : `${payName(b)} on for them`); return true; }
   if (act === 'ulask') { ui.ulAsk = a || null; render(); return true; }
   if (act === 'ulno') { UNLINKED.find((x) => x.id === a).open = 0; back(); toast('Put away'); return true; }
+  if (act === 'ulpage') { const u = UNLINKED.find((x) => x.id === a), f = fam(u.fam); askBox('Family page only?', [`The ${esc(f.n)} comes off the list and keeps a status page for ${esc(u.pup)}. To wait for another pup later, they apply again.`], 'Take them off the list', () => { u.open = 0; f.st = 'client'; f.page = true; f.pup = u.pup; delete f.pos; renumber(); back(); toast(`${f.n}: family page only`); }); return true; }
   if (act === 'ullink') { const u = UNLINKED.find((x) => x.id === a), f = fam(u.fam); u.open = 0; ui.ulAsk = null; f.st = 'placed'; f.pup = u.pup; delete f.pos; renumber(); back(); toast(`${f.n} placed with ${u.pup}`); return true; }
   if (act === 'drm') { saleDiscs(s).splice(Number(b), 1); render(); toast('Discount removed'); return true; }
   if (act === 'dno') { s.sugDone = 1; render(); return true; }
@@ -9680,12 +9709,23 @@ function wlAct1(act, id) {
     else if (r.kind === 'join') { const add = turnPupsFor(fam(OFFER.fam), [l]).map((p) => p.id); OFFER.pups = [...OFFER.pups, ...add]; OFFER.lits = uniq([...OFFER.lits, l.id]); if (r.restart) Object.assign(OFFER, { due: r.due, dueT: r.dueT }); }
     ui.formSpec = null; replaceWith('waitlist');
     toast(r.kind === 'offer' ? `Picks open. ${fam(OFFER.fam).n}’s turn, answer by ${short(OFFER.due)}.` : r.kind === 'join' ? `Picks open. Added to the ${fam(OFFER.fam).n}’s turn.` : r.kind === 'wait' ? `Picks open. ${litterName(l)} waits for the ${fam(OFFER.fam).n}’s turn to end.` : 'Picks open. Nobody on the list matches a pup yet.');
-  } else if (act === 'approve') {
+  } else if (act === 'close') { closeSheet39(id); return;
+  } else if (act.startsWith('close-')) {
+    const from = f.st; f.st = act.slice(6); f.closedOn = TODAY; f.closedFrom = from; ui.menu = null; render(); toast(`Closed. Reopen it here for 7 days.`); if (f.st === 'declined') askMail('declined', f.id);
+  } else if (act === 'reopen') {
+    f.st = f.closedFrom; delete f.closedOn; delete f.closedFrom; render(); toast(`The ${f.n}’s application is open again`);
+  } else if (act === 'approve' && apAsks(f)) { approveSheet(id); return;
+  } else if (act === 'approve' || act === 'approve-go') {
+    if (act === 'approve-go') {
+      if (f.askPrivate && !ui.form.priv) return toast('Choose how they’re listed');
+      f.private = ui.form.priv === 'yes'; delete f.askPrivate; delete f.match; ui.menu = null;
+      const p = PROGRAMS.find((x) => x.id === ui.form.prog); if (p) f.program = p.n; else delete f.program;
+    }
     const waived = PROGRAMS.find((p) => p.n === f.program)?.fee === 'Waived';
     if (f.paidOnline || waived) { f.st = 'active'; f.pos = activeFams().length + 1; f.passes = 0; if (f.paidOnline) { f.feeOnline = f.paidOnline; delete f.paidOnline; LEDGER.push({ d: TODAY, kind: 'in', cat: 'Waitlist fees', amt: feeNum(), what: 'Application fee', on: ['Waitlist'], party: f.n }); } render(); toast(`Approved. ${waived ? `Fee waived (${f.program})` : 'Their fee was paid online'}: the ${f.n} is #${f.pos} on the list.`); askMail('approved', f.id); return; }
     f.st = 'approved'; f.feeDue = '2026-11-25'; render(); toast(`Approved the ${f.n}`); askMail('approved', f.id);
   } else if (act === 'decline') {
-    f.st = 'declined'; f.declinedOn = TODAY; render(); toast(`Declined the ${f.n}`); askMail('declined', f.id);
+    f.closedFrom = 'applied'; f.closedOn = TODAY; f.st = 'declined'; f.declinedOn = TODAY; render(); toast(`Declined the ${f.n}. Reopen it here for 7 days.`); askMail('declined', f.id);
   } else if (act === 'fee') {
     f.pos = activeFams().length + 1; f.st = 'active'; f.passes = 0; render(); toast(`Fee received. The ${f.n} is #${f.pos} on the list.`);
   } else if (act === 'req-ok' || act === 'req-no') {
@@ -10138,7 +10178,7 @@ function render() {
   $('#screen').innerHTML = scr.body;
   const tab = currentTab(), ny = needsYou().length;
   $('#tabbar').innerHTML = `<div class="rail-brand"><div class="brand-name">KennelOS <span class="ed-tag">PRO</span></div><button type="button" class="kennel-switch" data-open="kennels">${KENNEL} ${icon('chevron-down')}</button></div>` +
-    TABS().map(([k, l, ic]) => `<button type="button" class="tab" data-go="${k}" ${tab === k ? 'aria-current="page"' : ''}>${icon(ic)}<span>${l}</span>${tabBadge(k, ny) ? `<span class="badge" aria-label="${tabBadge(k, ny)} ${k === 'waitlist' ? 'need you' : 'due'}">${tabBadge(k, ny)}</span>` : ''}</button>`).join('') +
+    TABS().map(([k, l, ic]) => `<button type="button" class="tab" data-go="${k}" ${tab === k ? 'aria-current="page"' : ''}>${icon(ic)}<span>${l}</span>${tabBadge(k, ny) ? `<span class="tab-badge" aria-label="${tabBadge(k, ny)} ${k === 'waitlist' ? 'need you' : 'due'}">${tabBadge(k, ny)}</span>` : ''}</button>`).join('') +
     `<div class="rail-foot"><button type="button" class="tab" data-open="setup">${icon('settings')}<span>Setup</span></button></div>`;
   if (scr.after) scr.after();
   renderSheet();
@@ -10886,6 +10926,12 @@ document.addEventListener('click', (e) => {
   if ('littermore' in d) {
     if (d.littermore === 'export') { ui.menu = null; renderSheet(); return toast('Spreadsheet saved'); }
     if (d.littermore === 'heat') openMenu('Whose heat?', DOGS.filter((x) => x.sex === 'f' && x.status === 'active_breeding').map((x) => row({ ic: 'flame', tone: 'amber', t: x.name, s: 'Log when it started', go: `addevent:dog|${x.id}|heat_cycle` })).join(''));
+    else if (d.littermore === 'wl') openMenu('More', [
+      { ic: 'message-square-text', t: 'Almost your turn', s: 'Tell the families coming up', go: 'wlcomm' },
+      { ic: 'file-pen-line', t: 'Application form', s: 'Your questions, and the link to share', go: 'appform' },
+      { ic: 'sparkles', t: 'Go through it with Kels', s: 'One thing at a time', go: 'assist' },
+      { ic: 'settings', t: 'Set up with Kels', s: 'Your fee, offers and going online', go: 'assist' },
+    ].map(row).join(''));
     else openMenu('More', `<button type="button" class="row" data-littermore="heat"><span class="row-ic amber">${icon('flame')}</span><span class="row-main"><span class="row-t">Log a heat</span><span class="row-s">Pick her, then when it started</span></span><span class="row-end">${chev}</span></button>${['litters', 'pairings'].map((k) => `<button type="button" class="row" data-littermore="export"><span class="row-ic">${icon('save')}</span><span class="row-main"><span class="row-t">Export ${k}</span><span class="row-s">A spreadsheet of the ones listed</span></span><span class="row-end">${chev}</span></button>`).join('')}`);
     return;
   }

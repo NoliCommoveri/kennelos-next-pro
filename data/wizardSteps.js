@@ -258,7 +258,7 @@ export const WIZARD_STEPS = [
   },
   {
     id: 'waitlist', hub: 'People', page: 'waitlist.html',
-    selector: '[data-card="list"]',
+    selector: '#screen > .card',
     title: 'Your waitlist',
     body: 'Families apply, you approve them, and they join the list once their application fee is in. Their place is set by the date the fee arrived, and programs can waive the fee or move a family ahead. Each family has preferences like sex, breed and placement, and only matching pups are offered to them.'
   },

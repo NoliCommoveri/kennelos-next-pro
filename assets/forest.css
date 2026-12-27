@@ -401,8 +401,8 @@ svg.chart .hit:hover, svg.chart .hit.on { fill: var(--surface-2); }
 /* ---- v3: six tabs, filters, setup, waitlist, planned markers ---- */
 .tab { font-size: 11px; padding-inline: 0; min-width: 0; }
 /* six equal tabs: a long name (Breedings, Business) keeps to its own sixth and never meets the next */
-.tab > span:not(.badge) { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.015em; font-size: clamp(10px, 2.9vw, 11px); }
-.tab .badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; border-radius: 9px; background: #e9b45e; color: #1d2a21; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
+.tab > span:not(.tab-badge) { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.015em; font-size: clamp(10px, 2.9vw, 11px); }
+.tab .tab-badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 17px; height: 17px; border-radius: 9px; background: #e9b45e; color: #1d2a21; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
 .rail-foot { display: none; }
 .row-ic.violet { background: var(--p-violet-bg); color: var(--p-violet-fg); }
 .row-ic.gray { background: var(--p-gray-bg); color: var(--p-gray-fg); }
@@ -502,7 +502,7 @@ svg.chart .hit:hover, svg.chart .hit.on { fill: var(--surface-2); }
 .set-link i[data-lucide], .set-link svg.lucide { width: 15px; height: 15px; }
 @container app (min-width: 760px) {
   .tab { font-size: 14px; }
-  .tab .badge { position: static; margin-left: auto; }
+  .tab .tab-badge { position: static; margin-left: auto; }
   .rail-foot { display: flex; margin-top: auto; border-top: 1px solid rgba(255,255,255,.15); padding-top: 8px; flex-direction: column; }
   .sheet-back { align-items: stretch; justify-content: flex-end; }
   .sheet { width: 380px; max-height: none; border-radius: 0; }

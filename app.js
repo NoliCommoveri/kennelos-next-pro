@@ -331,6 +331,10 @@ async function boot() {
       });
     }).catch(moduleFailed);
   }
+  // The Waitlist tab's count, once the page has settled; the last one is already drawn.
+  if (editionFlags.waitlist) {
+    setTimeout(() => import('./data/waitlistNeeds.js').then((m) => m.refreshWaitlistBadge()).catch((e) => console.warn('KennelOS: waitlist count', e)), 1200);
+  }
   firstRunFlow().finally(() => {
     if (!isCloudAvailable()) return;
     import('./assets/cloudBackupUI.js').then((m) => m.bootCloud()).catch((e) => console.warn('KennelOS: cloud backup', e));

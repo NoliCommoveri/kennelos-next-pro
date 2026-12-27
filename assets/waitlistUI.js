@@ -6,10 +6,7 @@
 // and "put them back in line" for a lost pup (shared with the Sale page, which
 // imports this module only when editionFlags.waitlist is on).
 // Pro-only like the pages (proPages.js).
-import { ownKennels, getActiveKennelId } from '../data/kennelScope.js';
-import { getMyKennelId } from '../data/settings.js';
 import { waitlistEntryRepo } from '../data/waitlistEntryRepo.js';
-import { WAITLIST_OPEN_STATUSES } from '../data/vocab.js';
 import { esc, fmtDate, fmtMoney, todayYMD, kennelToday, confirmModal, alertModal, promptModal } from './ui.js';
 import { PLACEMENT_PURPOSE, cleanPurposes, descriptor } from '../data/vocab.js';
 import { readyCheck, isManuallyPaused, isReadyHeld, isListenOnly, readyFromDate, soonNoticeText, entryName, waitlistConfig, autoOffers, overallPositions, describeOfferChanges, restoresFamily, pupClaims, deadlineLabel } from '../data/waitlistRules.js';
@@ -100,25 +97,7 @@ export async function copyLink(link, btn = null, { title = 'Copy this link' } = 
   }
 }
 
-// The kennel whose list to show, in priority order: an explicit ?kennel= id (one
-// of your own), the active kennel scope, the own kennel with the most open
-// waitlist entries (so "All kennels" lands on the list you actually use), your
-// own kennel from setup, then the first alphabetically. One list per kennel
-// (Spec §0), so a page always shows exactly one. Returns { kennel, own } —
-// kennel null only when you have no own kennel at all.
-export async function resolveWaitlistKennel(requestedId) {
-  const own = (await ownKennels()).sort((a, b) => (a.kennel_name || '').localeCompare(b.kennel_name || ''));
-  const pick = (id) => own.find((k) => k.id === id) || null;
-  const explicit = pick(requestedId) || pick(getActiveKennelId());
-  if (explicit) return { kennel: explicit, own };
-  const counts = new Map();
-  for (const e of await waitlistEntryRepo.getAll()) {
-    if (WAITLIST_OPEN_STATUSES.includes(e.status)) counts.set(e.kennel_id, (counts.get(e.kennel_id) || 0) + 1);
-  }
-  const busiest = [...own].sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0))[0];
-  const kennel = (busiest && counts.get(busiest.id) ? busiest : null) || pick(getMyKennelId()) || own[0] || null;
-  return { kennel, own };
-}
+export { resolveWaitlistKennel } from '../data/waitlistKennel.js';
 
 // A kennel <select> when you have more than one own kennel (silent otherwise —
 // the same "invisible until a second kennel exists" posture as the scope UI).

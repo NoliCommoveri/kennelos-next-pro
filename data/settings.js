@@ -45,6 +45,7 @@ const KEYS = {
   studTripsMigrated: 'kennelOS.studTripsMigrated',
   fosteredPupsMigrated: 'kennelOS.fosteredPupsMigrated',
   dataChangedAt: 'kennelOS.dataChangedAt',
+  waitlistBadge: 'kennelOS.waitlistBadge',
   navKennels: 'kennelOS.navKennels',
   websiteStrip: 'kennelOS.websiteStrip',
   cloudCodeUnsaved: 'kennelOS.cloudCodeUnsaved',
@@ -894,6 +895,27 @@ export function noteDataChanged(iso = new Date().toISOString()) {
 
 export function getDataChangedAt() {
   try { return localStorage.getItem(KEYS.dataChangedAt); } catch { return null; }
+}
+
+// The Waitlist tab's count (what needs her), kept with what it was counted from: the
+// kennel shown, the day, and when her records last changed. nav.js draws the last one at
+// once; data/waitlistNeeds.js counts again when any of the three moved.
+export const WAITLIST_BADGE_EVENT = 'kennelos:waitlistbadge';
+function readWaitlistBadge() {
+  try { return JSON.parse(localStorage.getItem(KEYS.waitlistBadge)) || null; } catch { return null; }
+}
+export function getWaitlistBadge() {
+  const b = readWaitlistBadge();
+  return b && b.kennel === (getActiveKennelId() || '') ? Number(b.n) || 0 : 0;
+}
+export const isWaitlistBadgeFresh = (day) => {
+  const b = readWaitlistBadge();
+  return Boolean(b) && b.kennel === (getActiveKennelId() || '') && b.day === day && b.at === (getDataChangedAt() || '');
+};
+export function setWaitlistBadge(n, day) {
+  const was = getWaitlistBadge();
+  try { localStorage.setItem(KEYS.waitlistBadge, JSON.stringify({ n, day, kennel: getActiveKennelId() || '', at: getDataChangedAt() || '' })); } catch { return; }
+  if (n !== was) globalThis.dispatchEvent?.(new Event(WAITLIST_BADGE_EVENT));
 }
 
 export function getCloudDirtyAt() {
