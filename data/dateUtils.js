@@ -11,6 +11,20 @@ export function formatYMD(d) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+// A date as a date box gives it, once she's done with it. A two-digit year typed there comes
+// out as the year 26, so it's read as the year she meant (a year or two ahead at most, else
+// 19xx); a half-typed one (the year 2, or 202) is no date at all: ''.
+export function tidyTypedDate(v, now = new Date()) {
+  const m = /^(\d{4,6})-(\d{2}-\d{2})$/.exec(String(v ?? ''));
+  if (!m) return '';
+  let y = Number(m[1]);
+  if (y >= 10 && y <= 99) y += 2000 + y <= now.getFullYear() + 2 ? 2000 : 1900;
+  if (y < 1900 || y > 2199) return '';
+  // Feb 29 may not exist in the year she meant.
+  const out = `${y}-${m[2]}`;
+  return formatYMD(new Date(`${out}T12:00:00`)) === out ? out : '';
+}
+
 export function todayYMD() {
   return formatYMD(new Date());
 }

@@ -2,8 +2,10 @@
 // fSeg, fSwitch, formCard and saveBar; UI Redesign plan §2), for a converted screen's form.
 // A form keeps what she types in one plain object (`state`), so a chip tap that redraws the
 // screen never loses it. `formKit(state, ui)` gives the pieces bound to that object;
-// `wireForm(root, kit, { redraw, onChange })` listens once on the screen:
+// `wireForm(root, kit, { redraw, onChange, onDate })` listens once on the screen:
 //   - an input or textarea with data-fv="<key>" writes state[key] as she types (no redraw);
+//   - a date box is read once she's done with it, never while she types in it: each digit
+//     already makes a date, and a redraw then would put her back at the month (see below);
 //   - a chip, seg button or switch with data-fc="<key>|<value>[|multi|toggle]" sets the key,
 //     then calls onChange(key) and redraws;
 //   - a dropdown (D31: every dropdown is hers, never the phone's own picker) opens in the page
@@ -12,6 +14,7 @@
 // 'false' as booleans. Every label and value is escaped.
 import { esc } from './ui.js';
 import { icon } from './icon.js';
+import { tidyTypedDate } from '../data/dateUtils.js';
 
 export function formKit(state, ui = {}, { bools = [] } = {}) {
   const boolSet = new Set(bools);
@@ -57,8 +60,62 @@ export function formKit(state, ui = {}, { bools = [] } = {}) {
   return { state, ui, fIn, fText, fSel, fSeg, fSwitch, fChips, formCard, saveBar, pickBox, coerce };
 }
 
-export function wireForm(root, kit, { redraw, onChange = () => {} }) {
+// --- date boxes ---------------------------------------------------------------------------
+// A redraw waits while a press is down: leaving a date by tapping Save mustn't redraw Save
+// away under her finger, which would lose the tap.
+let pressing = false;
+const released = [];
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', () => { pressing = true; }, true);
+  for (const t of ['pointerup', 'pointercancel']) {
+    document.addEventListener(t, () => { pressing = false; setTimeout(() => released.splice(0).forEach((f) => f()), 0); }, true);
+  }
+}
+const isDate = (el) => el?.matches?.('input[type="date"][data-fv]') || false;
+// An iPhone's or iPad's date picker reports every change while it's still open.
+const pickerStaysOpen = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+// onDate(key): she's finished with that date (picked it, or typed it and moved on) and it
+// changed. Its form redraws after, with the box she's moved to still in hand.
+function wireDates(root, state, onDate, redraw) {
+  let typing = false;
+  let was = '';
+  let waiting = false;
+  const redrawNow = () => {
+    waiting = false;
+    const k = root.contains(document.activeElement) ? document.activeElement.dataset?.fv : null;
+    redraw();
+    if (k != null) [...root.querySelectorAll('[data-fv]')].find((el) => el.dataset.fv === k)?.focus();
+  };
+  const soon = (byPress = false) => {
+    if (!waiting) return;
+    // She tapped into another date: its picker may be open, so wait until she leaves it.
+    if (byPress && isDate(document.activeElement) && root.contains(document.activeElement)) return;
+    redrawNow();
+  };
+  const settle = (el) => {
+    if (!el.isConnected) return;
+    typing = false;
+    const v = tidyTypedDate(el.value);
+    if (v !== el.value) el.value = v;
+    if (state[el.dataset.fv] !== v && (v || state[el.dataset.fv])) state[el.dataset.fv] = v;
+    if (v !== was) {
+      was = v;
+      if (onDate) { onDate(el.dataset.fv); waiting = true; }
+    }
+    if (!waiting) return;
+    if (pressing) released.push(() => soon(true)); else setTimeout(soon, 0);
+  };
+  root.addEventListener('focusin', (e) => { if (isDate(e.target)) { was = e.target.value; typing = false; } });
+  root.addEventListener('pointerdown', (e) => { if (isDate(e.target)) typing = false; });
+  root.addEventListener('keydown', (e) => { if (isDate(e.target) && /^(\d|Backspace|Delete|Arrow(Up|Down))$/.test(e.key)) typing = true; });
+  root.addEventListener('change', (e) => { if (isDate(e.target) && !typing && !pickerStaysOpen()) settle(e.target); });
+  root.addEventListener('focusout', (e) => { if (isDate(e.target)) settle(e.target); });
+}
+
+export function wireForm(root, kit, { redraw, onChange = () => {}, onDate = null }) {
   const { state, ui } = kit;
+  wireDates(root, state, onDate, redraw);
   root.addEventListener('input', (e) => {
     const k = e.target.dataset?.fv;
     if (k == null) return;

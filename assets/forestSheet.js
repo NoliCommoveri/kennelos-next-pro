@@ -20,7 +20,7 @@ export function formSheet({ title, state = {}, body, ok = 'Save', run }) {
     stack.innerHTML = `${body(kit)}${error ? `<div class="stub-note warn" role="alert">${icon('circle-alert')}<span>${esc(error)}</span></div>` : ''}<button type="button" class="primary-btn" data-sheetok>${icon('check')}${esc(ok)}</button>`;
   };
   draw();
-  wireForm(stack, kit, { redraw: draw });
+  wireForm(stack, kit, { redraw: draw, onDate: () => {} });
   back.querySelector('.ghost').focus();
   return new Promise((resolve) => {
     const done = (v) => { document.removeEventListener('keydown', key); box.remove(); before?.focus?.(); resolve(v); };

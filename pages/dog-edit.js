@@ -36,7 +36,7 @@ import { studServiceRepo } from '../data/studServiceRepo.js';
 import { pickPupDefaults } from '../data/studRules.js';
 import { getMyContactId } from '../data/kennelSetup.js';
 import { editionFlags, dogCapStatus } from '../data/editionConfig.js';
-import { websiteLinkOffered } from '../data/kennelportApi.js';
+import { websiteLinkOffered, goesWithLitters } from '../data/kennelportApi.js';
 import { isWaitlistOnlineOffered } from '../data/cloud/cloudConfig.js';
 import { getActiveKennelId, resolveKennelIdForWrite, SCOPED_OWNERSHIP } from '../data/kennelScope.js';
 import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
@@ -235,13 +235,15 @@ function programCard() {
 
 function onlineCard() {
   if (isPedigreeOnlyEdit()) return '';
-  const site = websiteLinkOffered();
+  const withLitters = websiteLinkOffered() && goesWithLitters(draft, ctx.kennelsById);
+  const site = websiteLinkOffered() && !withLitters;
   const wl = editionFlags.waitlist;
   const tests = wl && isWaitlistOnlineOffered() && draft.status !== 'puppy';
   const inner = `
     ${fIn('url', 'Photos link', { type: 'url', ph: 'https://', hint: 'A link to this dog’s photos: an album or a gallery page.' })}
     ${wl && String(draft.url || '').trim() ? fSwitch('photos_online', 'Photos on family pages') : ''}
     ${tests ? fChips('waitlist_tests', 'Health tests on family pages', testsShownChoices()) : ''}
+    ${withLitters ? `<p class="f-note">${icon('info')}<span>On your website with the litters and pairings you show. Archive this dog to leave it off.</span></p>` : ''}
     ${site ? fSwitch('show_on_website', 'On your website') : ''}
     ${site && draft.sex === 'female' && draft.show_on_website ? fSwitch('heats_online', 'Her coming heats on your website (the month only)') : ''}`;
   return formCard('Online', inner);
@@ -249,7 +251,7 @@ function onlineCard() {
 
 function boughtCard() {
   if (ctx.mode !== 'new' || !canAskBought(ui.kind)) return '';
-  return formCard('', `${fSwitch('_bought', 'Did you buy them?')}${ui.bought ? `${fIn('buy.from', 'From', { ph: 'The kennel or breeder' })}<div class="dates">${fIn('buy.date', 'Date bought', { type: 'date', max: todayYMD() })}${fIn('buy.price', 'Price', { type: 'number', hint: 'Goes in your expenses' })}</div>` : ''}`);
+  return formCard('', `${fSwitch('_bought', 'Did you buy them?')}${ui.bought ? `${fIn('buy.from', 'From', { ph: 'The kennel or breeder' })}<div class="dates">${fIn('buy.date', 'Date bought', { type: 'date', max: todayYMD(), required: true, hint: 'A rough date is fine' })}${fIn('buy.price', 'Price', { type: 'number', hint: 'Goes in your expenses' })}</div>` : ''}`);
 }
 
 function footHtml() {
@@ -420,6 +422,15 @@ async function doSave() {
   const candidate = candidateFrom(rest, { original: ctx.original, pedigreeOnlyEdit: isPedigreeOnlyEdit() });
   if (ctx.bringIn && (!candidate.ownership_type || !candidate.status)) { toast('Choose an ownership and status'); return; }
   if (!candidate.sex) { toast('Sex is required'); return; }
+  // Bought: the day goes on their history and the price in her expenses, so it's hers to
+  // give, never filled in with today.
+  const bought = ctx.mode === 'new' && ui.bought && canAskBought(ui.kind)
+    ? { name: nameOf(candidate) || 'them', date: ui.buy.date, source: ui.buy.from, price: ui.buy.price } : null;
+  if (bought) {
+    const { acquisitionProblem } = await import('../data/guidedDogs.js');
+    const problem = acquisitionProblem([bought]);
+    if (problem) { toast(problem); screen.querySelector('[data-fv="buy.date"]')?.focus(); return; }
+  }
 
   // status_date: stamped when the status changes (or on the first save).
   const statusChanged = !ctx.original || ctx.original.status !== candidate.status;
@@ -451,9 +462,9 @@ async function doSave() {
       if (SCOPED_OWNERSHIP.has(candidate.ownership_type) && !candidate.kennel_id) candidate.kennel_id = await resolveKennelIdForWrite();
       const saved = await dogRepo.create(candidate);
       if (ctx.pickServiceId) await studServiceRepo.update(ctx.pickServiceId, { pick_status: 'claimed' });
-      if (ui.bought && canAskBought(ui.kind)) {
+      if (bought) {
         const { saveAcquisitions } = await import('../data/guidedDogs.js');
-        await saveAcquisitions([{ dogId: saved.id, name: nameOf(saved), date: ui.buy.date || todayYMD(), source: ui.buy.from, price: ui.buy.price }]);
+        await saveAcquisitions([{ ...bought, dogId: saved.id }]);
       }
       toastNext(`${nameOf(saved)} added`);
       location.replace(hubOf(saved.id));

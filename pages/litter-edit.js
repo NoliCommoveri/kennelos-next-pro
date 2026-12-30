@@ -226,11 +226,10 @@ function changed(k) {
   }
 }
 function wire() {
-  wireForm(screen, kit, { redraw: draw, onChange: (k, { typing } = {}) => { if (!typing) changed(k); } });
+  wireForm(screen, kit, { redraw: () => { if (!saving) draw(); }, onChange: (k, { typing } = {}) => { if (!typing) changed(k); }, onDate: changed });
   screen.addEventListener('change', (e) => {
     const k = e.target.dataset?.fv;
-    if (!['whelp_date', 'bred', 'estimated_ready_date', 'puppies_born_total', 'puppies_born_alive', 'puppies_born_deceased'].includes(k)) return;
-    changed(k);
+    if (!['puppies_born_total', 'puppies_born_alive', 'puppies_born_deceased'].includes(k)) return;
     // Not under a finger on Save: the redraw waits for the tap to land.
     setTimeout(() => { if (!saving) draw(); }, 250);
   });

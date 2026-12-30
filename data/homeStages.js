@@ -1,4 +1,4 @@
-// homeStages.js — what Home shows above This week (UI Redesign plan D28, Phase 2): where each
+// homeStages.js — what Home shows above its two boxes (UI Redesign plan D28, Phase 2): where each
 // open litter or planned pairing is (its stage), the line of stage pills under Today, and the
 // six tiles: up to three that follow the stages, then the steady ones (her website while one
 // is linked, then Sales, Financials and People until program types choose them).
@@ -101,10 +101,13 @@ export const stagePills = (stages) => stages.map((s) => ({ label: `${s.who ? `${
  * A stage's tiles, from what she has on record for those litters and pairings. Two litters
  * at one stage share a tile ("Picks · 2 litters").
  *   ctx: { today, dogs, sales, events (weights and pickups from the pups), contractsToSign,
- *          flags (editionFlags), balanceDue(sale) → number, money(n) → text }
+ *          flags (editionFlags), balanceDue(sale) → number, money(n) → text,
+ *          shown  the facts Home's rows already tell (datedItems.homeRows) }
  */
 export function stageTiles(k, entries, ctx) {
   const { today, dogs = [], sales = [], events = [], flags = {}, contractsToSign = 0 } = ctx;
+  // A date a row below already gives isn’t said again on the tile (D49).
+  const told = (...facts) => facts.some((f) => ctx.shown?.has(f));
   const dogsById = new Map(dogs.map((d) => [d.id, d]));
   const one = entries.length === 1 ? entries[0] : null;
   const many = (title) => `${title} · ${plural(entries.length, 'litter')}`;
@@ -119,7 +122,7 @@ export function stageTiles(k, entries, ctx) {
     const p = one?.pairing;
     if (p) {
       const dam = dogsById.get(p.dam_id);
-      out.push({ key: 'heat', icon: 'flame', title: 'Heat log', sub: `${dam?.call_name || '—'}${ymd(p.planned_date) ? ` · planned ${shortDate(p.planned_date)}` : ''}`, href: `dog.html?id=${encodeURIComponent(p.dam_id)}` });
+      out.push({ key: 'heat', icon: 'flame', title: 'Heat log', sub: `${dam?.call_name || '—'}${ymd(p.planned_date) && !told(`planned:${p.id}`) ? ` · planned ${shortDate(p.planned_date)}` : ''}`, href: `dog.html?id=${encodeURIComponent(p.dam_id)}` });
     } else {
       out.push({ key: 'heat', icon: 'flame', title: 'Heat log', sub: plural(entries.length, 'pairing') + ' planned', href: 'breeding.html?tab=active' });
     }
@@ -135,7 +138,7 @@ export function stageTiles(k, entries, ctx) {
       out.push({
         key: 'countdown', icon: 'baby',
         title: day != null && day >= 0 && day <= GESTATION_DAYS + 7 ? `Day ${day} of ${GESTATION_DAYS}` : 'Expecting',
-        sub: `${dam}${due ? ` · due ${shortDate(due)}` : ''}`,
+        sub: `${dam}${due && !told(`due:${e.litter?.id}`, `due:${pairing?.id}`) ? ` · due ${shortDate(due)}` : ''}`,
         href: e.litter ? litterHref(e.litter) : `pairing.html?id=${encodeURIComponent(pairing.id)}`,
       });
     } else {
@@ -158,7 +161,7 @@ export function stageTiles(k, entries, ctx) {
     const pickups = events.filter((ev) => ev.event_type === 'placement' && ev.subject_type === 'dog' && pupIds.has(ev.subject_id) && ymd(ev.event_date) >= today);
     const first = pickups.map((ev) => ev.event_date).sort()[0];
     const going = new Set(pickups.map((ev) => ev.subject_id)).size;
-    out.push({ key: 'gohome', icon: 'car', title: one ? 'Go-home' : many('Go-home'), sub: `${dayDate(first)} · ${plural(going, 'pup')}`, href: one ? litterHref(one.litter) : 'scheduled-placements.html' });
+    out.push({ key: 'gohome', icon: 'car', title: one ? 'Go-home' : many('Go-home'), sub: `${told(...pickups.map((ev) => `event:${ev.id}`)) ? '' : `${dayDate(first)} · `}${plural(going, 'pup')}`, href: one ? litterHref(one.litter) : 'scheduled-placements.html' });
     const owing = sales.filter((s) => pupIds.has(s.dog_id) && OPEN_SALE_STATUSES.includes(s.status))
       .map((s) => ({ s, due: Number(ctx.balanceDue?.(s)) || 0 })).filter((x) => x.due > 0);
     if (owing.length) {
@@ -202,9 +205,7 @@ export function homeTiles({ stages, ctx, steady = [], tabs = [] }) {
   return out;
 }
 
-// --- This week and Coming up -------------------------------------------------------------
-export const WEEK_DAYS = 7;
-
+// --- shared by Home's rows (data/datedItems.js) ------------------------------------------
 // A row's icon by event type (Lucide names the prototype uses).
 const EVENT_ICON = {
   vaccination: 'syringe', preventative: 'syringe', medication: 'syringe', vet_visit: 'stethoscope', surgery: 'stethoscope',
@@ -215,77 +216,6 @@ const EVENT_ICON = {
 };
 export const eventIcon = (type) => EVENT_ICON[type] || 'calendar-check';
 
-/**
- * This week's and Coming up's rows.
- *   reminders  pending reminders (eventRepo.getReminders), in scope
- *   upcoming   dated events from today on (eventRepo.getUpcoming), in scope
- *   away       dogs away from home (awayBoard.getAwayBoardRows)
- *   label(ev)  the event's subject in words ("Wren", "Willow × Ash")
- *   typeLabel(type)  the event type's label
- * → { week: [row], later: [row] }, a row being { icon, tone, title, sub, pill?, href, date }:
- *   week has overdue reminders and anything dated in the next seven days, soonest first;
- *   later has the dogs away, then what's dated after that.
- */
-export function agendaRows({ reminders = [], upcoming = [], overdue = [], away = [], today, label, typeLabel, dogName }) {
-  const weekEnd = addDays(today, WEEK_DAYS - 1);
-  const week = [];
-  const later = [];
-  const seen = new Set();
-  // To-dos past their date and still not done (eventRepo.getOverdue): first, with Done.
-  for (const ev of overdue) {
-    const d = ymd(ev.event_date);
-    if (!d || d >= today) continue;
-    seen.add(ev.id);
-    week.push({
-      key: `o:${ev.id}`, icon: eventIcon(ev.event_type), tone: 'red', date: d, doneId: ev.id,
-      title: `${label(ev)} · ${ev.title || typeLabel(ev.event_type)}`,
-      sub: `Was due ${dayDate(d)}`,
-      pill: { label: 'Overdue', tone: 'red' },
-      href: subjectHref(ev, `&openEvent=${encodeURIComponent(ev.id)}`),
-    });
-  }
-  for (const ev of reminders) {
-    const d = ymd(ev.reminder_date);
-    if (!d || d > weekEnd) continue;
-    seen.add(ev.id);
-    const over = d < today;
-    week.push({
-      key: `r:${ev.id}`, icon: eventIcon(ev.event_type), tone: over ? 'red' : 'amber', date: d,
-      title: `${label(ev)} · ${ev.title || typeLabel(ev.event_type)}`,
-      sub: over ? `Was due ${dayDate(d)}` : d === today ? 'Today' : dayDate(d),
-      pill: over ? { label: 'Overdue', tone: 'red' } : null,
-      href: subjectHref(ev),
-    });
-  }
-  for (const ev of upcoming) {
-    if (seen.has(ev.id)) continue;
-    const d = ymd(ev.event_date);
-    if (!d || d < today) continue;
-    const row = {
-      key: `e:${ev.id}`, icon: eventIcon(ev.event_type), tone: d <= weekEnd ? 'blue' : '', date: d,
-      title: `${label(ev)} · ${ev.title || typeLabel(ev.event_type)}`,
-      sub: d === today ? 'Today' : dayDate(d),
-      href: subjectHref(ev, `&openEvent=${encodeURIComponent(ev.id)}`),
-    };
-    // Done only once it's due: ticking off next week's vet visit early is an edit.
-    if (d === today) row.doneId = ev.id;
-    (d <= weekEnd ? week : later).push(row);
-  }
-  week.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  const awayRows = away.map((r) => ({
-    key: `a:${r.sourceId}`, icon: 'house', tone: '', date: r.returnDate || '',
-    title: `${dogName(r.dogId)} · away`,
-    sub: [r.reason, r.location, r.returnDate ? `back ${dayDate(r.returnDate)}` : 'no return date'].filter(Boolean).join(' · '),
-    href: r.href,
-  }));
-  return { week, later: [...awayRows, ...later] };
-}
-
-function addDays(d, n) {
-  const t = new Date(utc(d) + n * 864e5);
-  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
-}
-
 /** An event's subject page (pages/), with an optional query fragment. */
 export function subjectHref(ev, extra = '') {
   const id = encodeURIComponent(ev.subject_id);
@@ -294,7 +224,7 @@ export function subjectHref(ev, extra = '') {
   return `litter.html?id=${id}${extra}`;
 }
 
-// --- Needs you ---------------------------------------------------------------------------
+// --- To do's suggestions ---------------------------------------------------------------------------
 // A nudge's row icon and tone, by the kind its key starts with.
 const NUDGE_LOOK = [
   [/^(payment-missed|sale-deposit-overdue|waitlist-fee-overdue|waitlist-side-overdue|waitlist-offer-overdue|gohome-overdue|litteroverdue|pairingoverdue)/, 'circle-alert', 'red'],

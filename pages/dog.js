@@ -37,7 +37,7 @@ import { createKinship } from '../data/kinship.js';
 import { pairingWarnings } from '../data/pairingWarnings.js';
 import { titlesOf } from '../data/dogTitles.js';
 import { collarLabel, isCollar } from '../data/collarColor.js';
-import { websiteLinkOffered } from '../data/kennelportApi.js';
+import { websiteLinkOffered, goesWithLitters } from '../data/kennelportApi.js';
 import { SEX, DOG_STATUS, DISPOSITION, OWNERSHIP_TYPE, REGISTRATION_TYPE, COI_METHOD_SUGGESTIONS, descriptor } from '../data/vocab.js';
 import { hubHead, hubStage, hubAttention, hubTiles, oldAddressTarget, isOwned } from '../data/dogHub.js';
 import { contractGroups, relativesOf } from '../data/dogSections.js';
@@ -194,6 +194,7 @@ function drawDetails() {
   const coOwners = (d.co_owner_contact_ids || []).map(contactName).filter(Boolean).join(', ');
   const mine = !d.pedigree_only;
   const site = websiteLinkOffered();
+  const withLitters = site && goesWithLitters(d, D.kennelsById);
   const coiChange = ro ? '' : `<button type="button" class="link" data-coiedit>${coi ? 'Change COI' : 'Add COI'}</button>`;
   paint(`${factCard('Identity', [
       ['Call name', esc(d.call_name)], ['Registered name', esc(d.registered_name)], ['Sex', esc(label(SEX, d.sex))],
@@ -217,8 +218,8 @@ function drawDetails() {
     ${mine ? factCard('Online', [
       ['Photos link', d.url ? `<a class="link" href="${esc(safeHref(d.url))}" target="_blank" rel="noopener noreferrer">${esc(d.url)}</a>` : ''],
       ['Photos on family pages', editionFlags.waitlist && d.url ? (d.photos_online ? 'Shown' : 'Hidden') : ''],
-      ['On your website', site ? (d.show_on_website ? 'Shown' : 'Hidden') : ''],
-      ['Heats on your website', site && d.sex === 'female' && d.show_on_website ? (d.heats_online ? 'Shown' : 'Hidden') : '']
+      ['On your website', withLitters ? 'With the litters and pairings you show' : site ? (d.show_on_website ? 'Shown' : 'Hidden') : ''],
+      ['Heats on your website', site && !withLitters && d.sex === 'female' && d.show_on_website ? (d.heats_online ? 'Shown' : 'Hidden') : '']
     ]) : ''}
     ${d.notes ? `<section class="card"><div class="section-h"><h2>Notes</h2></div><p class="lede" style="padding:0 14px 14px;margin:0;white-space:pre-wrap">${esc(d.notes)}</p></section>` : ''}`);
 }

@@ -169,14 +169,7 @@ function changed(k) {
   if (k === 'dam_id' && !ctx.original && !ctx.webTouched) draft.web = ctx.dogsById.get(draft.dam_id)?.show_on_website === true;
 }
 function wire() {
-  wireForm(screen, kit, { redraw: draw, onChange: (k, { typing } = {}) => { if (!typing) changed(k); } });
-  screen.addEventListener('change', (e) => {
-    const k = e.target.dataset?.fv;
-    if (!['d', 'd2', 'due'].includes(k)) return;
-    changed(k);
-    // Not under a finger on Save: the redraw waits for the tap to land.
-    setTimeout(() => { if (!saving) draw(); }, 250);
-  });
+  wireForm(screen, kit, { redraw: () => { if (!saving) draw(); }, onChange: (k, { typing } = {}) => { if (!typing) changed(k); }, onDate: changed });
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !screen.contains(b)) return;

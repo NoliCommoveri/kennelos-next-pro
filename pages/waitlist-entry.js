@@ -54,7 +54,7 @@ import { programIconHtml } from '../assets/programIcons.js';
 import { offerSpecs, closedTurnExtra, retryEmail, dropEmail, isHeldEmail, kennelEmailsOn, familyEmail, emailErrorText } from '../data/waitlistOutbox.js';
 import {
   waitlistConfig, overallPositions, passesUsed, maxPassesFor, anchorDate, isMovedByBreeder, contactMatches, contactMatchReason,
-  entryName, publicSourceName, holdsPlace, waitlistLitters, isWaitlistLitter, LISTEN_LIVE_PAIRING, canUndoRemoval, canUndoWithdrawal, canUndoDecline, canUndoExpire, canUndoFeeReceived, isPaused, isReadyHeld, readyFromDate, readyCheck, rankedList, REMOVAL_UNDO_DAYS,
+  entryName, publicSourceName, holdsPlace, waitlistLitters, isWaitlistLitter, LISTEN_LIVE_PAIRING, canUndoRemoval, canUndoWithdrawal, canUndoDecline, canUndoExpire, canUndoFeeReceived, feeOutcome, isPaused, isReadyHeld, readyFromDate, readyCheck, rankedList, REMOVAL_UNDO_DAYS,
   eligiblePupsFor, openTurns, turnOffers, turnIdOf, isListeningFor, isListenOnly, listenChangeKind,
   describeOfferChanges, isAwaitingDeposit, switchablePups, canSwitchAcceptedPick, undoPassBlocker,
   kennelBreeds, resolveBreed, prefChangeEffect, autoOffers, closingTrigger, listenParentChoices,
@@ -272,8 +272,8 @@ function statusLines(e) {
   if (e.status === 'applied') {
     lines.push(`Applied ${e.applied_date ? esc(fmtDate(e.applied_date)) : ''}${e.source === 'online_form' ? ' through your online form' : ''}. Waiting for your review.`);
   } else if (e.status === 'approved') {
-    const fee = e.fee_amount != null ? esc(fmtMoney(e.fee_amount)) : 'no fee set';
-    lines.push(`Approved ${esc(fmtDate(e.approved_date))}. Fee due: <strong>${fee}</strong>${e.fee_due_date ? ` by ${esc(fmtDate(e.fee_due_date))}` : ''}.`);
+    lines.push(e.fee_amount == null ? `Approved ${esc(fmtDate(e.approved_date))}. No application fee: use <strong>Add to the list</strong> when you're ready.`
+      : `Approved ${esc(fmtDate(e.approved_date))}. Fee due: <strong>${esc(fmtMoney(e.fee_amount))}</strong>${e.fee_due_date ? ` by ${esc(fmtDate(e.fee_due_date))}` : ''}.`);
     const feeCredit = ctx.credit?.byKey.fee || 0;
     if (feeCredit > 0) lines.push(`Their credit for funds already received covers ${esc(fmtMoney(feeCredit))} of it${feeCredit >= Number(e.fee_amount) ? ': use <strong>Fee received</strong> to put them on the list' : `, so they're asked for ${esc(fmtMoney(Number(e.fee_amount) - feeCredit))}`}.`);
     if (e.fee_due_date && e.fee_due_date < today) lines.push('<span class="badge badge-red">The pay-by date has passed</span>');
@@ -283,11 +283,11 @@ function statusLines(e) {
     const pos = places.get(e.id);
     const total = places.size;
     lines.push(`<strong style="font-size:1.3em;">#${esc(pos)}</strong> of ${esc(total)} on the list.`);
-    lines.push(`In line since ${esc(fmtDate(anchorDate(e)))}${isMovedByBreeder(e) ? ` <span class="badge badge-purple">Moved by you</span> <span class="faint">(fee received ${esc(fmtDate(e.fee_received_date))})</span>` : ''}.`);
+    lines.push(`In line since ${esc(fmtDate(anchorDate(e)))}${isMovedByBreeder(e) ? ` <span class="badge badge-purple">Moved by you</span> <span class="faint">(${feeOutcome(e) === 'paid' ? 'fee received' : 'joined'} ${esc(fmtDate(e.fee_received_date))})</span>` : ''}.`);
     const placesLine = prefPlacesText(e, pos);
     if (placesLine) lines.push(placesLine);
     lines.push(`Passes used: ${passesUsed(e, ctx.offers)} of ${esc(maxPassesFor(ctx.config, ctx.programs.get(e.waitlist_program_id)))}.`);
-    if (canUndoFeeReceived(e, ctx.offers, today, ctx.sales)) lines.push(`<span class="badge badge-amber">Fee marked received by mistake? You can undo it until ${esc(fmtDate(addDaysToYMD(String(e.fee_received_at).slice(0, 10), REMOVAL_UNDO_DAYS)))}, until they're offered a turn</span>`);
+    if (canUndoFeeReceived(e, ctx.offers, today, ctx.sales)) lines.push(`<span class="badge badge-amber">${feeOutcome(e) === 'paid' ? 'Fee marked received by mistake?' : 'Added to the list by mistake?'} You can undo it until ${esc(fmtDate(addDaysToYMD(String(e.fee_received_at).slice(0, 10), REMOVAL_UNDO_DAYS)))}, until they're offered a turn</span>`);
     const flags = entryFlags(e, today, ctx.config);
     const why = isReadyHeld(e, today, ctx.config)
       ? `${esc(readyHoldText(e, today, ctx.config))} They aren't offered pups (or charged passes) until then, and keep their place.`
@@ -1291,7 +1291,8 @@ async function onUndo() {
 
 async function onUndoFee() {
   const e = ctx.entry;
-  if (!(await confirmModal({ title: 'Mark the fee not received?', message: 'They go back to approved, waiting for their fee, and lose this place in line until it\'s received. If they were emailed that they\'re on the list, let them know.', confirmLabel: 'Fee not received', danger: true }))) return;
+  const ask = feeOutcome(e) === 'paid' ? null : { title: 'Take them back off the list?', message: 'They go back to approved and lose this place in line until you add them again. If they were emailed that they\'re on the list, let them know.', confirmLabel: 'Take them off', danger: true };
+  if (!(await confirmModal(ask || { title: 'Mark the fee not received?', message: 'They go back to approved, waiting for their fee, and lose this place in line until it\'s received. If they were emailed that they\'re on the list, let them know.', confirmLabel: 'Fee not received', danger: true }))) return;
   await actions.undoFeeReceived(e.id);
   await afterAction();
 }
@@ -1636,7 +1637,7 @@ function detailsDlHtml() {
       ${row('Paused until', e.paused_until ? esc(fmtDate(e.paused_until)) + (e.pause_reason ? ` <span class="faint">— ${esc(e.pause_reason)}</span>` : '') : '')}
       ${row('Fee', e.fee_amount != null ? esc(fmtMoney(e.fee_amount)) : '')}
       ${row('Fee policy', e.fee_credit_policy ? esc(descriptor(FEE_CREDIT_POLICY, e.fee_credit_policy).label) : '')}
-      ${row('Fee received', e.fee_received_date ? esc(fmtDate(e.fee_received_date)) + [e.fee_payment_method, e.fee_payment_reference].filter(Boolean).map((s) => ` <span class="faint">${esc(s)}</span>`).join('') : '')}
+      ${feeOutcome(e) && feeOutcome(e) !== 'paid' ? row('Joined the list', `${esc(fmtDate(e.fee_received_date))} <span class="faint">${feeOutcome(e) === 'waived' ? 'Fee waived' : 'No application fee'}</span>`) : row('Fee received', e.fee_received_date ? esc(fmtDate(e.fee_received_date)) + [e.fee_payment_method, e.fee_payment_reference].filter(Boolean).map((s) => ` <span class="faint">${esc(s)}</span>`).join('') : '')}
       ${row('Pay by', e.fee_due_date ? esc(fmtDate(e.fee_due_date)) : '')}
       ${row('Told "almost your turn"', e.soon_notified_date ? esc(fmtDate(e.soon_notified_date)) + (soonLitters(e) ? ` <span class="faint">— ${esc(soonLitters(e))}</span>` : '') : '')}
       ${row('Notes', multiline(e.notes))}
@@ -1765,10 +1766,10 @@ function renderEdit() {
       <div class="field"><label>Fee amount</label><input id="f-fee_amount" type="number" min="0" step="0.01" value="${esc(e.fee_amount ?? '')}"></div>
       <div class="field"><label>Pay by</label><input id="f-fee_due_date" type="date" value="${esc(e.fee_due_date || '')}"></div>
       <div class="field"><label>Fee policy</label><select id="f-fee_credit_policy">${options(FEE_CREDIT_POLICY, e.fee_credit_policy || '', '—')}</select></div>
-      ${e.fee_received_date ? `<div class="field"><label>Fee received</label><input id="f-fee_received_date" type="date" value="${esc(e.fee_received_date)}">
+      ${e.fee_received_date ? `<div class="field"><label>${feeOutcome(e) === 'paid' ? 'Fee received' : 'Joined the list'}</label><input id="f-fee_received_date" type="date" value="${esc(e.fee_received_date)}">
         <span class="field-hint">${isMovedByBreeder(e)
-          ? 'You moved this family yourself, so their place stays where you put it. This date still sets when a readiness hold ends and the day the fee counts as income.'
-          : 'This date is their place in line: changing it can move them up or down the list. It also sets when a readiness hold ends and the day the fee counts as income.'}</span></div>` : ''}
+          ? 'You moved this family yourself, so their place stays where you put it. This date still sets when a readiness hold ends' + (feeOutcome(e) === 'paid' ? ' and the day the fee counts as income.' : '.')
+          : 'This date is their place in line: changing it can move them up or down the list. It also sets when a readiness hold ends' + (feeOutcome(e) === 'paid' ? ' and the day the fee counts as income.' : '.')}</span></div>` : ''}
 
       <div class="field field-wide"><h3 style="margin:8px 0 0;">Application</h3></div>
       <div class="field"><label>Applied</label><input id="f-applied_date" type="date" value="${esc(e.applied_date || '')}"></div>
@@ -2239,7 +2240,7 @@ function timelineHtml() {
   const items = [
     [e.applied_date, `Applied${e.source === 'online_form' ? ' through your online form' : ''}`],
     [e.approved_date, 'Approved'],
-    [e.fee_received_date, Number(e.fee_amount) > 0 ? `Fee received (${fmtMoney(e.fee_amount)})` : 'Joined the list'],
+    [e.fee_received_date, feeOutcome(e) === 'paid' ? `Fee received (${fmtMoney(e.fee_amount)})` : 'Joined the list'],
     [e.soon_notified_date, 'Told "almost your turn"'],
     [e.declined_date, 'Application declined'],
     [e.withdrawn_date, 'Withdrew'],
@@ -2632,7 +2633,7 @@ function interactButtons(e) {
       + (!sideSaleOf(e, ctx.sales) ? b('side', 'Sell them a pup…') : '')
       // "Not this litter" for them (Spec §16.2), when they told her instead of tapping it.
       + (hasPrepassTargets(e) ? b('prepass', 'Record "Not this litter"…') : '')
-      + b('move', 'Move place…') + (canUndoFeeReceived(e, ctx.offers, kennelToday(ctx.kennel), ctx.sales) ? b('undofee', 'Undo fee received…') : ''); break;
+      + b('move', 'Move place…') + (canUndoFeeReceived(e, ctx.offers, kennelToday(ctx.kennel), ctx.sales) ? b('undofee', feeOutcome(e) === 'paid' ? 'Undo fee received…' : 'Undo adding to the list…') : ''); break;
     case 'declined': main = (canUndoDecline(e, kennelToday(ctx.kennel)) ? b('undo', 'Undo decline', 'btn-primary') : '') + b('reapply', 'Re-apply'); break;
     case 'expired': main = (canUndoExpire(e, kennelToday(ctx.kennel)) ? b('undo', 'Reopen application', 'btn-primary') : '') + b('reapply', 'Re-apply'); break;
     case 'removed': main = (canUndoRemoval(e, kennelToday(ctx.kennel)) ? b('undo', 'Undo removal', 'btn-primary') : '') + b('reapply', 'Re-apply'); break;

@@ -373,6 +373,15 @@ export function feeForEntry(config, program) {
   return isSet(config.fee_amount) ? Number(config.fee_amount) : null;
 }
 
+// What happened with the application fee of a family on the list. The day they joined is kept
+// in `fee_received_date` whether or not there was a fee, so only 'paid' may say money came in.
+// → 'paid' | 'waived' | 'none' (no fee set), or null before they're on the list.
+export function feeOutcome(entry) {
+  if (!entry?.fee_received_date) return null;
+  if (entry.fee_payment_method === 'Waived') return 'waived';
+  return Number(entry.fee_amount) > 0 ? 'paid' : 'none';
+}
+
 export function isFeeWaived(config, program) {
   return feeForEntry(config, program) === 0;
 }

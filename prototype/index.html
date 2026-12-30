@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>KennelOS Forest Look</title>
+<meta name="claude:search" content="A clickable prototype of the KennelOS dog-breeding records app in its forest look: deep green on warm ivory. Tap through Home, Waitlist, Dogs, Breedings, Business and More with sample data, as a phone or desktop, and read the design notes. An app mock-up.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap">
@@ -156,6 +157,8 @@ i[data-lucide], svg.lucide { width: 18px; height: 18px; flex: none; }
 .section-h h2 { margin: 0; font-family: var(--font-display); font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .section-h h2 i[data-lucide], .section-h h2 svg.lucide { color: var(--primary); }
 .link { background: none; border: 0; padding: 0; color: var(--primary); font-weight: 600; font-size: 13px; cursor: pointer; }
+.head-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; }
+.group-label.rows-label { padding: 10px 14px 2px; }
 a.link { display: inline-block; text-decoration: none; text-align: center; }
 .fact .link { font-size: inherit; text-align: left; }
 .lede { color: var(--muted); margin: 0; font-size: 13.5px; }
@@ -956,8 +959,9 @@ button.tl-card:hover { border-color: var(--line-strong); }
     <h3>Search</h3>
     <p>A search button sits in the header of every screen (on desktop it's a box with a / shortcut; Ctrl+K or Cmd+K work too). It opens one keyword box over everything: screens, dogs, litters, waitlist families, contacts, sales, health and breeding events, money entries, every setup question and every report. Results are grouped by kind, with the matching words highlighted, and every word you type has to match. Recent searches stay at the top of the empty box. Opening a money entry or an event lands on its list already narrowed to it.</p>
 
-    <h3>Reminders, Coming up and the calendar</h3>
-    <p>One set of dated things feeds all three. <b>Reminders</b> (Home's "All reminders") groups what she set a reminder for into Overdue, Next 7 days and Later; tapping one opens Done, Snooze (tomorrow, 3 days, 1 week or a date) and a way to the dog or litter. Done ones stay on that dog's or litter's history and can be put back. <b>Coming up</b> is everything from today on, a week at a time, go-homes with their times. The <b>Calendar</b> is a month at a time: dots on a phone, names on desktop; tapping a day lists it, with Add to Google Calendar. <b>Notifications</b> (the bell) lists what families and the server did while she was away, new first; which ones she's told about stays in Setup › Notifications. The kennel name under the brand opens <b>Kennels</b>: hers, with the switch when she runs more than one, and the outside kennels on record.</p>
+    <h3>To do, Coming up, reminders and the calendar</h3>
+    <p>One set of dated things feeds them all: her events and reminders, and the dates already in her records (a litter due, a heat expected, a fee, deposit or payment due, an answer due, picks opening, a shot due again, a stud trip, a lease). Home sorts what matters now into two boxes. <b>To do</b> needs her: anything overdue, today's to-dos and reminders, and suggestions to act on. <b>Coming up</b> is scheduled and needs nothing yet: the next 7 days, then later. A thing shows once on Home, in To do when it's in both, and a tile leaves out a date a row already gives. An empty box isn't shown; with nothing in either, <b>You're caught up</b>.</p>
+    <p><b>Reminders</b> (Home's "Reminders you set") groups what she set a reminder for into Overdue, Next 7 days and Later; tapping one opens Done, Snooze (tomorrow, 3 days, 1 week or a date) and a way to the dog or litter. Done ones stay on that dog's or litter's history and can be put back. The full <b>Coming up</b> list is everything from today on, a week at a time, go-homes with their times. The <b>Calendar</b> shows every dated thing, a month at a time: dots on a phone, names on desktop; tapping a day lists it, with Add to Google Calendar. <b>Notifications</b> (the bell) lists what families and the server did while she was away, new first; which ones she's told about stays in Setup › Notifications. The kennel name under the brand opens <b>Kennels</b>: hers, with the switch when she runs more than one, and the outside kennels on record.</p>
 
     <h3>The Dogs tab</h3>
     <p>Dogs opens on where her program stands, not a table. <b>Count cards</b> come first, each opening its own list: <b>Breeding dogs</b> (dams and sires, co-owned ones included), <b>Next generation</b> (dogs she's keeping to breed: the ones she bred and the ones she bought from outside lines), <b>For sale</b> (every pup not kept, placed or dead, with sold pups still going home listed last until they're delivered), <b>Co-owns &amp; leases</b>, <b>On your website</b> (only while a KennelPort site is linked) and <b>At stud</b> (only while stud services are on and a male is offered). A card with nothing to count is hidden. Cards are lenses, not boxes: a co-owned stud counts under all three that fit. Then full-width rows: <b>All my dogs</b> (Sires, Dams, Next generation, Puppies, Retired, Pet &amp; guardian homes, then Co-owns &amp; leases on their own, and the archived link), <b>Current puppies</b> (by litter), <b>Past pups</b> (pups who've gone home, by litter, with the family; delivering a sale moves the pup here unless she switches it off), <b>Guardian homes</b>, <b>Outside studs &amp; dams</b> (studs she's used, females bred to her studs, dogs in pedigrees only) and <b>In memory</b>.</p>
@@ -1028,7 +1032,7 @@ button.tl-card:hover { border-color: var(--line-strong); }
     <table class="map">
       <thead><tr><th>Today's app</th><th>In the prototype</th></tr></thead>
       <tbody>
-        <tr><td>Today</td><td>Home: count tiles, This week, Coming up.</td></tr>
+        <tr><td>Today</td><td>Home: count tiles, To do, Coming up.</td></tr>
         <tr><td>People › Waitlist</td><td>Its own tab, second after Home. It opens on what needs her (offers, applications, fees, requests) and the litter she's selling now.</td></tr>
         <tr><td>Dogs</td><td>Dogs. The Dog page is a hub with one screen per job.</td></tr>
         <tr><td>Breeding</td><td>Breedings: Litters, Pairings (each with search and filters, Foster among Litters'), Active dams. Log a heat is on Active dams and in More, which also exports litters or pairings. The Litter page is a hub too.</td></tr>
@@ -1892,21 +1896,33 @@ S.home = () => {
   const net = sum(LEDGER.map((e) => (e.kind === 'in' ? e.amt : -e.amt)));
   const ny = needsYou().length;
   const t = homeTiles(ny, own, net);
-  const week = [
-    ...homeLineRows(),
-    FEAT.waitlist && OFFER.open && { ic: 'clock', tone: 'amber', t: `${fam(OFFER.fam).n.replace(' family', '')} · answer on ${DOGS.find((d) => d.id === OFFER.pup).name}`, s: `Due ${wday(OFFER.due)}`, end: pill([`${days(TODAY, OFFER.due)} days`, 'amber']), go: 'wloffer' },
+  /* D49: To do needs her now (anything overdue with it); Coming up is scheduled and needs
+     nothing yet, this week first. A thing shows once: in To do, else in Coming up. */
+  const todo = [
     AGENDA.some((a) => a.id === 'a20' && !a.done) && { ic: 'scan-line', tone: 'red', t: 'Cedar · microchip implant', s: 'Was due Mon Nov 16', end: pill(['Overdue', 'red']), go: 'evdone:a20' },
-    hasAgenda('a7') && { ic: 'stethoscope', tone: 'red', t: 'Wren · vet recheck', s: 'Was due Mon Nov 16', end: pill(['Overdue', 'red']), go: 'dog:wren' },
-    SALES.some((x) => x.pup === 'Hazel' && x.paid < saleTotal(x)) && { ic: 'wallet', tone: 'amber', t: `Lindqvist · ${money(saleStatement(SALES.find((x) => x.pup === 'Hazel')).remaining)} balance`, s: 'Hazel · due Sat Nov 21', go: 'dogsec:hazel|sale' },
-    GOHOME.length && { ic: 'car', tone: '', t: 'Go-home weekend', s: 'Hazel, Poppy Sat Nov 21 · Fern Sun Nov 22', go: 'littersec:wa|gohome' },
-    hasAgenda('a12') && { ic: 'scan-line', tone: 'blue', t: 'Clover · x-ray for count', s: 'Mon Nov 23 · day 48', go: 'dog:clover' },
-    hasAgenda('a13') && { ic: 'flame', tone: 'amber', t: 'Juniper · expected heat', s: 'About Wed Nov 25', go: 'dog:juniper' },
-  ].filter(Boolean).map(row).join('');
+    hasAgenda('a7') && { ic: 'stethoscope', tone: 'red', t: 'Wren · vet recheck', s: 'Was due Mon Nov 16', end: pill(['Overdue', 'red']), go: 'evdone:a7' },
+    ...homeLineRows(),
+  ].filter(Boolean);
+  const week = [
+    FEAT.waitlist && OFFER.open && { ic: 'clock', tone: 'amber', t: `${fam(OFFER.fam).n.replace(' family', '')} · answer on ${DOGS.find((d) => d.id === OFFER.pup).name}`, s: wday(OFFER.due).replace(',', ''), go: 'wloffer' },
+    SALES.some((x) => x.pup === 'Hazel' && x.paid < saleTotal(x)) && { ic: 'wallet', tone: 'blue', t: `Lindqvist · ${money(saleStatement(SALES.find((x) => x.pup === 'Hazel')).remaining)} balance`, s: 'Sat Nov 21 · for Hazel', go: 'dogsec:hazel|sale' },
+    GOHOME.length && { ic: 'car', tone: 'blue', t: 'Hazel, Poppy · go home', s: 'Sat Nov 21', go: 'littersec:wa|gohome' },
+    GOHOME.length && { ic: 'car', tone: 'blue', t: 'Fern · goes home', s: 'Sun Nov 22', go: 'littersec:wa|gohome' },
+    hasAgenda('a12') && { ic: 'scan-line', tone: 'blue', t: 'Clover · x-ray for count', s: 'Mon Nov 23 · 9:30 AM', go: 'dog:clover' },
+  ].filter(Boolean);
   const later = [
-    hasAgenda('a14') && { ic: 'syringe', tone: 'blue', t: 'Birch, Cedar · 2nd vaccines', s: 'Thu Nov 26' },
-    litterIn('ct') && { ic: 'baby', tone: '', t: 'Clover × Titan · due date', s: 'Tue Dec 8 · whelping box set-up Dec 1' },
-    FEAT.shows && { ic: 'trophy', tone: 'blue', t: 'Gunnar · Granite State KC show', s: 'Sat Dec 12 · Manchester, NH' },
-  ].filter(Boolean).map((r) => row({ ...r, go: 'upcoming' })).join('');
+    hasAgenda('a13') && { ic: 'flame', tone: 'amber', t: 'Juniper · heat expected', s: 'Wed Nov 25', go: 'dog:juniper' },
+    hasAgenda('a14') && { ic: 'syringe', tone: 'blue', t: 'Birch, Cedar · 2nd vaccines', s: 'Thu Nov 26 · 2:00 PM', go: 'litter:wa' },
+    litterIn('ct') && { ic: 'baby', tone: '', t: 'Clover × Titan · due', s: 'Tue Dec 8', go: 'litter:ct' },
+    FEAT.shows && { ic: 'trophy', tone: 'blue', t: 'Gunnar · Granite State KC show', s: 'Sat Dec 12 · 8:00 AM', go: 'dog:gunnar' },
+  ].filter(Boolean);
+  const link = (go, l) => `<button type="button" class="link" data-open="${go}">${l}</button>`;
+  const remLink = link('reminders', 'Reminders you set'), calLink = link('calendar', 'Calendar');
+  const group = (l, list) => list.length ? `${week.length && later.length ? `<div class="group-label rows-label">${l}</div>` : ''}<div class="rows">${list.map(row).join('')}</div>` : '';
+  const hasComing = week.length + later.length > 0;
+  const todoBox = todo.length ? `<section class="card"><div class="section-h"><h2>${icon('calendar-check')}To do <span class="fcount">${todo.length}</span></h2><span class="head-links">${remLink}${hasComing ? '' : calLink}</span></div><div class="rows">${todo.map(row).join('')}</div></section>` : '';
+  const comingBox = hasComing ? `<section class="card"><div class="section-h"><h2>${icon('calendar-days')}Coming up</h2><span class="head-links">${todo.length ? '' : remLink}${calLink}</span></div>${group('Next 7 days', week)}${group('Later', later)}</section>` : '';
+  const caught = `<section class="card"><div class="section-h"><h2>${icon('circle-check')}You’re caught up</h2><span class="head-links">${remLink}${calLink}</span></div><p class="lede" style="padding:4px 14px 12px">Nothing to do, and nothing scheduled.</p></section>`;
   return {
     bar: `${backBtn()}${brandBlock()}<div class="head-icons"><button type="button" class="icon-btn" aria-label="Setup" data-open="setup">${icon('settings')}</button><button type="button" class="icon-btn bell" aria-label="Notifications${newNotes() ? `, ${newNotes()} new` : ''}" data-open="notifications">${icon('bell')}${newNotes() ? '<span class="dot"></span>' : ''}</button></div>`,
     body: `
@@ -1915,9 +1931,9 @@ S.home = () => {
       <div class="tiles">${t}</div>
       <div class="plan-box planned">${icon('mic')}<span>Hold to talk: “Clover x-ray done”</span>${planTag(2)}</div>
       <div class="home-cols">
-        <section class="card"><div class="section-h"><h2>${icon('calendar-check')}This week</h2><button type="button" class="link" data-open="reminders">All reminders</button></div><div class="rows">${week}</div></section>
+        ${todoBox || comingBox || caught}
         <div class="stack">
-          <section class="card"><div class="section-h"><h2>${icon('calendar-days')}Coming up</h2><button type="button" class="link" data-open="calendar">Calendar</button></div><div class="rows">${later}</div></section>
+          ${todoBox ? comingBox : ''}
           <section class="card"><div class="rows">${row({ ic: 'cloud', t: 'Cloud backup is on', s: 'Last backup today, 6:12 AM', go: 'setupsec:cloud' })}</div></section>
         </div>
       </div>
@@ -4128,7 +4144,7 @@ const ADD_PRESET = { bought: { kind: 'young', status: 'puppy', disp: 'keeping', 
 function dogBought() {
   const f = ui.form;
   if (!['young', 'breeding', 'other'].includes(f.kind)) return '';
-  return formCard('', `${fSwitch('bought', 'Did you buy them?', 'yes', 'no')}${f.bought === 'yes' ? `${fSel('bfrom', 'From', [['', 'Select a kennel'], ...OUTSIDE_KENNELS], { add: 'Add a kennel' })}<div class="dates">${fIn('bon', 'Date bought', { type: 'date' })}${fIn('bprice', 'Price', { type: 'number', hint: 'Goes in your expenses' })}</div>` : ''}`);
+  return formCard('', `${fSwitch('bought', 'Did you buy them?', 'yes', 'no')}${f.bought === 'yes' ? `${fSel('bfrom', 'From', [['', 'Select a kennel'], ...OUTSIDE_KENNELS], { add: 'Add a kennel' })}<div class="dates">${fIn('bon', 'Date bought', { req: true, hint: 'A rough date is fine', type: 'date' })}${fIn('bprice', 'Price', { type: 'number', hint: 'Goes in your expenses' })}</div>` : ''}`);
 }
 
 /* who a dog is a parent of, on record: dogs (by their parents) and litters */
@@ -8787,7 +8803,7 @@ function typeTileList(ny, own, net) {
     sales: ['tag', 'Sales', `${SALES.length} this year`, 'sales'],
     financials: ['coins', 'Financials', `Net ${money(net, true)}`, 'financials'],
     people: ['users', 'People', `${PEOPLE_OF().length} people`, 'people'],
-    shows: FEAT.shows && ['trophy', 'Shows', 'Gunnar · Sat Dec 12', 'stub:shows'],
+    shows: FEAT.shows && ['trophy', 'Shows', 'Gunnar entered', 'stub:shows'],
     lines: ['git-fork', 'Lines', planned ? `${planned} pairing to check` : 'Nothing to check', 'lines'],
     studs: FEAT.studServices && ['concierge-bell', 'Studs', '1 booking · ships Dec 2', 'studs'],
     guardian: ['house-plus', 'Guardian homes', 'Planned', 'stub:guardian-homes', 6],
@@ -8848,12 +8864,12 @@ const balancesDue = () => SALES.filter((s) => saleTotal(s) > s.paid);
 function stageTiles(k) {
   const ct = LITTERS.find((l) => l.id === 'ct'), due = balancesDue();
   const T = {
-    between: [['flame', 'Heat watch', 'Juniper · about Nov 25', 'dog:juniper'], ['git-fork', 'Pair check', 'Juniper × Gunnar', 'lines'], ['stethoscope', 'Health tests', '2 due this month', 'dogs']],
-    planning: [['git-fork', 'Pair check', 'Juniper × Gunnar', 'lines'], ['flame', 'Heat log', 'Juniper · about Nov 25', 'dog:juniper']],
-    expecting: ct ? [['baby', `Day ${days(ct.bred, TODAY)} of 63`, `Clover · due ${short(ct.due)}`, 'litter:ct'], ['clipboard-list', 'Whelping prep', 'Box set-up Dec 1', 'litter:ct']] : [],
+    between: [['flame', 'Heat watch', 'Juniper is next', 'dog:juniper'], ['git-fork', 'Pair check', 'Juniper × Gunnar', 'lines'], ['stethoscope', 'Health tests', '2 due this month', 'dogs']],
+    planning: [['git-fork', 'Pair check', 'Juniper × Gunnar', 'lines'], ['flame', 'Heat log', 'Juniper is next', 'dog:juniper']],
+    expecting: ct ? [['baby', `Day ${days(ct.bred, TODAY)} of 63`, 'Clover', 'litter:ct'], ['clipboard-list', 'Whelping prep', 'Box set-up Dec 1', 'litter:ct']] : [],
     newborns: [['scale', 'Weigh puppies', `Last weighed ${weighedOn}`, 'littersec:wa|care'], ['baby', 'Births', '6 alive · 1 lost', 'littersec:wa|puppies']],
-    picks: [FEAT.waitlist && ['list-ordered', 'Picks', OFFER.open ? `${fam(OFFER.fam).n.replace(' family', '')}’s turn · ${wday(OFFER.due)}` : HELDS.length ? `${dogById(HELDS[0].pup).name} held · no open turn` : 'No open turn', 'wlpicks:wa'], FEAT.waitlistOnline ? ['clock', 'Offers', '1 waiting on an answer', 'wloffer'] : ['send', 'Picks update', 'Send to families', 'sharing'], ['wallet', 'Deposits', `${SALES.length} of 6 in`, 'sales']],
-    gohome: [['car', 'Go-home', 'Sat Nov 21 · 3 pups', 'littersec:wa|gohome'], due.length && ['wallet', 'Balances due', `${money(sum(due.map((s) => saleTotal(s) - s.paid)))} · ${due.length} families`, 'sales'], FEAT.contracts && ['file-pen-line', 'Contracts', '1 to sign', 'contracts']],
+    picks: [FEAT.waitlist && ['list-ordered', 'Picks', OFFER.open ? `${fam(OFFER.fam).n.replace(' family', '')}’s turn` : HELDS.length ? `${dogById(HELDS[0].pup).name} held · no open turn` : 'No open turn', 'wlpicks:wa'], FEAT.waitlistOnline ? ['clock', 'Offers', '1 waiting on an answer', 'wloffer'] : ['send', 'Picks update', 'Send to families', 'sharing'], ['wallet', 'Deposits', `${SALES.length} of 6 in`, 'sales']],
+    gohome: [['car', 'Go-home', '3 pups', 'littersec:wa|gohome'], due.length && ['wallet', 'Balances due', `${money(sum(due.map((s) => saleTotal(s) - s.paid)))} · ${due.length} families`, 'sales'], FEAT.contracts && ['file-pen-line', 'Contracts', '1 to sign', 'contracts']],
     after: [FEAT.portal ? ['globe', 'Puppy portal', 'Send the 2-week update', 'website'] : ['heart', 'Furever', 'Send the 2-week update', 'stub:furever'], ['coins', 'Litter P&L', 'Willow × Ash', 'stub:Litter P&L']],
   };
   return (T[k] || []).filter(Boolean);

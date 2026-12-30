@@ -169,14 +169,12 @@ async function save() {
 function wire() {
   wireForm(screen, kit, {
     redraw: draw,
+    // A date redraws what follows from it (the due date, the breeding worked back).
+    onDate: () => {},
     onChange: (k) => {
       // A different pairing brings its own parents; the breeding check starts over.
       if (k === 'from' || k === 'arrived') form.bredOk = 'yes';
     }
-  });
-  // A date picked redraws what follows from it (the due date, the breeding worked back).
-  screen.addEventListener('change', (e) => {
-    if (['d', 'wd'].includes(e.target.dataset?.fv)) draw();
   });
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('button');

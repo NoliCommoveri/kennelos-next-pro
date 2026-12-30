@@ -1,36 +1,38 @@
 // today.js — Home in the forest look (UI Redesign plan Phase 2; the prototype's S.home):
 //   Today and the day's date, then a pill per open litter or pairing naming its stage (D28);
 //   six tiles, three that follow the stages and three that stay (data/homeStages.js);
-//   Needs you: live's nudges as rows, each opening a sheet with its buttons and Dismiss (the
-//   owner's departure, 2026-11-25: the prototype's Home has no nudges); This week (to-dos
-//   overdue, reminders overdue or due in seven days, and what's dated in them; a due or
-//   overdue to-do opens a sheet with Done) and Coming up (dogs away from
-//   home, then what's dated after), with All reminders and Calendar; the cloud backup line.
+//   To do: what needs her (suggestions, each opening a sheet with its buttons and Dismiss;
+//   anything overdue; today's events; the reminders whose day has come); Coming up: what's
+//   scheduled and needs nothing yet, the next seven days first, then dogs away with no
+//   return date; then the cloud backup line. What goes where, and nothing twice, is
+//   data/datedItems.js (plan D49).
 //
 // Everything is read from her records when Home opens (in the active kennel's scope) and
-// drawn in one paint. Nudges redraw by themselves when a family's message or action comes
-// in while Home is open.
-import { eventRepo, eventDueState } from '../data/eventRepo.js';
-import { getAwayBoardRows } from '../data/awayBoard.js';
+// drawn in one paint. It's read and drawn again after anything she does here, and when a
+// family's message or action comes in while Home is open.
+import { eventRepo } from '../data/eventRepo.js';
+import { getAwayBoardRows, getStayingWithUsRows } from '../data/awayBoard.js';
 import { computeNudges } from '../data/nudges.js';
 import { isDismissed, dismiss } from '../data/nudgeState.js';
+import { loadDated } from '../data/datedItemsLoad.js';
+import { homeLists, homeRows } from '../data/datedItems.js';
 import { dogRepo } from '../data/dogRepo.js';
 import { litterRepo } from '../data/litterRepo.js';
 import { pairingRepo } from '../data/pairingRepo.js';
 import { saleRepo } from '../data/saleRepo.js';
 import { contactRepo } from '../data/contactRepo.js';
-import { dogsInScope, inScopeOnly, subjectInScope } from '../data/kennelScope.js';
+import { dogsInScope, inScopeOnly } from '../data/kennelScope.js';
 import { descriptor, EVENT_TYPES } from '../data/vocab.js';
 import { editionFlags } from '../data/editionConfig.js';
 import { isReadOnly } from '../data/demoMode.js';
 import { shellTabs, isOffered } from '../data/shellNav.js';
-import { kennelStages, stagePills, homeTiles, agendaRows, nudgeLook, pairName } from '../data/homeStages.js';
+import { kennelStages, stagePills, homeTiles, pairName } from '../data/homeStages.js';
 import { esc, fmtMoney, alertModal, confirmModal } from '../assets/ui.js';
 import { icon } from '../assets/icon.js';
 import { backupLine } from '../assets/hubRows.js';
 import { renderUpgradeNudge } from '../assets/upgradeNudge.js';
 import { CapExceededError } from '../data/repoBase.js';
-import { todayYMD } from '../data/dateUtils.js';
+import { todayYMD, addDaysToYMD } from '../data/dateUtils.js';
 import { isCloudAvailable } from '../data/cloud/cloudConfig.js';
 import { CLOUD_DATA_CHANGED_EVENT, getWebsiteStripCache, getLastBackupDate, getCloudBackupState } from '../data/settings.js';
 import { renderTodayCloudCard } from '../assets/todayCloudCard.js';
@@ -45,7 +47,8 @@ function showError(msg) {
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
 
-document.getElementById('today-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+const drawDate = () => { document.getElementById('today-date').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }); };
+drawDate();
 
 // --- the prototype's pieces ----------------------------------------------------------------
 const pill = ({ label, tone }) => `<span class="pill ${esc(tone || '')}">${esc(label)}</span>`;
@@ -54,93 +57,115 @@ const rowHtml = ({ icon: ic, tone = '', title, sub, end = '', href, attrs = '' }
 const tileHtml = (t) => `<button type="button" class="tile" data-href="${esc(t.href)}" data-tile="${esc(t.key)}">${icon(t.icon)}<b>${esc(t.title)}</b><span>${esc(t.sub)}</span></button>`;
 const emptyLine = (text) => `<p class="lede" style="padding:4px 14px 12px">${esc(text)}</p>`;
 
-// --- Needs you: live's nudges ------------------------------------------------------------
+// --- To do and Coming up -------------------------------------------------------------------
+let D = null; // what load() read
 let nudges = [];
-// Five, then "Show all", so This week stays in view (search's per-group rule).
-const NEEDS_LIMIT = 5;
-let needsAll = false;
+let rowsByKey = new Map();
+let showAll = false;
 
-function needsYouHtml() {
-  const rows = nudges.filter((n) => !isDismissed(n.key));
-  if (!rows.length) return '';
-  const shown = needsAll ? rows : rows.slice(0, NEEDS_LIMIT);
-  return `<section class="card" id="home-needs"><div class="section-h"><h2>${icon('bell-ring')}Needs you</h2><span class="fcount">${rows.length}</span></div>
-    <div class="rows">${shown.map((n) => { const look = nudgeLook(n.key); return rowHtml({ icon: look.icon, tone: look.tone, title: n.title, sub: n.detail, attrs: ` data-nudge="${esc(n.key)}"` }); }).join('')}
-    ${rows.length > shown.length ? `<button type="button" class="row" data-needs-all><span class="row-main"><span class="row-t" style="color:var(--primary)">Show all ${rows.length}</span></span></button>` : ''}</div></section>`;
+const rowOf = (r) => rowHtml({ ...r, end: r.pill ? pill(r.pill) : '', ...(opensSheet(r) ? { href: '', attrs: ` data-row="${esc(r.key)}"` } : {}) });
+// A row with something to do opens a sheet; any other opens its page.
+const opensSheet = (r) => Boolean(r.nudge || r.parts || (!isReadOnly() && (r.doneIds || r.reminderIds || r.dismissKeys)));
+const links = { reminders: '<button type="button" class="link" data-href="reminders.html">Reminders you set</button>', calendar: '<button type="button" class="link" data-href="calendar.html">Calendar</button>' };
+const headLinks = (...keys) => `<span class="head-links">${keys.map((k) => links[k]).join('')}</span>`;
+
+function listsNow() {
+  const typeLabel = (t) => descriptor(EVENT_TYPES, t).label;
+  const label = (ev) => (ev.subject_type === 'dog' ? D.dogsById.get(ev.subject_id)?.call_name || '—'
+    : pairName(D.maps[ev.subject_type]?.get(ev.subject_id), D.dogsById));
+  const lists = homeLists({
+    today: D.today, events: D.events, records: D.records, nudges, isDismissed, away: D.away, stays: D.stays,
+    label, typeLabel, dogName: (id) => D.dogsById.get(id)?.call_name || '—', litterIdOf: (id) => D.dogsById.get(id)?.litter_id || null,
+  });
+  return homeRows(lists, { today: D.today, showAll });
 }
 
-function redrawNeedsYou() {
-  const html = needsYouHtml();
-  const old = document.getElementById('home-needs');
-  if (old && html) old.outerHTML = html;
-  else if (old) old.remove();
-  else if (html) screen.querySelector('.home-cols')?.insertAdjacentHTML('beforebegin', html);
+// The two boxes. An empty one isn't drawn (its link moves to the other), and "You're caught
+// up" shows only when there's nothing in either.
+function boxesHtml(h) {
+  if (h.caughtUp) {
+    return `<div class="home-cols"><section class="card" id="home-caught"><div class="section-h"><h2>${icon('circle-check')}You’re caught up</h2>${headLinks('reminders', 'calendar')}</div>${emptyLine('Nothing to do, and nothing scheduled.')}</section>${sideHtml()}</div>`;
+  }
+  const hasComing = h.week.length || h.later.length || h.ongoing.length;
+  const todo = h.todoCount ? `<section class="card" id="home-todo"><div class="section-h"><h2>${icon('calendar-check')}To do <span class="fcount">${h.todoCount}</span></h2>${headLinks('reminders', ...(hasComing ? [] : ['calendar']))}</div>
+    <div class="rows">${h.todo.map(rowOf).join('')}${h.todoCount > h.todo.length ? `<button type="button" class="row" data-show-all><span class="row-main"><span class="row-t" style="color:var(--primary)">Show all ${h.todoCount}</span></span></button>` : ''}</div></section>` : '';
+  const group = (name, rows) => (rows.length ? `${name ? `<div class="group-label rows-label">${name}</div>` : ''}<div class="rows">${rows.map(rowOf).join('')}</div>` : '');
+  const parted = [h.week, h.later, h.ongoing].filter((x) => x.length).length > 1;
+  const coming = hasComing ? `<section class="card" id="home-coming"><div class="section-h"><h2>${icon('calendar-days')}Coming up</h2>${headLinks(...(h.todoCount ? [] : ['reminders']), 'calendar')}</div>
+    ${group(parted ? 'Next 7 days' : '', h.week)}${group(parted ? 'Later' : '', h.later)}${group(parted ? 'Away now' : '', h.ongoing)}
+    ${h.more ? `<div class="rows"><button type="button" class="row" data-href="calendar.html"><span class="row-main"><span class="row-t" style="color:var(--primary)">${h.more} more on the calendar</span></span></button></div>` : ''}</section>` : '';
+  // With both, To do leads and Coming up heads the second column; with one, it leads.
+  return `<div class="home-cols">${todo || coming}${sideHtml(todo ? coming : '')}</div>`;
+}
+const sideHtml = (first = '') => `<div class="stack">${first}<div id="today-cloud" hidden></div>${backupRowHtml()}${installRowHtml()}</div>`;
+
+// Read again and draw again, after something she did here or a change that came in.
+async function refresh() {
+  D = { ...(await load()), website: D.website };
+  draw();
 }
 
-async function refreshNudges() {
-  nudges = await computeNudges();
-  redrawNeedsYou();
+function sheet(title, inner, onClick) {
+  const host = document.createElement('div');
+  host.className = 'sheet-back';
+  host.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="sheet-h"><h2>${esc(title)}</h2><button type="button" class="ghost" data-close>${icon('x')}Close</button></div>
+      ${inner}
+    </div>`;
+  const close = () => host.remove();
+  host.addEventListener('click', (e) => {
+    if (e.target === host || e.target.closest('[data-close]')) return close();
+    const go = e.target.closest('[data-go]');
+    if (go) { location.href = go.dataset.go; return; }
+    onClick(e, close);
+  });
+  document.getElementById('app').appendChild(host);
+  host.querySelector('.primary-btn, .btn-2, .ghost')?.focus();
 }
 
-// The sheet a nudge opens: what it says, its buttons, Open and Dismiss.
+// The sheet a suggestion opens: what it says, its buttons, Open and Dismiss.
 function openNudge(key) {
   const n = nudges.find((x) => x.key === key);
   if (!n) return;
-  const host = document.createElement('div');
-  host.className = 'sheet-back';
-  host.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(n.title)}">
-      <div class="sheet-h"><h2>${esc(n.title)}</h2><button type="button" class="ghost" data-close>${icon('x')}Close</button></div>
-      ${n.detail ? `<p class="lede">${esc(n.detail)}</p>` : ''}
+  sheet(n.title, `${n.detail ? `<p class="lede">${esc(n.detail)}</p>` : ''}
       ${n.actions.map((a, i) => `<button type="button" class="${i ? 'btn-2' : 'primary-btn'}" data-act="${i}">${esc(a.label)}</button>`).join('')}
-      <div class="actions-2">${n.subjectHref ? `<button type="button" class="btn-2" data-open>Open</button>` : ''}<button type="button" class="btn-2" data-dismiss>Dismiss</button></div>
-    </div>`;
-  const close = () => host.remove();
-  host.addEventListener('click', async (e) => {
-    if (e.target === host || e.target.closest('[data-close]')) return close();
-    if (e.target.closest('[data-open]')) { location.href = n.subjectHref; return; }
-    if (e.target.closest('[data-dismiss]')) { dismiss(key); close(); redrawNeedsYou(); return; }
+      <div class="actions-2">${n.subjectHref ? `<button type="button" class="btn-2" data-go="${esc(n.subjectHref)}">Open</button>` : ''}<button type="button" class="btn-2" data-dismiss>Dismiss</button></div>`,
+  async (e, close) => {
+    if (e.target.closest('[data-dismiss]')) { dismiss(key); close(); draw(); return; }
     const b = e.target.closest('[data-act]');
     if (!b) return;
     close();
     await runNudgeAction(key, n.actions[Number(b.dataset.act)]);
   });
-  document.getElementById('app').appendChild(host);
-  host.querySelector('.primary-btn, .btn-2')?.focus();
 }
 
-// This week's to-do that's due or overdue: a sheet with Done and Open (main's "events can be
-// marked done", carried into the forest Home). Done drops the row.
-let weekByKey = new Map();
-function openWeekRow(key) {
-  const r = weekByKey.get(key);
+// Any other row's sheet: Done for a to-do; Done or a later day for a reminder; Dismiss for a
+// date that slipped by. A row for several dogs lists each one.
+function openRow(key) {
+  const r = rowsByKey.get(key);
   if (!r) return;
-  const host = document.createElement('div');
-  host.className = 'sheet-back';
-  host.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(r.title)}">
-      <div class="sheet-h"><h2>${esc(r.title)}</h2><button type="button" class="ghost" data-close>${icon('x')}Close</button></div>
-      <p class="lede">${esc(r.sub)}</p>
-      <button type="button" class="primary-btn" data-done>${icon('check')}Done</button>
-      <div class="actions-2"><button type="button" class="btn-2" data-open>Open</button></div>
-    </div>`;
-  const close = () => host.remove();
-  host.addEventListener('click', async (e) => {
-    if (e.target === host || e.target.closest('[data-close]')) return close();
-    if (e.target.closest('[data-open]')) { location.href = r.href; return; }
-    const b = e.target.closest('[data-done]');
-    if (!b) return;
+  if (r.nudge) { openNudge(r.nudge); return; }
+  const can = !isReadOnly();
+  const reminder = can && r.reminderIds && !r.doneIds;
+  const parts = (r.parts || []).map((p) => `<button type="button" class="btn-2" data-go="${esc(p.href)}">Open ${esc(p.name)}</button>`).join('');
+  sheet(r.title, `<p class="lede">${esc(r.sub)}</p>
+      ${can && (r.doneIds || r.reminderIds) ? `<button type="button" class="primary-btn" data-done>${icon('check')}Done</button>` : ''}
+      ${reminder ? `<div class="actions-2"><button type="button" class="btn-2" data-later="1">Remind me tomorrow</button><button type="button" class="btn-2" data-later="7">In a week</button></div>` : ''}
+      ${parts || `<div class="actions-2"><button type="button" class="btn-2" data-go="${esc(r.href)}">Open</button>${can && r.dismissKeys ? '<button type="button" class="btn-2" data-dismiss>Dismiss</button>' : ''}</div>`}
+      ${parts && can && r.dismissKeys ? '<button type="button" class="btn-2" data-dismiss>Dismiss</button>' : ''}`,
+  async (e, close) => {
+    const b = e.target.closest('[data-done], [data-later], [data-dismiss]');
+    if (!b || b.disabled) return;
     b.disabled = true;
     try {
-      await eventRepo.markDone(r.doneId);
+      if (b.hasAttribute('data-dismiss')) { for (const k of r.dismissKeys) dismiss(k); close(); draw(); return; }
+      if (b.hasAttribute('data-later')) { const on = addDaysToYMD(todayYMD(), Number(b.dataset.later)); for (const id of r.reminderIds) await eventRepo.snoozeReminder(id, on); }
+      else if (r.doneIds) for (const id of r.doneIds) await eventRepo.markDone(id);
+      else for (const id of r.reminderIds) await eventRepo.dismissReminder(id);
       close();
-      weekByKey.delete(key);
-      const row = screen.querySelector(`[data-week="${CSS.escape(key)}"]`);
-      const rows = row?.parentElement;
-      row?.remove();
-      if (rows && !rows.children.length) rows.innerHTML = emptyLine('Nothing due this week.');
+      await refresh();
     } catch (err) { b.disabled = false; close(); showError(err.message || String(err)); }
   });
-  document.getElementById('app').appendChild(host);
-  host.querySelector('.primary-btn')?.focus();
 }
 
 async function runNudgeAction(key, action) {
@@ -156,14 +181,14 @@ async function runNudgeAction(key, action) {
       const litter = await litterRepo.getById(report.openPicks);
       report = litter ? await openPicksFromCheckin(litter) : null;
     }
-    await refreshNudges();
+    await refresh();
     if (report && report.message) await alertModal(report);
     // …or `compose`: a note for her to send herself (the follow-up a week after a pup
     // goes home). Sent or copied, the nudge retires.
     if (report && report.compose) {
       const { openComposer } = await import('../assets/messageComposer.js');
       const sent = await openComposer(report.compose);
-      if (sent && report.doneDismisses) { dismiss(key); redrawNeedsYou(); }
+      if (sent && report.doneDismisses) { dismiss(key); draw(); }
     }
     // …and `emails`: families to offer an email about it (the waitlist online, Pro only).
     if (report && report.emails?.length) {
@@ -176,7 +201,7 @@ async function runNudgeAction(key, action) {
   }
 }
 
-// A family's message or status-page action comes in while Home is open: Needs you redraws
+// A family's message or status-page action comes in while Home is open: Home redraws
 // (debounced, one at a time).
 function watchForNudgeChanges() {
   let timer = null;
@@ -186,7 +211,7 @@ function watchForNudgeChanges() {
     timer = null;
     if (running) { again = true; return; }
     running = true;
-    try { await refreshNudges(); } catch { /* the next change tries again */ }
+    try { await refresh(); } catch { /* the next change tries again */ }
     running = false;
     if (again) { again = false; redraw(); }
   };
@@ -231,37 +256,27 @@ function openInstallTip() {
 // --- loading and drawing -------------------------------------------------------------------
 async function load() {
   const today = todayYMD();
-  const [allDogs, litters, pairings, sales, contacts, upcoming, reminders, overdue, away, nudgeList] = await Promise.all([
-    dogRepo.getAll({ includeArchived: true }),
-    litterRepo.getAll(),
-    pairingRepo.getAll(),
-    saleRepo.getAll(),
-    contactRepo.getAll(),
-    eventRepo.getUpcoming(),
-    eventRepo.getReminders(),
-    eventRepo.getOverdue(),
-    getAwayBoardRows(),
-    computeNudges(),
+  const [dated, sales, contacts, away, stays, nudgeList] = await Promise.all([
+    loadDated(today), saleRepo.getAll(), contactRepo.getAll(), getAwayBoardRows(), getStayingWithUsRows(), computeNudges(),
   ]);
   const contracts = editionFlags.contracts
     ? await (await import('../data/contractRepo.js')).contractRepo.getAll().catch(() => []) : [];
-  const dogsById = new Map(allDogs.map((d) => [d.id, d]));
   // Labels resolve from every record; lists are scoped (Multi-Kennel Scope Spec §7).
-  const maps = { dog: dogsById, litter: new Map(litters.map((l) => [l.id, l])), pairing: new Map(pairings.map((p) => [p.id, p])) };
-  const inScope = (ev) => subjectInScope(ev.subject_type, ev.subject_id, maps);
-  const dogs = dogsInScope(allDogs.filter((d) => !d.is_archived));
-  const scoped = { litters: inScopeOnly(litters), pairings: inScopeOnly(pairings), sales: inScopeOnly(sales), contracts: inScopeOnly(contracts) };
-  const pickups = upcoming.filter((e) => e.event_type === 'placement').filter(inScope);
+  const { dogsById, maps, events, records } = dated;
+  const live = (list) => inScopeOnly(list.filter((r) => !r.is_archived));
+  const dogs = dogsInScope(dated.dogs.filter((d) => !d.is_archived));
+  const scoped = { litters: live(dated.litters), pairings: live(dated.pairings), sales: inScopeOnly(sales), contracts: inScopeOnly(contracts) };
+  const pickups = events.filter((e) => e.event_type === 'placement' && e.is_done !== true && e.event_date >= today);
   const stages = kennelStages({ litters: scoped.litters, pairings: scoped.pairings, dogs, pickups, today, waitlist: !!editionFlags.waitlist });
 
-  // Weights for the newborn litters' pups (their own histories), for "Last weighed".
-  const newborn = stages.filter((s) => s.k === 'newborns' && s.litter).map((s) => s.litter.id);
-  const weighPups = dogs.filter((d) => newborn.includes(d.litter_id));
-  const weights = (await Promise.all(weighPups.map((p) => eventRepo.getForSubject('dog', p.id)))).flat();
+  // Weights for the newborn litters' pups, for "Last weighed".
+  const newborn = new Set(stages.filter((s) => s.k === 'newborns' && s.litter).map((s) => s.litter.id));
+  const weighPups = new Set(dogs.filter((d) => newborn.has(d.litter_id)).map((d) => d.id));
+  const weights = events.filter((e) => e.event_type === 'weight_check' && e.subject_type === 'dog' && weighPups.has(e.subject_id));
   // Balances owed matter only while pups are going home; the money code loads only then.
   const priceTable = stages.some((s) => s.k === 'gohome') ? (await import('../data/incomeView.js')).priceTable : null;
   nudges = nudgeList;
-  return { priceTable, today, dogs, dogsById, contacts, stages, pickups, weights, upcoming: upcoming.filter(inScope), reminders: reminders.filter(inScope), overdue: overdue.filter(inScope), away, ...scoped, maps };
+  return { priceTable, today, dogs, dogsById, contacts, stages, pickups, weights, events, records, away, stays, ...scoped, maps };
 }
 
 function steadyTiles(d) {
@@ -277,42 +292,34 @@ function steadyTiles(d) {
   return tiles;
 }
 
-function draw(d) {
+let net = '';
+function draw() {
+  const d = D;
+  const h = listsNow();
+  rowsByKey = new Map([...h.todo, ...h.week, ...h.later, ...h.ongoing].map((r) => [r.key, r]));
   const tabs = shellTabs().map((t) => t.key);
   const tiles = homeTiles({
     stages: d.stages, tabs, steady: steadyTiles(d),
     ctx: {
       today: d.today, dogs: d.dogs, sales: d.sales, events: [...d.weights, ...d.pickups], flags: editionFlags,
-      contractsToSign: d.contracts.filter((c) => c.status === 'sent').length,
+      contractsToSign: d.contracts.filter((c) => c.status === 'sent').length, shown: h.facts,
       balanceDue: (s) => { try { return d.priceTable ? d.priceTable(s).balanceDue : 0; } catch { return 0; } },
       money: (n) => fmtMoney(n).replace(/\.00$/, ''),
     },
   });
-  const typeLabel = (t) => descriptor(EVENT_TYPES, t).label;
-  const subject = (ev) => (ev.subject_type === 'dog' ? d.dogsById.get(ev.subject_id)?.call_name || '—'
-    : pairName(d.maps[ev.subject_type]?.get(ev.subject_id), d.dogsById));
-  const { week, later } = agendaRows({
-    reminders: d.reminders, upcoming: d.upcoming, overdue: d.overdue, away: d.away, today: d.today,
-    label: subject, typeLabel, dogName: (id) => d.dogsById.get(id)?.call_name || '—',
-  });
-  weekByKey = new Map(week.map((r) => [r.key, r]));
-  const canDone = !isReadOnly();
-  const weekRows = week.map((r) => rowHtml({ ...r, end: r.pill ? pill(r.pill) : '', ...(r.doneId && canDone ? { href: '', attrs: ` data-week="${esc(r.key)}"` } : {}) })).join('');
-  const laterRows = later.slice(0, 6).map((r) => rowHtml(r)).join('');
+  if (net) for (const t of tiles) if (t.key === 'financials') t.sub = net;
   const html = `
     <div class="pups-strip">${stagePills(d.stages).map(pill).join('')}</div>
     <div class="tiles">${tiles.map(tileHtml).join('')}</div>
-    ${needsYouHtml()}
-    <div class="home-cols">
-      <section class="card"><div class="section-h"><h2>${icon('calendar-check')}This week</h2><button type="button" class="link" data-href="reminders.html">All reminders</button></div><div class="rows">${weekRows || emptyLine('Nothing due this week.')}</div></section>
-      <div class="stack">
-        <section class="card"><div class="section-h"><h2>${icon('calendar-days')}Coming up</h2><button type="button" class="link" data-href="calendar.html">Calendar</button></div><div class="rows">${laterRows || emptyLine('Nothing coming up yet.')}</div></section>
-        <div id="today-cloud" hidden></div>
-        ${backupRowHtml()}
-        ${installRowHtml()}
-      </div>
-    </div>`;
+    ${boxesHtml(h)}`;
+  // The cloud card draws itself once; a redraw keeps the one on screen.
+  const cloud = document.getElementById('today-cloud');
+  const hideBackup = document.getElementById('home-backup')?.hidden;
+  while (head.nextElementSibling) head.nextElementSibling.remove();
+  drawDate();
   head.insertAdjacentHTML('afterend', html);
+  if (cloud) document.getElementById('today-cloud').replaceWith(cloud);
+  if (hideBackup && document.getElementById('home-backup')) document.getElementById('home-backup').hidden = true;
 }
 
 // Net on the Financials tile, as Financials' overview counts it, once Home is drawn.
@@ -327,9 +334,11 @@ async function fillNet() {
     getIncomeRows(), expenseRepo.getAll(), dogRepo.getAll({ includeArchived: true }), litterRepo.getAll({ includeArchived: true }), pairingRepo.getAll({ includeArchived: true }),
   ]);
   const maps = { dog: new Map(dogs.map((x) => [x.id, x])), litter: new Map(litters.map((x) => [x.id, x])), pairing: new Map(pairings.map((x) => [x.id, x])), stud_service: new Map(studs.map((x) => [x.id, x])) };
-  const net = summarize(rows).totals.earned - expenseRepo.total(expenses.filter((x) => expenseInScope(x, maps)));
-  const text = fmtMoney(Math.abs(net)).replace(/\.\d\d$/, '');
-  tile.textContent = `Net ${net > 0 ? '+' : net < 0 ? '−' : ''}${text}`;
+  const n = summarize(rows).totals.earned - expenseRepo.total(expenses.filter((x) => expenseInScope(x, maps)));
+  const text = fmtMoney(Math.abs(n)).replace(/\.\d\d$/, '');
+  net = `Net ${n > 0 ? '+' : n < 0 ? '−' : ''}${text}`;
+  const now = screen.querySelector('[data-tile="financials"] span');
+  if (now) now.textContent = net;
 }
 
 // Her website tile shows while a site is linked; its line is corrected after a fresh compare.
@@ -339,18 +348,17 @@ async function websiteLinked() {
 }
 
 screen.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-href], [data-nudge], [data-week], [data-install], [data-needs-all]');
+  const b = e.target.closest('[data-href], [data-row], [data-install], [data-show-all]');
   if (!b || !screen.contains(b)) return;
-  if (b.hasAttribute('data-needs-all')) { needsAll = true; redrawNeedsYou(); } else if (b.hasAttribute('data-nudge')) openNudge(b.dataset.nudge);
-  else if (b.hasAttribute('data-week')) openWeekRow(b.dataset.week);
+  if (b.hasAttribute('data-show-all')) { showAll = true; draw(); } else if (b.hasAttribute('data-row')) openRow(b.dataset.row);
   else if (b.hasAttribute('data-install')) openInstallTip();
   else location.href = b.dataset.href;
 });
 
 async function main() {
   const [d, website] = await Promise.all([load(), websiteLinked()]);
-  d.website = website;
-  draw(d);
+  D = { ...d, website };
+  draw();
   // "Turn on free cloud backup", "backup is paused" and the like, only with a server; the
   // backup line steps aside while one shows.
   if (isCloudAvailable()) {

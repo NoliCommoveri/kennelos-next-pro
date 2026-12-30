@@ -60,12 +60,11 @@ import { isDismissed, dismiss } from './nudgeState.js';
 import { contactRepo } from './contactRepo.js';
 import { accountRepo } from './accountRepo.js';
 import { goHomeDate, daysBetween, followUpMessage, sharedReferrals, FOLLOW_UP_DAYS, FOLLOW_UP_WINDOW_DAYS } from './referralShare.js';
-import { saleExtraCharges, stepDueDate, stepLabel } from './extraCharges.js';
-import { hasSchedule } from './paymentSchedule.js';
+import { saleExtraCharges, stepLabel } from './extraCharges.js';
 import { getSaleStatements } from './incomeView.js';
 import { waitlistProgramRepo } from './waitlistProgramRepo.js';
 import {
-  overdueTurns, overdueFees, deadlineLabel, timeLabel, plannedOpening, canUndoRemoval, entryName, describeOfferChanges, unlinkedListSales, waitlistConfig, businessDays, autoOffers, closingTrigger,
+  overdueTurns, overdueFees, deadlineLabel, timeLabel, plannedOpening, canUndoRemoval, entryName, describeOfferChanges, unlinkedListSales, waitlistConfig, autoOffers, closingTrigger,
   prefChangeSummary, prefChangeEffect, PREF_FIELD_LABEL, depositsDueLitters,
   readyCheck, readyCheckOverdue, isSideSalePending, pupClaims, waitlistLitters, listenChangeKind, isListenOnly, changePhase, familyChanges
 } from './waitlistRules.js';
@@ -82,6 +81,8 @@ import { outcomeReport } from './waitlistReview.js';
 import { contractRepo } from './contractRepo.js';
 import { ourStudPairingIds, studParents, pickDue, serviceDate, boardingEndedUpdate } from './studRules.js';
 import { reviewTitle } from './integrationEvents.js';
+import { extraSteps } from './datedItems.js';
+import { dayDate } from './homeStages.js';
 import { heatForecast, heatBasisText, preventativeGaps, monthOf, monthName } from './dogCare.js';
 
 // A button that opens a page. Its run never settles, so the caller (Today, Kels's
@@ -137,6 +138,7 @@ function litterLabel(l, dogsById) {
 function studCompletedNudge(s, dogsById) {
   return {
     key: `studstatus:${s.id}:completed`,
+    covers: [`studout:${s.id}`, `studback:${s.id}`],
     title: 'Mark this stud service completed?',
     detail: `${studPartnerLabel(s, dogsById)} — returned ${s.returned_date}.`,
     subjectHref: `stud-service.html?id=${encodeURIComponent(s.id)}`,
@@ -149,6 +151,7 @@ function studCompletedNudge(s, dogsById) {
 function studInProgressNudge(s, dogsById) {
   return {
     key: `studstatus:${s.id}:in_progress`,
+    covers: [`studout:${s.id}`],
     title: 'Mark this stud service in progress?',
     detail: `${studPartnerLabel(s, dogsById)} — sent ${s.sent_date}.`,
     subjectHref: `stud-service.html?id=${encodeURIComponent(s.id)}`,
@@ -239,6 +242,7 @@ export function deceasedDogNudges(dogs, { pairings, sales, dogsById, littersById
       const next = p.status === 'planned' ? 'cancelled' : 'failed';
       out.push({
         key: `deceased-pairing:${p.id}:${d.id}`,
+        covers: [`planned:${p.id}`, `due:${p.id}`],
         title: `${name} is marked Deceased — ${next === 'cancelled' ? 'cancel' : 'close out'} ${pairingLabel(p, dogsById)}?`,
         detail: `The pairing is still "${descriptor(PAIRING_STATUS, p.status).label}".`,
         subjectHref: `pairing.html?id=${encodeURIComponent(p.id)}`,
@@ -362,6 +366,7 @@ export async function computeNudges() {
     ].filter(Boolean).join(', ');
     nudges.push({
       key: `studboard:${s.id}:${u.boarding.event_end_date}`,
+      covers: [`studout:${s.id}`, `studback:${s.id}`],
       title: `${who}'s stud-service stay ended ${u.boarding.event_end_date} — update the stud service?`,
       detail: `${studPartnerLabel(s, dogsById)}: ${said}.`,
       subjectHref: `stud-service.html?id=${encodeURIComponent(s.id)}`,
@@ -441,7 +446,11 @@ export async function computeNudges() {
     // of its own — §4.1); an external dam stays scope-transparent.
     && subjectInScope('dog', e.subject_id, { dog: dogsById })
   );
-  for (const ev of concludedHeats) {
+  // Only her latest: a heat from before it is history, and asking about each one she ever
+  // logged would fill Home.
+  const latestHeat = new Map();
+  for (const ev of concludedHeats) if (!latestHeat.has(ev.subject_id) || ev.event_date > latestHeat.get(ev.subject_id).event_date) latestHeat.set(ev.subject_id, ev);
+  for (const ev of latestHeat.values()) {
     const key = `heatpair:${ev.id}`;
     const damId = ev.subject_id;
     if (pairingExistsForDam(pairings, damId, ev.event_date)) continue;
@@ -469,6 +478,7 @@ export async function computeNudges() {
     const overdue = h.state === 'overdue';
     nudges.push({
       key: `heatwatch:${h.dog.id}:${h.next}:${h.state}`,
+      covers: [`heat:${h.dog.id}`], ...(overdue ? {} : { soon: true, date: h.next }),
       title: overdue ? `${name} was expected to cycle recently — has that happened?` : `${name} is expected to go into heat soon — keep an eye out`,
       detail: `Predicted around ${h.next} (${heatBasisText(h)}).`,
       subjectHref: `dog.html?id=${encodeURIComponent(h.dog.id)}`,
@@ -481,7 +491,11 @@ export async function computeNudges() {
   // This month's preventatives (deworming, heartworm, flea & tick): from the 1st,
   // while any active breeding dog has no preventative event dated this month. It
   // goes by itself once every one has one. Log opens one form for all of them.
-  const noPreventative = preventativeGaps(scopedDogs, events, today);
+  // A dog with her own reminder on a preventative, due by the end of the month, is asked
+  // about by that reminder instead (never both).
+  const reminded = new Set(events.filter((e) => !e.is_archived && e.subject_type === 'dog' && e.event_type === 'preventative'
+    && e.reminder_date && !e.reminder_dismissed && monthOf(e.reminder_date) <= monthOf(today)).map((e) => e.subject_id));
+  const noPreventative = preventativeGaps(scopedDogs, events, today).filter((d) => !reminded.has(d.id));
   if (noPreventative.length) {
     const names = noPreventative.map((d) => d.call_name || 'Unnamed');
     nudges.push({
@@ -506,13 +520,14 @@ export async function computeNudges() {
     if (p.expected_due_date < today || p.expected_due_date > addDaysToYMD(today, DUE_SOON_DAYS)) continue;
     if (pairingIdsWithLitter.has(p.id)) continue;
     const days = daysBetween(today, p.expected_due_date);
-    const when = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+    const when = days === 0 ? 'today' : dayDate(p.expected_due_date);
     const expected = expectedLitterByPairing.get(p.id);
     if (expected) {
       nudges.push({
         key: `pairingduesoon:${p.id}`,
-        title: `${pairingLabel(p, dogsById)} is due ${when} — get ready for the pups`,
-        detail: `Expected ${p.expected_due_date}. Her litter is on file as Expected: when they arrive, record the birth.`,
+        covers: [`due:${p.id}`, `due:${expected.id}`],
+        title: `${pairingLabel(p, dogsById)} due ${when}: get ready for the pups`,
+        detail: 'Her litter is on file as Expected. When they arrive, record the birth.',
         subjectHref: `litter.html?id=${encodeURIComponent(expected.id)}`,
         actions: [recordBirth(expected)]
       });
@@ -520,8 +535,9 @@ export async function computeNudges() {
     }
     nudges.push({
       key: `pairingduesoon:${p.id}`,
-      title: `${pairingLabel(p, dogsById)} is due ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`} — create the litter?`,
-      detail: `Expected ${p.expected_due_date}. The litter starts as "Expected" until the pups arrive.`,
+      covers: [`due:${p.id}`],
+      title: `${pairingLabel(p, dogsById)} due ${when}: add the litter`,
+      detail: 'It starts as Expected until the pups arrive.',
       subjectHref: `pairing.html?id=${encodeURIComponent(p.id)}`,
       actions: [
         { label: 'Create litter', run: go(`litter-edit.html?new=1&pairing=${encodeURIComponent(p.id)}`) }
@@ -542,6 +558,7 @@ export async function computeNudges() {
     if (expected) {
       nudges.push({
         key: `pairingoverdue:${p.id}`,
+        covers: [`due:${p.id}`, `due:${expected.id}`, `planned:${p.id}`],
         title: `${pairingLabel(p, dogsById)} is past its expected due date — has she whelped?`,
         detail: `Expected ${p.expected_due_date}. Her litter is still marked Expected.`,
         subjectHref: `litter.html?id=${encodeURIComponent(expected.id)}`,
@@ -551,6 +568,7 @@ export async function computeNudges() {
     }
     nudges.push({
       key: `pairingoverdue:${p.id}`,
+      covers: [`due:${p.id}`, `planned:${p.id}`],
       title: `${pairingLabel(p, dogsById)} is past its expected due date`,
       detail: `Expected ${p.expected_due_date} — still marked "${descriptor(PAIRING_STATUS, p.status).label}".`,
       subjectHref: `pairing.html?id=${encodeURIComponent(p.id)}`,
@@ -586,6 +604,7 @@ export async function computeNudges() {
     if (!due || due >= today) continue;
     nudges.push({
       key: `litteroverdue:${l.id}:${due}`,
+      covers: [`due:${l.id}`, ...(p ? [`due:${p.id}`] : [])],
       title: `${litterLabel(l, dogsById)} was expected ${due} — has she whelped?`,
       detail: 'The litter is still marked Expected. Record the birth, or update its expected date on the litter.',
       subjectHref: `litter.html?id=${encodeURIComponent(l.id)}`,
@@ -665,6 +684,7 @@ export async function computeNudges() {
     if (!pickDue(s, allDogs, today)) continue;
     nudges.push({
       key: `studpick:${s.id}`,
+      covers: [`studpick:${s.id}`],
       title: `Ready to add your pick puppy from ${studPartnerLabel(s, dogsById)}?`,
       detail: `The litter should be ready to go home about now (bred ${serviceDate(s)}).`,
       subjectHref: `stud-service.html?id=${encodeURIComponent(s.id)}`,
@@ -804,6 +824,7 @@ export async function computeNudges() {
       const name = dogsById.get(event.subject_id)?.call_name || 'the pup';
       nudges.push({
         key: `training-stay-orphan:${event.id}`,
+        covers: [`event:${event.id}`, `stay:${event.id}`],
         title: `${event.title || 'An extended stay'} for ${name} is still on the calendar, but its extra is off ${sale ? 'the sale' : 'a sale that\'s gone'}`,
         detail: `${event.event_date}${event.event_end_date ? ` to ${event.event_end_date}` : ''}. Remove the stay, or keep it (dismiss this).`,
         subjectHref: `dog.html?id=${encodeURIComponent(event.subject_id)}`,
@@ -861,6 +882,7 @@ export async function computeNudges() {
           const end = boardingEnd(s2, start);
           nudges.push({
             key: `gohome-boarding:${s2.id}`,
+            covers: [`ready:${pup.litter_id}`],
             title: `${name}'s sale includes boarding (${boardingChargeText(s2)}). Log the boarding?`,
             detail: `${family} is paying for ${name} to stay with you after the ready date (${issue.readyDate}), but no boarding is logged.`,
             subjectHref: `sale.html?id=${encodeURIComponent(s2.id)}`,
@@ -869,6 +891,7 @@ export async function computeNudges() {
         } else if (issue.kind === 'schedule') {
           nudges.push({
             key: `gohome-schedule:${s2.id}`,
+            covers: [`ready:${pup.litter_id}`],
             title: `${name} is going home to ${family}. Schedule the pickup?`,
             detail: `The litter is ready ${issue.readyDate}, and there's no pickup or boarding on the calendar.${wishText}`,
             subjectHref: `sale.html?id=${encodeURIComponent(s2.id)}`,
@@ -877,6 +900,8 @@ export async function computeNudges() {
         } else {
           nudges.push({
             key: `gohome-overdue:${s2.id}:${issue.pickupDate}`,
+            // The pickup events that went by are this question, not to-dos of their own.
+            covers: (eventsByDog.get(pup.id) || []).filter((e) => e.event_type === 'placement' && e.event_date < today).map((e) => `event:${e.id}`),
             title: `${name}'s pickup was ${issue.pickupDate}. Did ${name} go home?`,
             detail: `The sale to ${family} still isn't marked Delivered.`,
             subjectHref: `sale.html?id=${encodeURIComponent(s2.id)}`,
@@ -966,6 +991,7 @@ export function depositOverdueNudges(today, sales, dogsById = new Map(), contact
     const prior = s.side_holds_pup && s.side_prior_disposition !== 'available' ? s.side_prior_disposition : null;
     out.push({
       key: `sale-deposit-overdue:${s.id}:${s.deposit_due_date}`,
+      covers: [`deposit:${s.id}`],
       title: `${buyer}'s deposit for ${pup} was due ${nudgeDate(s.deposit_due_date, today)}`,
       detail: `Nothing happens by itself. If it came, record it on the sale; to give them more time, change the deposit due date there. Or cancel the sale${prior ? ` and ${pup} goes back to ${descriptor(DISPOSITION, prior)?.label.toLowerCase() || prior}` : ''}.`,
       subjectHref: href,
@@ -1019,6 +1045,7 @@ export function paymentDueNudges(today, sales, statements, dogsById = new Map(),
       if (d.status === 'not_received') {
         out.push({
           key: `payment-missed:${s.id}:${d.id}:${d.date}`,
+          covers: [`payment:${s.id}:${d.id}`],
           title: `A scheduled payment was not marked received: ${family}, ${nudgeMoney(d.owed)} due ${nudgeDate(d.date, today)}.`,
           detail: `The ${what} for ${pup}. On the sale, record the payment, set a new date, or cancel the sale.`,
           subjectHref: href,
@@ -1028,6 +1055,7 @@ export function paymentDueNudges(today, sales, statements, dogsById = new Map(),
       } else if (d.status === 'due_soon') {
         out.push({
           key: `payment-due:${s.id}:${d.id}:${d.date}`,
+          covers: [`payment:${s.id}:${d.id}`], soon: true, date: d.date,
           title: `${family}'s ${what} for ${pup} ${d.date === today ? 'is due today' : `is due ${nudgeDate(d.date, today)}`}: ${nudgeMoney(d.owed)}`,
           detail: `${d.filled > 0 ? `${nudgeMoney(d.filled)} of it is already paid. ` : ''}Record it on the sale's Payments card when it comes in.`,
           subjectHref: href,
@@ -1097,31 +1125,18 @@ async function integrationReviewNudges(sales) {
 export const EXTRA_DUE_DAYS = 7;
 export function extraDueNudges(today, sales, events, dogsById, contactsById, kennelsById = new Map()) {
   const out = [];
-  const pickup = new Map();
-  for (const e of events) {
-    if (e.event_type !== 'placement' || e.subject_type !== 'dog' || !e.event_date || e.is_archived) continue;
-    if (!pickup.has(e.subject_id) || e.event_date > pickup.get(e.subject_id)) pickup.set(e.subject_id, e.event_date);
-  }
-  for (const s of sales) {
-    if (s.is_archived || !isOpenSale(s) || s.balance_paid_date) continue;
-    const scheduled = hasSchedule(s);
-    for (const x of saleExtraCharges(s)) {
-      if (scheduled && x.own_due_dates !== true) continue;
-      for (const st of x.payments || []) {
-        if (st.paid_date) continue;
-        const due = stepDueDate(st, { sale: s, pickupDate: pickup.get(s.dog_id) || '', openDays: businessDays(waitlistConfig(kennelsById.get(s.kennel_id))) });
-        if (!due || due > addDaysToYMD(today, EXTRA_DUE_DAYS)) continue;
-        const who = contactsById?.get(s.buyer_contact_id)?.name || 'The buyer';
-        const pup = dogsById.get(s.dog_id)?.call_name || 'their pup';
-        out.push({
-          key: `extra-due:${s.id}:${x.id}:${st.id}`,
-          title: `${who}'s ${stepLabel(x, st)} for ${pup} ${due < today ? `was due ${due}` : due === today ? 'is due today' : `is due ${due}`}`,
-          detail: `${st.amount ? `$${st.amount.toFixed(2)}. ` : ''}Make the invoice from the sale (it has its own line), and put the day it's paid on the sale.`,
-          subjectHref: `sale.html?id=${encodeURIComponent(s.id)}`,
-          actions: [{ label: 'Open the sale', run: go(`sale.html?id=${encodeURIComponent(s.id)}`) }]
-        });
-      }
-    }
+  for (const { sale: s, extra: x, step: st, date: due } of extraSteps(sales, events, kennelsById)) {
+    if (due > addDaysToYMD(today, EXTRA_DUE_DAYS)) continue;
+    const who = contactsById?.get(s.buyer_contact_id)?.name || 'The buyer';
+    const pup = dogsById.get(s.dog_id)?.call_name || 'their pup';
+    out.push({
+      key: `extra-due:${s.id}:${x.id}:${st.id}`,
+      covers: [`extra:${s.id}:${x.id}:${st.id}`], ...(due < today ? {} : { soon: true, date: due }),
+      title: `${who}'s ${stepLabel(x, st)} for ${pup} ${due < today ? `was due ${due}` : due === today ? 'is due today' : `is due ${due}`}`,
+      detail: `${st.amount ? `$${st.amount.toFixed(2)}. ` : ''}Make the invoice from the sale (it has its own line), and put the day it's paid on the sale.`,
+      subjectHref: `sale.html?id=${encodeURIComponent(s.id)}`,
+      actions: [{ label: 'Open the sale', run: go(`sale.html?id=${encodeURIComponent(s.id)}`) }]
+    });
   }
   return out;
 }
@@ -1326,6 +1341,7 @@ async function waitlistNudges(today, litters, dogsById, { dogs = [], sales = [] 
     const covers = t.offers.map((x) => (littersById.get(x.litter_id) ? litterLabel(littersById.get(x.litter_id), dogsById) : 'Litter')).join(', ');
     out.push({
       key: `waitlist-offer-overdue:${t.id}`,
+      covers: [`turn:${t.id}`],
       // A family that picked a pup but never sent the deposit: same outcome (their
       // pick lapses and the held Sale is cancelled), worded for the deposit.
       title: o.chosen_dog_id ? `${name(e)}'s deposit didn't arrive in time` : `${name(e)}'s offer deadline passed`,
@@ -1353,6 +1369,7 @@ async function waitlistNudges(today, litters, dogsById, { dogs = [], sales = [] 
   for (const e of overdueFees(entries, dayOf)) {
     out.push({
       key: `waitlist-fee-overdue:${e.id}`,
+      covers: [`fee:${e.id}`],
       title: `${name(e)} hasn't paid the application fee`,
       detail: `The pay-by date was ${e.fee_due_date}. Close the application, or mark the fee received on their page.`,
       subjectHref: `waitlist-entry.html?id=${encodeURIComponent(e.id)}`,
@@ -1398,6 +1415,7 @@ async function waitlistNudges(today, litters, dogsById, { dogs = [], sales = [] 
     const pup = dogsById.get(sale.dog_id)?.call_name || 'their pup';
     out.push({
       key: `waitlist-side-overdue:${e.id}:${sale.id}:${sale.side_deposit_due}`,
+      covers: [`deposit:${sale.id}`],
       title: `${name(e)}'s deposit for ${pup} was due ${sale.side_deposit_due}`,
       detail: `A side sale you recorded. Nothing happens by itself: record the deposit on their page if it came, or cancel the sale (they keep their place; never a pass)${sale.side_holds_pup ? ` and ${pup} goes back to what it was` : ''}.`,
       subjectHref: `waitlist-entry.html?id=${encodeURIComponent(e.id)}`,
@@ -1435,6 +1453,7 @@ async function waitlistNudges(today, litters, dogsById, { dogs = [], sales = [] 
     const at = timeLabel(plannedOpening(l, cfgOf(l))?.time);
     out.push({
       key: `waitlist-open-picks:${l.id}:${l.accept_deposits_date}`,
+      covers: [`picks:${l.id}`],
       title: `${label}: you planned to start taking deposits ${l.accept_deposits_date === today ? 'today' : `on ${l.accept_deposits_date}`}${at ? ` at ${at}` : ''}. Open picks?`,
       detail: 'Opening picks offers the next family on your list a turn (or adds this litter to the turn open now). You\'ll see what will happen first. Nothing opens by itself.',
       subjectHref: `litter.html?id=${encodeURIComponent(l.id)}`,

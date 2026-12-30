@@ -110,3 +110,9 @@ export function kennelportLinkCodeUrl() {
   const base = kennelportBaseUrl();
   return base ? `${base.replace('//api.', '//manage.')}/link-kennelos` : null;
 }
+
+// A dog that isn't hers goes on her website with the litters and pairings it's the sire
+// or dam of (siteExport.websiteOutsideDogs), so Show on website isn't offered on it. A
+// leased dog kept on her own kennel is marked like her own.
+export const goesWithLitters = (d, kennelsById) => ['external', 'leased_in'].includes(d.ownership_type)
+  && (d.status === 'external_reference' || !kennelsById.get(d.kennel_id)?.is_own_kennel);

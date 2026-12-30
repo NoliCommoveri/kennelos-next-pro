@@ -330,7 +330,8 @@ wireForm(screen, kit, {
     const src = descriptor(EVENT_TYPES, d.event_type).titleFrom;
     if (src && k === `d.${src}`) sourceTyped(d);
     if (k === 'tname' && !typing) d.tkind = '';
-  }
+  },
+  onDate: (k) => { if (k === 'event_date' && ctx.draft) setDate(ctx.draft, ctx.draft.event_date, ctx.today); }
 });
 // Leaving a box redraws what depends on it (Done follows the date; a cost shows its
 // category; the title follows its source; a typed test name shows its questions).
@@ -352,7 +353,7 @@ screen.addEventListener('change', (e) => {
   const d = ctx.draft;
   if (!k || !d) return;
   const src = descriptor(EVENT_TYPES, d.event_type).titleFrom;
-  if (['event_date', 'cost', 'tname'].includes(k) || (src && k === `d.${src}`)) {
+  if (['cost', 'tname'].includes(k) || (src && k === `d.${src}`)) {
     if (k === 'tname') d.tkind = '';
     if (pressing) pendingDraw = true;
     else draw();

@@ -121,12 +121,12 @@ const redrawNote = () => { document.getElementById('who-note').innerHTML = noteH
 function wire() {
   wireForm(screen, kit, {
     redraw: draw,
+    onDate: () => {},
     onChange: (k, { typing } = {}) => {
       if (!typing) return;
       if (['name', 'email', 'phone'].includes(k)) { form.who = ''; redrawNote(); }
     }
   });
-  screen.addEventListener('change', (e) => { if (e.target.dataset?.fv === 'paid') draw(); });
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !screen.contains(b)) return;

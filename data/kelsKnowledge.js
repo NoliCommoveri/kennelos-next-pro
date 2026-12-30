@@ -23,13 +23,13 @@ import { isProOnlyPage, isDemoExcludedPage } from './proPages.js';
 export const PLACES = [
   // Today
   { id: 'today', title: 'Today', href: 'today.html', keywords: ['home', 'start', 'dashboard', 'overview', 'nudges', 'what needs me'],
-    where: 'Today is your home page: what needs you first (reminders and what\'s due) at the top, and your kennel at a glance below.' },
+    where: 'Home shows your kennel at a glance, then To do (what needs you now) and Coming up (what\'s scheduled, this week first).' },
   { id: 'reminders', title: 'Reminders', href: 'reminders.html', keywords: ['reminder', 'overdue', 'due', 'snooze', 'dismiss', 'to do'],
-    where: 'Reminders are at the top of Today. The Reminders page has every one, overdue first, to dismiss or snooze.' },
+    where: 'A reminder shows in Home\'s To do on its day. "Reminders you set" there opens every one, overdue first, to dismiss or snooze.' },
   { id: 'upcoming', title: 'Upcoming', href: 'upcoming.html', keywords: ['upcoming', 'coming up', 'scheduled', 'appointments', 'deliverables', 'next', 'overdue', 'to do', 'due'],
     where: 'Upcoming lists what\'s still to do, overdue first: drop-offs, vet visits, surgeries and more. Tap Done on Today when it\'s handled.' },
   { id: 'calendar', title: 'Calendar', href: 'calendar.html', keywords: ['calendar', 'month', 'schedule', 'google calendar', 'dates'],
-    where: 'The Calendar shows every event and reminder a month at a time. Tap a day for details and an "Add to Google Calendar" link.' },
+    where: 'The Calendar shows every date a month at a time: events, reminders, litters due, heats, and fees and payments due. Tap a day for details and an "Add to Google Calendar" link.' },
   { id: 'dashboard', title: 'Dashboard', href: 'dashboard.html', keywords: ['dashboard', 'at a glance', 'counts', 'summary', 'overview'],
     where: 'The Dashboard is your kennel at a glance, at the bottom of Today.' },
   { id: 'board', title: 'Location / Status Board', href: 'board.html', keywords: ['away', 'boarding', 'location', 'where is my dog', 'board', 'status board'],
