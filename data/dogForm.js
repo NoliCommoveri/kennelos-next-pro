@@ -9,6 +9,8 @@
 //     ownership the rest starts from. A pup she bred is added on its litter, never here;
 //   - ageMismatch / moveToKind: a birth date on the wrong side of her kennel's breeding age
 //     for the kind picked, and the change when she says yes;
+//   - statusMismatch / ageWords: on Edit, a young dog moved into Active breeding or a grown one
+//     back to Puppy, asked before it happens (assets/statusAgeAsk.js, which Add dog's question uses too);
 //   - dogProblems: every answer a Save still needs, for the notes beside the boxes;
 //   - candidateFrom: what's saved (trimmed; a plan only on a puppy; the import country follows
 //     Imported; Lives with only on a co-owned dog; a pedigree-only dog's ownership fixed
@@ -21,6 +23,7 @@
 // Pure: no repos, no DOM.
 import { breederKennelFor, fosterOwnership } from './puppyDefaults.js';
 import { monthsBetween } from './dateUtils.js';
+import { SCOPED_OWNERSHIP } from './scopePredicates.js';
 import { SEX, DOG_STATUS, DISPOSITION, ownershipOffered, REGISTRATION_TYPE, PARENT_TESTS_SHOWN } from './vocab.js';
 
 export const OWNER_REQUIRED = ['external', 'leased_in'];
@@ -94,6 +97,23 @@ export function ageMismatch(draft, kind, { kennel = null, today = '' } = {}) {
   const months = monthsBetween(born, today);
   const old = months >= limit;
   return old === (kind === 'breeding') ? null : { to: old ? 'breeding' : 'young', months, limit };
+}
+/** On Edit: the status she just picked against the dog's age. { to: 'breeding' | 'puppy', born,
+ *  months, limit } when a dog short of breeding age is moved into Active breeding, or one past it
+ *  back to Puppy; else null. Only a changed status, and only a dog of hers is held to her
+ *  kennel's age. `was`: the saved status; `whelped`: its litter's birth date, for a dog with none. */
+export function statusMismatch(draft, was, { kennel = null, whelped = '', today = '' } = {}) {
+  if (draft.status === was || !SCOPED_OWNERSHIP.has(draft.ownership_type)) return null;
+  const kind = { active_breeding: 'breeding', puppy: 'young' }[draft.status];
+  const born = draft.date_of_birth || whelped || '';
+  const m = kind ? ageMismatch({ ...draft, date_of_birth: born }, kind, { kennel, today }) : null;
+  return m && { to: kind === 'breeding' ? 'breeding' : 'puppy', born, months: m.months, limit: m.limit };
+}
+/** "8 weeks", "7 months", "3 years": a dog's age as she'd say it. */
+export function ageWords(born, today) {
+  const n = (x, unit) => `${x} ${unit}${x === 1 ? '' : 's'}`;
+  const days = Math.round((Date.parse(today) - Date.parse(born)) / 864e5), months = monthsBetween(born, today);
+  return days < 14 ? n(days, 'day') : days < 120 ? n(Math.floor(days / 7), 'week') : months < 24 ? n(months, 'month') : n(Math.floor(months / 12), 'year');
 }
 /** Her yes to that: the other kind's status and plan; the ownership she chose stays. */
 export function moveToKind(draft, key) {

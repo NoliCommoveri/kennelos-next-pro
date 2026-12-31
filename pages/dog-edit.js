@@ -21,6 +21,8 @@
 //     count, and a blocked save the upgrade note. A pup she bred isn't added here: "Need to
 //     add pups?" goes to Add breeding (?pups=1), then the litter's Births. A birth date on
 //     the wrong side of her kennel's breeding age for that sex asks which kind it is.
+// Edit asks the same of a status: a young dog moved into Active breeding, or a grown one back to
+// Puppy, is confirmed first (assets/statusAgeAsk.js). No puts the status back, the plan untouched.
 // The save keeps the old page's prompts: a date of death offers Deceased; leaving Deceased
 // asks; joining the breeding program asks about her website; a changed intended
 // registration offers to change an open sale; Keeping offers her planned tests; Deceased
@@ -49,7 +51,7 @@ import { formTitleChips, splitTitleInput, titleSuggestions, MAX_ABBR } from '../
 import { collarLabel } from '../data/collarColor.js';
 import { priceForRegistrationChange, depositForRegistrationChange } from '../data/saleDefaults.js';
 import {
-  blankDog, draftFrom, kindChoices, applyKind, kindOf, ageMismatch, moveToKind, canAskBought, statusChoices, ownershipChoices, sexChoices,
+  blankDog, draftFrom, kindChoices, applyKind, kindOf, ageMismatch, moveToKind, statusMismatch, canAskBought, statusChoices, ownershipChoices, sexChoices,
   dispositionChoices, registrationChoices, testsShownChoices, candidateFrom, formWarnings, fromLitter, OWNER_REQUIRED, OTHER_STATUSES, dogProblems
 } from '../data/dogForm.js';
 import { NEW, kennelOfOwner, ownerProblems, ownerQuestions, saveDogWithOwner } from '../data/dogOwner.js';
@@ -58,6 +60,7 @@ import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
 import { formKit, wireForm, settleForms, touch, guardLeave } from '../assets/forestForm.js';
 import { ask } from '../assets/forestAsk.js';
+import { askStatusAge } from '../assets/statusAgeAsk.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { renderUpgradeNudge } from '../assets/upgradeNudge.js';
 import { askRegistrationPrice } from '../assets/salePrompts.js';
@@ -370,6 +373,7 @@ function onChange(k, { typing } = {}) {
   }
   if (k === 'litter_id') fromLitter(draft, ctx.littersById.get(draft.litter_id), ctx.dogsById, getMyContactId());
   if (k === 'status' && draft.status === 'puppy' && !draft.disposition) draft.disposition = 'undecided';
+  if (k === 'status') askAgeSoon();
 }
 // The owner's kennel fills in, never over one she chose; another owner takes it off again.
 function fillOwnersKennel() {
@@ -409,21 +413,47 @@ let ageAnswered = '';   // what she last answered about
 const askAgeSoon = () => setTimeout(() => { if (!saving) checkAge(); }, 250);
 function checkAge() {
   if (ageAsk) return ageAsk;
-  if (ctx.mode !== 'new') return null;
-  const m = ageMismatch(draft, ui.kind, { kennel: ctx.kennelsById.get(draft.kennel_id), today: todayYMD() });
-  const key = m ? [ui.kind, draft.date_of_birth, draft.sex, m.limit].join('|') : '';
+  if (ctx.mode !== 'new') return checkStatusAge();
+  const kennel = agesKennel(), today = todayYMD();
+  const m = ageMismatch(draft, ui.kind, { kennel, today });
+  const key = m ? [ui.kind, draft.date_of_birth, draft.sex].join('|') : '';
   if (!m || key === ageAnswered) return null;
-  const label = (k) => kindChoices(editionFlags).find(([v]) => v === k)[1];
-  const mo = (n) => `${n} month${n === 1 ? '' : 's'}`;
-  const from = ui.kind;
-  ageAsk = ask({
-    title: `${draft.call_name.trim() || 'This dog'} is ${mo(m.months)} old`,
-    text: `Your kennel’s breeding age for ${draft.sex === 'male' ? 'males' : 'females'} is ${mo(m.limit)}. Change the type to ${label(m.to)}?`,
-    ok: 'Change it', no: `Keep ${label(from)}`
+  ageAsk = askStatusAge({
+    name: draft.call_name.trim() || 'This dog', sex: draft.sex, today, adding: true,
+    mismatch: { ...m, to: ui.kind === 'breeding' ? 'breeding' : 'puppy', born: draft.date_of_birth }, ...savesAge(kennel)
   }).then((yes) => {
     ageAsk = null;
-    ageAnswered = key;
-    if (yes) { touch(kit.state, '_kind'); ui.kind = m.to; moveToKind(draft, m.to); }
+    if (yes) ageAnswered = key;
+    else if (yes === false) { touch(kit.state, '_kind'); ui.kind = m.to; moveToKind(draft, m.to); }
+    draw();
+    return yes == null ? 'open' : '';
+  });
+  return ageAsk;
+}
+// The kennel whose breeding age counts, and the setting changed from the question itself.
+const agesKennel = () => ctx.kennelsById.get(draft.kennel_id === NEW ? '' : draft.kennel_id) || ctx.kennelsById.get(preferredOwnKennelId()) || null;
+const savesAge = (kennel) => (kennel?.is_own_kennel ? {
+  kennel,
+  saveAge: async ({ male, female }) => {
+    if (isReadOnly()) throw new Error(`${readOnlyWhy()}: nothing is saved`);
+    ctx.kennelsById.set(kennel.id, await kennelRepo.update(kennel.id, { promote_age_male_months: male, promote_age_female_months: female }));
+  }
+} : {});
+
+// On Edit (and Bring into use): the status she picked against the dog's age. Her yes is asked for
+// once; a no puts back the status it had, so asking again later is right.
+function checkStatusAge() {
+  if (isPedigreeOnlyEdit()) return null;
+  const was = ctx.bringIn ? '' : ctx.original.status;
+  const kennel = agesKennel(), today = todayYMD();
+  const m = statusMismatch(draft, was, { kennel, whelped: ctx.littersById.get(draft.litter_id)?.whelp_date, today });
+  const key = m ? [draft.status, m.born, draft.sex].join('|') : '';
+  if (!m || key === ageAnswered) return null;
+  ageAsk = askStatusAge({ name: draft.call_name.trim() || 'This dog', sex: draft.sex, mismatch: m, today, ...savesAge(kennel)
+  }).then((yes) => {
+    ageAsk = null;
+    if (yes) ageAnswered = key;
+    else draft.status = was;
     draw();
   });
   return ageAsk;
@@ -548,7 +578,10 @@ async function doSave() {
     screen.querySelector('[data-ask]')?.scrollIntoView({ block: 'center' });
     return;
   }
-  await checkAge();
+  // Closed without an answer on Add dog: the question still stands, so nothing is saved yet.
+  if ((await checkAge()) === 'open') return;
+  // A no while bringing a dog into use leaves the status to pick.
+  if (kit.missing(stillNeeds)) return;
   const { _kind, _coadd, _bought, ...rest } = draft; // eslint-disable-line no-unused-vars
   const candidate = candidateFrom(rest, { original: ctx.original, pedigreeOnlyEdit: isPedigreeOnlyEdit() });
   // Bought: the day goes on their history and the price in her expenses, so it's hers to

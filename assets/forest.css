@@ -428,6 +428,10 @@ svg.chart .hit:hover, svg.chart .hit.on { fill: var(--surface-2); }
 .ask h2 { margin: 0; font-family: var(--font-display); font-size: 18px; }
 .ask p { margin: 0; font-size: 14px; color: var(--ink); }
 .ask .actions-2 { margin-top: 6px; }
+.ask .why-i.in-line { display: inline-grid; vertical-align: -3px; }
+.ask p.why-note { font-size: 13px; }
+.ask-fold summary { color: var(--primary); font-weight: 600; font-size: 13px; cursor: pointer; }
+.ask-fold .form-stack { padding: 10px 0 0; }
 .sheet-back { position: absolute; inset: 0; background: rgba(10, 20, 14, .45); z-index: 6; display: flex; align-items: flex-end; }
 .sheet { background: var(--surface); width: 100%; max-height: 86%; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 16px; }
 .sheet-h { display: flex; align-items: center; justify-content: space-between; }
