@@ -4,9 +4,11 @@
 // and draws it in the prototype's groups; this module:
 //   - blankDog / draftFrom: a draft to edit (arrays copied; an older record's import country
 //     shown as its country of origin);
-//   - KINDS / applyKind: Add dog's first question (a puppy she bred, one she's keeping to
-//     breed, her breeding dog, an outside dog, a pet or retired dog), which sets the status,
-//     plan and ownership the rest starts from;
+//   - KINDS / applyKind: Add dog's first question (a young dog she'll breed later, one of
+//     breeding age, an outside dog, a pet or retired dog), which sets the status, plan and
+//     ownership the rest starts from. A pup she bred is added on its litter, never here;
+//   - ageMismatch / moveToKind: a birth date on the wrong side of her kennel's breeding age
+//     for the kind picked, and the change when she says yes;
 //   - dogProblems: every answer a Save still needs, for the notes beside the boxes;
 //   - candidateFrom: what's saved (trimmed; a plan only on a puppy; the import country follows
 //     Imported; Lives with only on a co-owned dog; a pedigree-only dog's ownership fixed
@@ -18,6 +20,7 @@
 // A missing owner is asked on Save, beside the Owner field (dogOwner.js).
 // Pure: no repos, no DOM.
 import { breederKennelFor, fosterOwnership } from './puppyDefaults.js';
+import { monthsBetween } from './dateUtils.js';
 import { SEX, DOG_STATUS, DISPOSITION, ownershipOffered, REGISTRATION_TYPE, PARENT_TESTS_SHOWN } from './vocab.js';
 
 export const OWNER_REQUIRED = ['external', 'leased_in'];
@@ -53,9 +56,8 @@ export function draftFrom(dog, { bringIn = false } = {}) {
 
 // Add dog's first question: what kind of dog it is.
 export const KINDS = [
-  { key: 'puppy', label: 'Puppy (bred here)', status: 'puppy', disposition: 'undecided', ownership_type: 'owned' },
-  { key: 'young', label: 'Keeping to breed', status: 'puppy', disposition: 'keeping', ownership_type: 'owned' },
-  { key: 'breeding', label: 'Breeding dog', status: 'active_breeding', ownership_type: 'owned' },
+  { key: 'young', label: 'Young/future breeding', status: 'puppy', disposition: 'keeping', ownership_type: 'owned' },
+  { key: 'breeding', label: 'Current breeding age', status: 'active_breeding', ownership_type: 'owned' },
   { key: 'outside', label: 'Outside dog', status: 'external_reference', ownership_type: 'external' },
   { key: 'other', label: 'Pet / retired', status: 'pet_home', ownership_type: 'owned' }
 ];
@@ -73,10 +75,28 @@ export function applyKind(draft, key) {
 }
 /** Which kind a draft reads as (for a draft prefilled another way, e.g. ?pick=). */
 export function kindOf(draft) {
-  if (draft.status === 'puppy') return draft.disposition === 'keeping' && !draft.litter_id ? 'young' : 'puppy';
+  if (draft.status === 'puppy') return 'young';
   if (draft.status === 'external_reference' || draft.ownership_type === 'external') return 'outside';
   if (draft.status === 'active_breeding') return 'breeding';
   return draft.status ? 'other' : '';
+}
+/** The age (months) her kennel starts breeding that sex: its promote age, or Settings' own defaults. */
+export const breedingAge = (kennel, sex) => (sex === 'male' ? kennel?.promote_age_male_months ?? 6 : sex === 'female' ? kennel?.promote_age_female_months ?? 12 : null);
+/** { to, months, limit } when the birth date says the other kind (young or breeding), else null. */
+export function ageMismatch(draft, kind, { kennel = null, today = '' } = {}) {
+  const k = KINDS.find((x) => x.key === kind);
+  const born = draft.date_of_birth;
+  if (!['young', 'breeding'].includes(kind) || draft.status !== k.status || !/^\d{4}-\d{2}-\d{2}$/.test(born || '') || born > today) return null;
+  const limit = breedingAge(kennel, draft.sex);
+  if (!limit) return null; // no sex yet, or an age of 0: nothing to hold her to
+  const months = monthsBetween(born, today);
+  const old = months >= limit;
+  return old === (kind === 'breeding') ? null : { to: old ? 'breeding' : 'young', months, limit };
+}
+/** Her yes to that: the other kind's status and plan; the ownership she chose stays. */
+export function moveToKind(draft, key) {
+  const k = KINDS.find((x) => x.key === key);
+  return Object.assign(draft, { status: k.status, disposition: k.disposition || '' });
 }
 /** A kind she may have bought (the "Did you buy them?" question): hers, not bred here. */
 export const canAskBought = (kind) => ['young', 'breeding', 'other'].includes(kind);

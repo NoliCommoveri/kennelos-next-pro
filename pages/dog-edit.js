@@ -13,12 +13,14 @@
 //   - ?id=&bringin=1: Bring into use (§5.7 item 1): ownership and status start empty, to be
 //     chosen; saving makes the pedigree-only dog one of hers.
 //   - ?new=1: Add dog: what kind of dog first (it sets the status, plan and ownership), then
-//     Who and Parents (a puppy starts from its litter; an outside dog from whose it is: the
+//     Who and Parents (an outside dog starts from whose it is: the
 //     owner, needed, and their kennel, each picked or added there, data/dogOwner.js); "More fields" opens the rest. A dog
 //     she bought asks who from, when and the price (an acquisition event, its price an
 //     expense, as Kels's Add dogs records it). ?pick=<stud service> prefills the pick puppy
 //     (studRules.pickPupDefaults) and marks the pick claimed once saved. Lite's cap shows its
-//     count, and a blocked save the upgrade note.
+//     count, and a blocked save the upgrade note. A pup she bred isn't added here: "Need to
+//     add pups?" goes to Add breeding (?pups=1), then the litter's Births. A birth date on
+//     the wrong side of her kennel's breeding age for that sex asks which kind it is.
 // The save keeps the old page's prompts: a date of death offers Deceased; leaving Deceased
 // asks; joining the breeding program asks about her website; a changed intended
 // registration offers to change an open sale; Keeping offers her planned tests; Deceased
@@ -47,7 +49,7 @@ import { formTitleChips, splitTitleInput, titleSuggestions, MAX_ABBR } from '../
 import { collarLabel } from '../data/collarColor.js';
 import { priceForRegistrationChange, depositForRegistrationChange } from '../data/saleDefaults.js';
 import {
-  blankDog, draftFrom, kindChoices, applyKind, kindOf, canAskBought, statusChoices, ownershipChoices, sexChoices,
+  blankDog, draftFrom, kindChoices, applyKind, kindOf, ageMismatch, moveToKind, canAskBought, statusChoices, ownershipChoices, sexChoices,
   dispositionChoices, registrationChoices, testsShownChoices, candidateFrom, formWarnings, fromLitter, OWNER_REQUIRED, dogProblems
 } from '../data/dogForm.js';
 import { NEW, kennelOfOwner, ownerProblems, ownerQuestions, saveDogWithOwner } from '../data/dogOwner.js';
@@ -180,7 +182,7 @@ function parentsCard() {
   const puppy = draft.status === 'puppy';
   const lit = puppy && draft.litter_id ? ctx.littersById.get(draft.litter_id) : null;
   return formCard('Parents', `
-    ${puppy || draft.litter_id ? fSel('litter_id', 'Litter', litterChoices()) : ''}
+    ${ctx.mode === 'edit' && (puppy || draft.litter_id) ? fSel('litter_id', 'Litter', litterChoices()) : ''}
     ${lit ? `<p class="f-note">${icon('info')}<span>Sire, dam and birth date come from the litter.</span></p>` : ''}
     ${fSel('sire_id', 'Sire', dogChoices('male', draft.sire_id))}
     ${fSel('dam_id', 'Dam', dogChoices('female', draft.dam_id))}`);
@@ -303,10 +305,9 @@ function draw() {
   let body = '';
   if (isNew && ctx.cap) body += `<div class="stub-note">${icon('dog')}<span>${esc(`${ctx.cap.current} of ${ctx.cap.cap} dogs in your plan`)}</span></div>`;
   if (ctx.bringIn) body += `<div class="stub-note">${icon('house-plus')}<span>Choose an ownership and status to make ${esc(nameOf(ctx.original))} one of your dogs.</span></div>`;
-  if (isNew) body += `<section class="card app-card">${fChips('_kind', 'Type', kindChoices(editionFlags))}</section>`;
+  if (isNew) body += `<section class="card app-card">${fChips('_kind', 'Type', kindChoices(editionFlags))}${ctx.pickServiceId ? '' : `<button type="button" class="set-link" data-href="breeding-add.html?pups=1">${icon('baby')}Need to add pups?</button>`}</section>`;
   if (!isNew || ui.kind) {
-    const puppy = draft.status === 'puppy' && ui.kind !== 'young';
-    body += isNew && puppy ? parentsCard() + whoCard() : whoseCard() + boughtCard() + whoCard() + parentsCard();
+    body += whoseCard() + boughtCard() + whoCard() + parentsCard();
     body += warningsHtml();
     if (!isNew || ui.more) body += papersCard() + (editionFlags.shows ? '' : titlesCard()) + programCard() + onlineCard();
     else body += `<button type="button" class="set-link more-link" data-more>${icon('plus')}More fields</button>`;
@@ -318,6 +319,7 @@ function draw() {
 
 // --- changes that fill other fields ---------------------------------------------------------
 function onChange(k, { typing } = {}) {
+  if (!typing && ['_kind', 'sex', 'kennel_id'].includes(k)) askAgeSoon();
   if (k === '_kind') {
     applyKind(draft, ui.kind);
     ui.asks = {};
@@ -396,7 +398,34 @@ function redrawWarnings() {
   anchor?.insertAdjacentHTML('afterend', html);
 }
 
-wireForm(screen, kit, { redraw: draw, onChange });
+// A young dog past her kennel's breeding age for its sex, or a breeding dog short of it: asked
+// once she's done with the date (or the sex, kind or kennel), and by Save if it hasn't been.
+let ageAsk = null;      // the question while it's open
+let ageAnswered = '';   // what she last answered about
+const askAgeSoon = () => setTimeout(() => { if (!saving) checkAge(); }, 250);
+function checkAge() {
+  if (ageAsk) return ageAsk;
+  if (ctx.mode !== 'new') return null;
+  const m = ageMismatch(draft, ui.kind, { kennel: ctx.kennelsById.get(draft.kennel_id), today: todayYMD() });
+  const key = m ? [ui.kind, draft.date_of_birth, draft.sex, m.limit].join('|') : '';
+  if (!m || key === ageAnswered) return null;
+  const label = (k) => kindChoices(editionFlags).find(([v]) => v === k)[1];
+  const mo = (n) => `${n} month${n === 1 ? '' : 's'}`;
+  const from = ui.kind;
+  ageAsk = ask({
+    title: `${draft.call_name.trim() || 'This dog'} is ${mo(m.months)} old`,
+    text: `Your kennel’s breeding age for ${draft.sex === 'male' ? 'males' : 'females'} is ${mo(m.limit)}. Change the type to ${label(m.to)}?`,
+    ok: 'Change it', no: `Keep ${label(from)}`
+  }).then((yes) => {
+    ageAsk = null;
+    ageAnswered = key;
+    if (yes) { touch(kit.state, '_kind'); ui.kind = m.to; moveToKind(draft, m.to); }
+    draw();
+  });
+  return ageAsk;
+}
+
+wireForm(screen, kit, { redraw: draw, onChange, onDate: (k) => { if (k === 'date_of_birth') askAgeSoon(); } });
 guardLeave(() => ui.titleAdd.trim());
 screen.addEventListener('input', (e) => {
   const a = e.target.dataset?.arr;
@@ -423,7 +452,8 @@ screen.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b || !screen.contains(b)) return;
   const ds = b.dataset;
-  if (b.hasAttribute('data-save')) save();
+  if (ds.href) location.href = ds.href;
+  else if (b.hasAttribute('data-save')) save();
   else if (b.hasAttribute('data-cancel')) cancel();
   else if (b.hasAttribute('data-more')) { ui.more = true; draw(); }
   // Some browsers (Safari on iPhone above all) can't empty a date once picked.
@@ -505,8 +535,6 @@ async function doSave() {
   clearError();
   // The Demo and the tour show the form; nothing is saved.
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
-  const { _kind, _coadd, _bought, ...rest } = draft; // eslint-disable-line no-unused-vars
-  const candidate = candidateFrom(rest, { original: ctx.original, pedigreeOnlyEdit: isPedigreeOnlyEdit() });
   // A person or kennel that looks like one she has, asked beside the field.
   ui.asks = isPedigreeOnlyEdit() ? {} : ownerQuestions(draft, { typed: ui.typed, contacts: ctx.contacts, kennels: ctx.kennels, notSame: ui.notSame });
   if (stillNeeds().some(([k]) => ['kennel_id', 'ownership_type', 'status'].includes(k))) ui.more = true;
@@ -516,6 +544,9 @@ async function doSave() {
     screen.querySelector('[data-ask]')?.scrollIntoView({ block: 'center' });
     return;
   }
+  await checkAge();
+  const { _kind, _coadd, _bought, ...rest } = draft; // eslint-disable-line no-unused-vars
+  const candidate = candidateFrom(rest, { original: ctx.original, pedigreeOnlyEdit: isPedigreeOnlyEdit() });
   // Bought: the day goes on their history and the price in her expenses, so it's hers to
   // give, never filled in with today.
   const bought = ctx.mode === 'new' && ui.bought && canAskBought(ui.kind)
@@ -714,7 +745,7 @@ async function main() {
     if (pick) {
       ctx.pickServiceId = pick.id;
       Object.assign(draft, pickPupDefaults(pick, ctx.dogsById.get(pick.our_dog_id)));
-      ui.kind = kindOf(draft) || 'puppy';
+      ui.kind = kindOf(draft);
       ui.more = true;
     }
     ctx.cap = await dogCapStatus();

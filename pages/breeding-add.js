@@ -9,6 +9,8 @@
 //     came from has its own picked), then the whelp date, the breeding date worked back
 //     63 days for her to confirm or change (a pairing's own is used instead), the puppies,
 //     delivery, prices, waitlist, nickname; saving records the litter and its pairing Whelped.
+// &pups=1 (Add dog's "Need to add pups?"): starts on Arrived, offers the litters she already
+// has first, and saving goes on to the litter's Births to add each pup.
 // A close-relatives pairing is warned before it saves. What it writes is data/addBreeding.js;
 // it writes through pairingRepo and litterRepo (the litter leads its pairing from then on).
 // The Demo shows the form and saves nothing. A foster arrangement is set on the litter's Edit.
@@ -29,6 +31,7 @@ import { esc, param } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
 import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
+import { row } from '../assets/forestRows.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { redrawAppbar, shellBack } from '../nav.js';
 
@@ -52,9 +55,12 @@ let litters = [];
 let open = [];
 let kin = null;
 let web = false;
+let pups = false;      // here to add pups
+let mine = [];         // the litters they may already be on
 let form = B.emptyForm();
 const ui = { selOpen: null };
 let kit = formKit(form, ui);
+const birthsOf = (id) => `litter.html?id=${enc(id)}&s=births`;
 const back = () => shellBack(dog ? `dog.html?id=${enc(dog.id)}&s=breedings` : 'breeding.html');
 const name = (id) => nameOf(byId.get(id)) || 'Unknown';
 
@@ -88,7 +94,8 @@ function pricesCard() {
 const wlCard = () => (editionFlags.waitlist ? kit.formCard('', kit.fChips('wl', 'Offer to waitlist', [['yes', 'Yes'], ['no', 'No']])) : '');
 
 function draw() {
-  const ask = kit.formCard('', kit.fChips('arrived', 'Has the litter arrived?', [['no', 'Not yet'], ['yes', 'Yes, they’re here']]));
+  const have = mine.length ? `<section class="card"><div class="section-h"><h2>Already added their litter?</h2></div><div class="rows">${mine.map((l) => row({ icon: 'paw-print', title: l.nickname || `${name(l.dam_id)} × ${name(l.sire_id)}`, sub: l.whelp_date ? `${l.status === 'expected' ? 'Due' : 'Born'} ${wday(l.whelp_date)}` : '', href: birthsOf(l.id) })).join('')}</div></section>` : '';
+  const ask = have + kit.formCard('', kit.fChips('arrived', 'Has the litter arrived?', [['no', 'Not yet'], ['yes', 'Yes, they’re here']]));
   if (!form.arrived) {
     paint(`${ask}<p class="f-hint">Not yet: plan it or record the breeding, and the litter follows. Arrived: record the litter and its breeding at once.</p>`);
     return;
@@ -163,8 +170,8 @@ async function save() {
     else pairingId = (await pairingRepo.create({ ...r.newPairing, method: form.method || null, kennel_id })).id;
     const l = await litterRepo.create({ ...r.litter, kennel_id, pairing_id: pairingId });
     settleForms();
-    toastNext('Litter added');
-    location.href = `litter.html?id=${enc(l.id)}`;
+    toastNext(pups ? 'Litter added. Now add each pup' : 'Litter added');
+    location.href = pups ? birthsOf(l.id) : `litter.html?id=${enc(l.id)}`;
   } catch (e) { toast(e.message || String(e)); }
 }
 
@@ -181,7 +188,8 @@ function wire() {
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !screen.contains(b)) return;
-    if (b.hasAttribute('data-save')) save();
+    if (b.dataset.href) location.href = b.dataset.href;
+    else if (b.hasAttribute('data-save')) save();
     else if (b.hasAttribute('data-cancel')) back();
   });
 }
@@ -201,6 +209,8 @@ async function main() {
   web = websiteLinkOffered();
   form = B.emptyForm(dog);
   form.from = B.startFrom(open, dog);
+  pups = Boolean(param('pups'));
+  if (pups) { form.arrived = 'yes'; mine = B.litterForPups(inScopeOnly(litters)); }
   if (web) form.web = byId.get(form.dam)?.show_on_website ? 'yes' : 'no';
   kit = formKit(form, ui);
   wire();

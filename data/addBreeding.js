@@ -43,6 +43,11 @@ export function openPairings(pairings, litters, dogId = null) {
  *  'none' when there's nothing to pick from. */
 export const startFrom = (open, dog = null) => (!open.length ? 'none' : dog ? open[0].id : '');
 
+/** Litters her new pups may already belong to: not closed or archived, newest first. */
+export const litterForPups = (litters) => litters
+  .filter((l) => !l.is_archived && l.status !== 'closed')
+  .sort((a, b) => String(b.whelp_date || '').localeCompare(String(a.whelp_date || '')));
+
 /** The due date a breeding date means ('' without one). */
 export const dueFrom = (bred) => (blank(bred) ? '' : addDaysToYMD(bred, DUE_DAYS));
 /** The breeding date a whelp date works back to. */
