@@ -6,7 +6,7 @@
 //     date; then rows for the sale itself (sale.html, where every part of it is changed until
 //     the sale's own screens are built, Phase 6), its contract (Pro) and the Dog card (Pro,
 //     where the edition sends them).
-//   - No sale: a puppy says where it stands (staying, went home, no family yet) with Add sale
+//   - No sale: a puppy says where it stands (staying, found a home, no family yet) with Add sale
 //     (Sell instead on a keeper); an adult offers Add sale and Sell to a breeder (a dog card
 //     to their KennelOS, Pro).
 //   - Earlier sales (ended, or before this one), each opening its sale.
@@ -67,8 +67,8 @@ export async function mountSale({ paint, dog }) {
       ])}`;
   } else if (pup) {
     const d = dog.disposition || 'undecided';
-    const text = d === 'keeping' ? `${who} is staying in your program.` : d === 'placed' ? `${who} went home.` : `${who} has no family yet.`;
-    body += empty('tag', text, d === 'placed' ? {} : { btn: d === 'keeping' ? 'Sell instead' : 'Add sale', href: addSale });
+    const text = d === 'keeping' ? `${who} is staying in your program.` : d === 'placed' ? `${who} found a home.` : `${who} has no family yet.`;
+    body += empty('tag', text, { btn: d === 'keeping' ? 'Sell instead' : 'Add sale', href: addSale });
     if (d === 'placed' && cards) body += rows([row({ icon: 'send', title: 'Send a dog card', sub: `${who}'s records and pedigree to the new owner`, href: `dog-cards.html?dog=${enc(dog.id)}` })]);
   } else {
     body += empty('tag', `Selling ${who}? Add the sale to take a deposit, send the contract and track payments.`, { btn: 'Add sale', href: addSale });

@@ -145,7 +145,7 @@ export function startRecords(form, { pairing = null, today, onSite = null } = {}
   const status = { status: 'confirmed_pregnant', pairing_type: 'actual' };
   return pairing
     ? { litter, newPairing: null, pairingChanges: { ...status, ...(ahead ? { planned_date: null, last_observed_date: null } : {}) } }
-    : { litter, newPairing: { dam_id, sire_id, ...status, method: 'natural', planned_date: null, last_observed_date: null, expected_due_date: due }, pairingChanges: null };
+    : { litter, newPairing: { dam_id, sire_id, ...status, method: null, planned_date: null, last_observed_date: null, expected_due_date: due }, pairingChanges: null };
 }
 
 // --- the lists --------------------------------------------------------------------------------------

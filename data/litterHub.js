@@ -91,7 +91,8 @@ export function litterStage(l, { roster = [], sales = [], births = [], counts = 
     line = [l.whelp_date ? ageText(l.whelp_date, today) : '', `ready ${l.estimated_ready_date ? wday(l.estimated_ready_date) : 'not set'}`].filter(Boolean).join(' · ');
     btns = [go('ready', 'Mark ready', 'check')];
   } else if (st === 'ready') {
-    line = [l.estimated_ready_date ? `Ready ${wday(l.estimated_ready_date)}` : '', open ? `${open} still available` : roster.length ? 'every puppy has a plan' : ''].filter(Boolean).join(' · ');
+    const avail = roster.filter((d) => isOpenPup(d) && d.disposition === 'available').length;
+    line = [l.estimated_ready_date ? `Ready ${wday(l.estimated_ready_date)}` : '', avail ? `${avail} available` : '', open > avail ? `${open - avail} undecided` : '', !open && roster.length ? 'every puppy has a plan' : ''].filter(Boolean).join(' · ');
     btns = open || !roster.length ? [] : [go('sold', 'Mark sold')];
     tone = open ? 'amber' : 'green';
   } else if (st === 'sold') {

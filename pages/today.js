@@ -1,7 +1,7 @@
 // today.js — Home in the forest look (UI Redesign plan Phase 2; the prototype's S.home):
 //   Today and the day's date, then a pill per open litter or pairing naming its stage (D28);
 //   six tiles, three that follow the stages and three that stay (data/homeStages.js);
-//   To do: what needs her (suggestions, each opening a sheet with its buttons and Dismiss;
+//   To do: what needs her (suggestions, each opening a sheet with its buttons and Hide this;
 //   anything overdue; today's events; the reminders whose day has come); Coming up: what's
 //   scheduled and needs nothing yet, the next seven days first, then dogs away with no
 //   return date; then the cloud backup line. What goes where, and nothing twice, is
@@ -123,13 +123,13 @@ function sheet(title, inner, onClick) {
   host.querySelector('.primary-btn, .btn-2, .ghost')?.focus();
 }
 
-// The sheet a suggestion opens: what it says, its buttons, Open and Dismiss.
+// The sheet a suggestion opens: what it says, its buttons, Open and Hide this.
 function openNudge(key) {
   const n = nudges.find((x) => x.key === key);
   if (!n) return;
   sheet(n.title, `${n.detail ? `<p class="lede">${esc(n.detail)}</p>` : ''}
       ${n.actions.map((a, i) => `<button type="button" class="${i ? 'btn-2' : 'primary-btn'}" data-act="${i}">${esc(a.label)}</button>`).join('')}
-      <div class="actions-2">${n.subjectHref ? `<button type="button" class="btn-2" data-go="${esc(n.subjectHref)}">Open</button>` : ''}<button type="button" class="btn-2" data-dismiss>Dismiss</button></div>`,
+      <div class="actions-2">${n.subjectHref ? `<button type="button" class="btn-2" data-go="${esc(n.subjectHref)}">Open</button>` : ''}<button type="button" class="btn-2" data-dismiss>Hide this</button></div>`,
   async (e, close) => {
     if (e.target.closest('[data-dismiss]')) { dismiss(key); close(); draw(); return; }
     const b = e.target.closest('[data-act]');
@@ -139,7 +139,7 @@ function openNudge(key) {
   });
 }
 
-// Any other row's sheet: Done for a to-do; Done or a later day for a reminder; Dismiss for a
+// Any other row's sheet: Done for a to-do; Clear reminder or a later day for a reminder; Hide this for a
 // date that slipped by. A row for several dogs lists each one.
 function openRow(key) {
   const r = rowsByKey.get(key);
@@ -149,10 +149,10 @@ function openRow(key) {
   const reminder = can && r.reminderIds && !r.doneIds;
   const parts = (r.parts || []).map((p) => `<button type="button" class="btn-2" data-go="${esc(p.href)}">Open ${esc(p.name)}</button>`).join('');
   sheet(r.title, `<p class="lede">${esc(r.sub)}</p>
-      ${can && (r.doneIds || r.reminderIds) ? `<button type="button" class="primary-btn" data-done>${icon('check')}Done</button>` : ''}
+      ${can && (r.doneIds || r.reminderIds) ? `<button type="button" class="primary-btn" data-done>${icon('check')}${r.doneIds ? 'Done' : `Clear reminder${r.reminderIds.length > 1 ? 's' : ''}`}</button>` : ''}
       ${reminder ? `<div class="actions-2"><button type="button" class="btn-2" data-later="1">Remind me tomorrow</button><button type="button" class="btn-2" data-later="7">In a week</button></div>` : ''}
-      ${parts || `<div class="actions-2"><button type="button" class="btn-2" data-go="${esc(r.href)}">Open</button>${can && r.dismissKeys ? '<button type="button" class="btn-2" data-dismiss>Dismiss</button>' : ''}</div>`}
-      ${parts && can && r.dismissKeys ? '<button type="button" class="btn-2" data-dismiss>Dismiss</button>' : ''}`,
+      ${parts || `<div class="actions-2"><button type="button" class="btn-2" data-go="${esc(r.href)}">Open</button>${can && r.dismissKeys ? '<button type="button" class="btn-2" data-dismiss>Hide this</button>' : ''}</div>`}
+      ${parts && can && r.dismissKeys ? '<button type="button" class="btn-2" data-dismiss>Hide this</button>' : ''}`,
   async (e, close) => {
     const b = e.target.closest('[data-done], [data-later], [data-dismiss]');
     if (!b || b.disabled) return;

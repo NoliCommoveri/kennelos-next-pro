@@ -22,10 +22,10 @@ import { breedingGroups, breedingsLine, contractGroups, saleParts, dogCardLine, 
 
 export const DISP_TONE = { undecided: 'amber', available: 'blue', keeping: 'green', placed: 'green', health_hold: 'amber' };
 const DISP_LINE = {
-  available: 'The waitlist can offer this puppy',
+  available: 'For sale, not sold yet',
   keeping: 'Staying in your program',
-  health_hold: 'Not offered until you change it',
-  undecided: 'Not offered yet'
+  health_hold: 'Not for sale until the health question is settled',
+  undecided: 'Not decided yet'
 };
 // The plans a stage bar's chips change to (Placed comes from a sale, never picked).
 export const STAGE_PICKS = ['undecided', 'available', 'keeping', 'health_hold'];

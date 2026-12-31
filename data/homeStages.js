@@ -188,7 +188,8 @@ export function stageTiles(k, entries, ctx) {
     }
     const offered = pups.filter((p) => ['available', 'placed'].includes(p.disposition));
     const inHand = offered.filter((p) => sales.some((s) => s.dog_id === p.id && SOLD_STATUSES.includes(s.status))).length;
-    if (offered.length) out.push({ key: 'deposits', icon: 'wallet', title: 'Deposits', sub: `${inHand} of ${offered.length} in`, href: 'sales.html' });
+    const left = pups.filter((p) => p.disposition === 'available' && !sales.some((s) => s.dog_id === p.id && [...OPEN_SALE_STATUSES, 'delivered'].includes(s.status))).length;
+    if (offered.length) out.push({ key: 'deposits', icon: 'wallet', title: 'Deposits', sub: `${inHand} in${left ? ` · ${plural(left, 'pup')} available` : ''}`, href: 'sales.html' });
   } else if (k === 'gohome') {
     const pickups = events.filter((ev) => ev.event_type === 'placement' && ev.subject_type === 'dog' && pupIds.has(ev.subject_id) && ymd(ev.event_date) >= today);
     const first = pickups.map((ev) => ev.event_date).sort()[0];

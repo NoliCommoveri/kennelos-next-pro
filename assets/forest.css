@@ -642,6 +642,16 @@ mark { background: var(--p-amber-bg); color: inherit; border-radius: 3px; paddin
 .own-in { flex-basis: 100%; }
 .f-hint { margin: 0; font-size: 12.5px; color: var(--muted); }
 .f-hint .link { font-size: 12.5px; }
+/* a word breeders read two ways: an i beside its label, a line or two under the field on a tap */
+.why-h { display: flex; align-items: center; gap: 6px; }
+.why-i { position: relative; border: 0; background: none; padding: 0; color: var(--primary); display: inline-grid; place-items: center; height: 17px; cursor: pointer; }
+.why-i::before { content: ""; position: absolute; inset: -12px -14px -7px; }
+.why-i i[data-lucide], .why-i svg.lucide { width: 16px; height: 16px; }
+.why-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dates .why-f { flex: 1 1 130px; }
+.dates .why-h label { flex: none; min-width: 0; }
+.why-note { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); color: var(--ink); font-size: 13px; }
+.dates .why-note { order: 1; flex: 1 1 100%; }
 .f-note { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); }
 .new-parent { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
 .new-pup { min-height: 60px; font-size: 18px; border-radius: 14px; }

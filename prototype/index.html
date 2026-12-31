@@ -702,6 +702,16 @@ mark { background: var(--p-amber-bg); color: inherit; border-radius: 3px; paddin
 .own-in { flex-basis: 100%; }
 .f-hint { margin: 0; font-size: 12.5px; color: var(--muted); }
 .f-hint .link { font-size: 12.5px; }
+/* a word breeders read two ways: an i beside its label, a line or two under the field on a tap */
+.why-h { display: flex; align-items: center; gap: 6px; }
+.why-i { position: relative; border: 0; background: none; padding: 0; color: var(--primary); display: inline-grid; place-items: center; height: 17px; cursor: pointer; }
+.why-i::before { content: ""; position: absolute; inset: -12px -14px -7px; }
+.why-i i[data-lucide], .why-i svg.lucide { width: 16px; height: 16px; }
+.why-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dates .why-f { flex: 1 1 130px; }
+.dates .why-h label { flex: none; min-width: 0; }
+.why-note { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); color: var(--ink); font-size: 13px; }
+.dates .why-note { order: 1; flex: 1 1 100%; }
 .f-note { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); }
 .new-parent { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
 .new-pup { min-height: 60px; font-size: 18px; border-radius: 14px; }
@@ -969,13 +979,16 @@ button.tl-card:hover { border-color: var(--line-strong); }
 
     <h3>To do, Coming up, reminders and the calendar</h3>
     <p>One set of dated things feeds them all: her events and reminders, and the dates already in her records (a litter due, a heat expected, a fee, deposit or payment due, an answer due, picks opening, a shot due again, a stud trip, a lease). Home sorts what matters now into two boxes. <b>To do</b> needs her: anything overdue, today's to-dos and reminders, and suggestions to act on. <b>Coming up</b> is scheduled and needs nothing yet: the next 7 days, then later. A thing shows once on Home, in To do when it's in both, and a tile leaves out a date a row already gives. An empty box isn't shown; with nothing in either, <b>You're caught up</b>.</p>
-    <p><b>Reminders</b> (Home's "Reminders you set") groups what she set a reminder for into Overdue, Next 7 days and Later; tapping one opens Done, Snooze (tomorrow, 3 days, 1 week or a date) and a way to the dog or litter. Done ones stay on that dog's or litter's history and can be put back. The full <b>Coming up</b> list is everything from today on, a week at a time, go-homes with their times. The <b>Calendar</b> shows every dated thing, a month at a time: dots on a phone, names on desktop; tapping a day lists it, with Add to Google Calendar. <b>Notifications</b> (the bell) lists what families and the server did while she was away, new first; which ones she's told about stays in Setup › Notifications. The kennel name under the brand opens <b>Kennels</b>: hers, with the switch when she runs more than one, and the outside kennels on record.</p>
+    <p><b>Reminders</b> (Home's "Reminders you set") groups what she set a reminder for into Overdue, Next 7 days and Later; tapping one opens Clear reminder, Snooze (tomorrow, 3 days, 1 week or a date) and a way to the dog or litter. Cleared ones stay on that dog's or litter's history and can be put back. The full <b>Coming up</b> list is everything from today on, a week at a time, go-homes with their times. The <b>Calendar</b> shows every dated thing, a month at a time: dots on a phone, names on desktop; tapping a day lists it, with Add to Google Calendar. <b>Notifications</b> (the bell) lists what families and the server did while she was away, new first; which ones she's told about stays in Setup › Notifications. The kennel name under the brand opens <b>Kennels</b>: hers, with the switch when she runs more than one, and the outside kennels on record.</p>
 
     <h3>The Dogs tab</h3>
     <p>Dogs opens on where her program stands, not a table. <b>Count cards</b> come first, each opening its own list: <b>Breeding dogs</b> (dams and sires, co-owned ones included), <b>Next generation</b> (dogs she's keeping to breed: the ones she bred and the ones she bought from outside lines), <b>Pups</b> (every pup not kept, placed or dead, with sold pups still going home listed last until they're delivered; By plan or By litter; the ones she's keeping are in Next generation), <b>Co-owns &amp; leases</b>, <b>On your website</b> (only while a KennelPort site is linked) and <b>At stud</b> (only while stud services are on and a male is offered). A card with nothing to count is hidden. Cards are lenses, not boxes: a co-owned stud counts under all three that fit. Then full-width rows: <b>All my dogs</b> (Sires, Dams, Next generation, Puppies, Retired, Pet &amp; guardian homes, then Co-owns &amp; leases on their own, and the archived link), <b>Current puppies</b> (by litter), <b>Past pups</b> (pups who've gone home, by litter, with the family; delivering a sale moves the pup here unless she switches it off), <b>Guardian homes</b>, <b>Outside studs &amp; dams</b> (studs she's used, females bred to her studs, dogs in pedigrees only) and <b>In memory</b>.</p>
     <p>Every dog list is drawn like People: a round badge with the dog's initial in its sex's color (no photos are kept), the call name, a pill and one line that fits the list (a pup's price and family, a bought dog's kennel and cost, a co-own's terms). A <b>List / Tiles</b> switch on the search bar turns the rows into fact cards, two across on a phone and four on desktop, each with the three or four facts that list is about; the phone remembers the choice. Search and Filter work on every list. Add dog from a list starts in the right place: Co-owns starts a co-owned breeding dog, Outside an external dog, Next generation a dog she's keeping to breed, bought. Filter is <b>Sort &amp; filter</b> on dog lists: name, registered name, breed, oldest or youngest first, status, disposition, on your website first; and Born, Show, Status, Sex, Disposition, Ownership, Dam, Sire and Breed. A pup with a collar shows it as a dot on its badge.</p>
     <p>The old Dogs page's tools keep a door (the owner, 2026-12-01): <b>More</b> (the ⋯ beside Add dog) holds Log events for several dogs; <b>Family tree</b> is a row on Dogs; <b>Export dogs</b> and <b>Pedigrees</b> (paste or upload one) are on Import / Export.</p>
     <p><b>At stud</b> is on every intact male she owns or co-owns that's breeding: Offered to outside females, with the fee, how he's available (natural, chilled, frozen) and who he's open to (any breeder or approved breeders), then his bookings. Only an offered male can be shared, listed on her profile or Kennel Atlas, and booked; turning it off keeps the bookings he has. Studs lists her offered males first.</p>
+
+    <h3>Explanations (the i)</h3>
+    <p>Where breeders read the same word differently and it changes what the app does, an <b>i</b> sits beside the label. A tap opens a line or two under the field; another tap closes it. There’s at most one to a card, and it shows with the answer it’s about: Keeping, a pup’s Registration, Pet home, Lives with, Normal or abnormal, a heat’s Start date, First breeding, Deposits open and Ready to go home.</p>
 
     <h3>Adding and changing a dog</h3>
     <p><b>Add dog</b> asks first what kind of dog it is (Young/future breeding, Current breeding age, an outside dog, a pet or retired dog), which puts the right questions first. A pup she bred isn't added here: <b>Need to add pups?</b> opens Add breeding (the litters she already has listed first), then its Births, a card per pup. A birth date on the wrong side of the kennel's breeding age for that sex asks whether to change the type. An outside dog starts with <b>Whose dog is this?</b>, its owner (needed) and their kennel (optional), each picked or added right there; any other dog of hers asks <b>Did you buy them?</b> (from which kennel, when and the price, which goes in her expenses), the way live's setup records a purchase. Papers and ownership open on request. A call name she already uses gets a warning with a way to that dog, never a block. <b>Edit</b> (on Profile) is the same questions, all open, plus status, the puppy's plan (with its intended registration), ownership, what shows online, and Archive at the bottom, with "Entered by mistake? Delete it" under it (a dog anything points to can't be deleted; it says what, and Archive is the way). Edit also keeps every field live has (the owner, 2026-12-01): notes and Birth date estimated in Who; other registrations and the breeder kennel in Papers; co-owners in In your program; the photos link, health tests on family pages and a female's heats on your website in Online. In Lite the archive row reads <b>Remove from program</b>: Lite's one way a dog leaves, for good, asked plainly first. A <b>pedigree-only</b> dog (an ancestor typed into a pedigree, like Duke) has a Pedigree only pill and only Details and Pedigree; its hub's <b>Bring into use</b> opens Edit with ownership and status empty, to be chosen, and saving makes it one of her dogs. Every dog she owns has a <b>Sale</b> tile (an adult can be sold too: Add sale, or Sell to a breeder; a dog sold before shows its earlier sales under the current one, and a sold or placed dog has its <b>Dog card</b> ready to send); her breeding dogs always have <b>Breedings</b> (the owner, 2026-12-03): one tile for her pairings and litters, grouped Coming (a pairing without its litter yet), Litters, Outside studs (a female's bookings, with Add stud service) and Didn't take, with Find a match for a female. <b>Add breeding</b> (on Breedings, the Breedings tab and the quick add) asks first whether the litter has arrived. Not yet: who, then where it is (Planned with her next heat offered, Bred with the dates and the due date 63 days on, or Confirmed pregnant, which adds the expected litter with its prices and waitlist choice). Arrived: the pairing on record, if any, then the whelp date, the breeding date worked back 63 days for her to confirm (Yes, or No, change it; a pairing's own breeding date is used instead), the puppies, prices and waitlist; saving records the litter and its pairing as Whelped. <b>The litter leads</b> (the owner, 2026-12-03): a pairing with its litter shows only as that litter, so every save of the litter (its parents, its stage, its breeding, due and whelp dates) carries to the pairing. The pairing's own page says it follows its litter, with Open the litter; its Edit shows the parents with Change them on the litter, and a breeding date changed there goes to the litter too (an expected litter's due date moves with it unless she set the due date herself); its stage can only end it (Not pregnant, Failed, Cancelled) while the litter is expected. The litter's Edit has its parents. Archived litters keep their pairing out of Coming. Where a header has its own add, it reads <b>+ New</b> (the header says what), page bars too (Dogs, Breedings, Sales). Litters and pairings list <b>newest first</b>: a litter by its whelp date (or due date), a pairing by its breeding date (or planned, or due). The <b>Litters</b> tab is called <b>Breedings</b> too: its lists are Litters, Pairings, <b>Active dams</b> (live's Active breeding: her females' heats and pregnancies) and Lines. <b>Marking whelped</b> (the stage, Mark whelped, Done whelping, or a pairing moved to Whelped) asks when they were born: Today, Yesterday or an earlier date, never filled in by itself. A male's <b>At stud</b> has Add booking. Every dog she owns in Pro has <b>Contracts</b>: every contract naming it, under a header for each kind it has (Sale, Co-own, Lease, Foster, Stud service, Other), each opening to see, change or send; a co-own or lease is the first row under its kind, the page the co-owner sees; New contract (and + New on each kind's header) starts with the dog filled in. Until Firma is connected, Contracts, the contract and Send for signature offer <b>Connect Firma</b>, which opens its account (Accounts › Firma, Connect or Disconnect). A contract waiting on a signature shows in the dog's Needs you, and every contract links back to its dog. <b>Shows &amp; titles</b> has the titles she holds (each opens to change or remove; Add title), where each title stands (points, majors, judges and champions defeated against what it needs, counted from the results), and every show result, upcoming ones first, each opening its event; Add show is Add event with Show picked, so results are in History too. <b>Expenses</b> opens Financials' entries filtered to the dog. <b>Add event</b> starts with what it is: the four she adds most, then the rest by kind; types that don't fit the dog are left out (no heat cycle for a male). Each type asks its own questions, a cost becomes an expense, and Remind me puts it in Reminders (a vaccination offers "when it's due again"). Health tests go through <b>Log a test</b>: what's still to do first, then her usual tests; the name says how it's filed, the result is chips plus her own, and Overall (Normal or Abnormal) decides what families see. The <b>Pedigree</b> shows 3, 4 or 5 generations; tapping a dog shows its own, and + on a gap adds the missing parent. A <b>Dog card</b> shows who it went to, exactly what travels and what never does, and sends it again.</p>
@@ -1761,10 +1774,10 @@ const TAB_OF = { whelppup: 'litters', whelpdone: 'litters', adddoc: 'more', tagd
 let hist = [{ s: 'home' }];
 const top = () => hist[hist.length - 1];
 function saveScroll() { top().y = $('#screen').scrollTop; }
-function push(entry) { ui.selOpen = null; ui.menu = null; saveScroll(); hist.push(entry); if (hist.length > 60) hist.shift(); render(); $('#screen').scrollTop = 0; }
+function push(entry) { ui.selOpen = null; ui.why = null; ui.menu = null; saveScroll(); hist.push(entry); if (hist.length > 60) hist.shift(); render(); $('#screen').scrollTop = 0; }
 function go(tab) { if (top().s === tab && hist.length) { $('#screen').scrollTop = 0; return; } push({ s: tab }); }
 function open(spec) { const i = spec.indexOf(':'); const s = i < 0 ? spec : spec.slice(0, i), p = i < 0 ? undefined : spec.slice(i + 1); push({ s, p }); }
-function back() { ui.selOpen = null; if (hist.length > 1) { hist.pop(); render(); $('#screen').scrollTop = top().y || 0; } }
+function back() { ui.selOpen = null; ui.why = null; if (hist.length > 1) { hist.pop(); render(); $('#screen').scrollTop = top().y || 0; } }
 function currentTab() { for (let i = hist.length - 1; i >= 0; i--) { const t = TAB_OF[hist[i].s]; if (t) return t; } return 'home'; }
 
 /* header: back arrow on every screen after the first */
@@ -3237,7 +3250,7 @@ S.dogsec = (p) => {
     const s = SALES.find((v) => v.pup === d.name), past = ENDED_SALES.filter((v) => v.pup === d.name), pup = d.status === 'puppy';
     const sellRows = pup ? '' : `<section class="card"><div class="rows">${row({ ic: 'send', t: 'Sell to a breeder', s: `${d.name}, the papers and the pedigree go to their KennelOS or a status page`, go: `senddog:${d.id}` })}</div></section>`;
     body = (s ? saleScreen(s, d)
-      : pup ? `${empty('tag', d.disp === 'keeping' ? `${d.name} is staying in your program.` : d.disp === 'placed' ? `${d.name} went home${d.to ? ` with the ${esc(d.to.replace(/ family$/, ''))} family` : ''}.` : `${d.name} has no family yet.`, d.disp === 'keeping' ? 'Sell instead' : d.disp === 'placed' ? '' : 'Add sale', `addsale:${d.id}`)}${d.disp === 'placed' ? `<section class="card"><div class="rows">${row({ ic: 'send', t: info(d).card ? 'Dog card' : 'Send a dog card', s: info(d).card || `${d.name}'s records and pedigree to the new owner`, go: `dogcard:${d.id}` })}</div></section>` : ''}`
+      : pup ? `${empty('tag', d.disp === 'keeping' ? `${d.name} is staying in your program.` : d.disp === 'placed' ? `${d.name} found a home${d.to ? ` with the ${esc(d.to.replace(/ family$/, ''))} family` : ''}.` : `${d.name} has no family yet.`, d.disp === 'keeping' ? 'Sell instead' : d.disp === 'placed' && d.to ? '' : 'Add sale', `addsale:${d.id}`)}${d.disp === 'placed' ? `<section class="card"><div class="rows">${row({ ic: 'send', t: info(d).card ? 'Dog card' : 'Send a dog card', s: info(d).card || `${d.name}'s records and pedigree to the new owner`, go: `dogcard:${d.id}` })}</div></section>` : ''}`
       : `${empty('tag', `Selling ${d.name}? Add the sale to take a deposit, send the contract and track payments.`, 'Add sale', `addsale:${d.id}`)}${sellRows}`)
       + (past.length ? `<div class="group-label">Earlier sales</div><section class="card"><div class="rows">${past.map((v) => row({ ic: 'tag', tone: 'gray', t: `${d.name} → ${esc(personOf(v.fam)?.n || '')}`, extra: pill([SALE_STAGES.find((x) => x[0] === v.status)[1], 'gray']), s: `Sold ${fmt(v.date)} · ended ${fmt(v.endedOn)}${v.endNote ? ` · ${esc(v.endNote)}` : ''}`, go: `saleended:${ENDED_SALES.indexOf(v)}` })).join('')}</div></section>` : '');
   } else if (k === 'breedings' || k === 'litters' || k === 'pairings') {
@@ -3602,7 +3615,7 @@ S.littersec = (p) => {
     const sold = SALES.filter((s) => saleDog(s)?.litter === l.id).sort((a, b) => when(a).localeCompare(when(b)));
     body = `<section class="card hub-head"><div class="hub-reg">Ready to go home ${l.ready ? wday(l.ready) : 'not set'}</div>
         <div class="hub-line">${l.whelp && l.ready ? `${Math.round(days(l.whelp, l.ready) / 7)} weeks old · ` : ''}contracts fill their ready date from this</div>
-        ${rOpen ? `<div class="q-edit sa-edit" style="padding:6px 0 0"><div class="form-stack"><div class="dates">${fIn('ready', 'Ready to go home', { type: 'date' })}</div></div><div class="sa-btns"><button type="button" class="chip" data-pact="ready">Cancel</button><button type="button" class="chip go" data-ghdo="ready|${l.id}">Save</button></div></div>`
+        ${rOpen ? `<div class="q-edit sa-edit" style="padding:6px 0 0"><div class="form-stack"><div class="dates">${fIn('ready', 'Ready to go home', { type: 'date', why: 'gohome' })}</div></div><div class="sa-btns"><button type="button" class="chip" data-pact="ready">Cancel</button><button type="button" class="chip go" data-ghdo="ready|${l.id}">Save</button></div></div>`
           : `<button type="button" class="set-link" data-pact="ready">${icon('calendar-clock')}Change ready date</button>`}</section>
       ${sold.map((s) => ghCard(s, saleDog(s), { inLitter: 1 })).join('') || '<p class="lede">No puppies from this litter are sold yet.</p>'}
       ${setLink('Edit checklist', 'ghlist')}`;
@@ -3650,7 +3663,7 @@ S.littersec = (p) => {
     if (pupAdj.length && !wk.length) wk.push(['both', ruledPrice(l, 'female')]);
     body = `${wk.length ? `<section class="card app-card"><div class="group-label">From your price rules</div>${(wk.length === 2 && workingLine(wk[0][1]) === workingLine(wk[1][1]) ? [['both', wk[0][1]]] : wk).map(([x, w]) => `<p class="rule-work"><span>${x === 'both' ? 'Both' : x === 'male' ? 'Male' : 'Female'}</span>${workingLine(w)}</p>`).join('')}${pupAdj.map(([d, st]) => `<p class="rule-work"><span>${esc(d.name)}</span>${st.map(([n, a]) => `${esc(n)} ${a < 0 ? money(a) : `+${money(a)}`}`).join(' · ')}</p>`).join('')}${wk.some(([, w]) => w.maybe.length) ? '<p class="f-hint">Families see the range until the birth.</p>' : ''}</section>` : ''}
       <section class="card"><div class="rows">${[...LP_Q.slice(0, 2), ['split', 'Deposit and full registration', ['Same for both sexes', 'Different by sex']], ...(l.prices?.split === 'Different by sex' ? LP_SPLIT : LP_Q.slice(2))].map(([k, label, opts]) => lpRow(l, k, label, opts)).join('')}${COVER.show !== 'none' ? lpRow(l, 'cover', 'Payment costs on the price', ['None', '2%', '3%', '$75']) : ''}</div></section>
-      ${(() => { const fmD = formFor('litdates:' + l.id, () => ({ open: l.depOpen || (l.whelp ? addDays(l.whelp, 35) : ''), time: l.openTime || '19:00', ready: l.ready || (l.whelp ? addDays(l.whelp, 56) : l.due ? addDays(l.due, 56) : '') })); return formCard('Dates', `<div class="dates">${fIn('open', 'Deposits open', { type: 'date' })}${fIn('time', 'Picks open at', { type: 'time' })}</div><small class="f-hint">Prefilled from your timing. Ready to go home: ${l.ready ? wday(l.ready) : 'not set'} · <button type="button" class="link" data-open="littersec:${l.id}|gohome">Change in Go-home</button></small><div class="sa-btns"><button type="button" class="chip go" data-ldsave="${l.id}">Save dates</button></div>`); })()}
+      ${(() => { const fmD = formFor('litdates:' + l.id, () => ({ open: l.depOpen || (l.whelp ? addDays(l.whelp, 35) : ''), time: l.openTime || '19:00', ready: l.ready || (l.whelp ? addDays(l.whelp, 56) : l.due ? addDays(l.due, 56) : '') })); return formCard('Dates', `<div class="dates">${fIn('open', 'Deposits open', { type: 'date', why: 'depopen' })}${fIn('time', 'Picks open at', { type: 'time' })}</div><small class="f-hint">Prefilled from your timing. Ready to go home: ${l.ready ? wday(l.ready) : 'not set'} · <button type="button" class="link" data-open="littersec:${l.id}|gohome">Change in Go-home</button></small><div class="sa-btns"><button type="button" class="chip go" data-ldsave="${l.id}">Save dates</button></div>`); })()}
       ${sold ? `<p class="f-hint">Existing sales (${sold}) keep their prices.</p>` : ''}
       <button type="button" class="set-link" data-open="pricing">${icon('settings')}Edit default pricing</button>`;
   } else {
@@ -3936,11 +3949,11 @@ FDEF.upcoming = { date: 'Date', dd: ['Type'], items: () => agenda().filter((a) =
 /* a reminder: the row opens it; Done and Snooze sit under it when it's open */
 function remRow(a) {
   const open = ui.remOpen === a.id, b = remBucket(a);
-  const tag = a.done ? pill([`Done ${short(a.done)}`, 'gray']) : b === 'overdue' ? pill(['Overdue', 'red']) : b === 'soon' ? pill([days(TODAY, a.due) <= 1 ? whenText(a) : `${days(TODAY, a.due)} days`, 'amber']) : '';
+  const tag = a.done ? pill([`Cleared ${short(a.done)}`, 'gray']) : b === 'overdue' ? pill(['Overdue', 'red']) : b === 'soon' ? pill([days(TODAY, a.due) <= 1 ? whenText(a) : `${days(TODAY, a.due)} days`, 'amber']) : '';
   let edit = '';
-  if (open && a.done) edit = `<div class="q-edit"><button type="button" class="chip" data-rem="undo|${a.id}">${icon('history')}Mark not done</button><button type="button" class="chip" data-open="${a.go}">Open ${esc(a.t.split(' · ')[0])}</button></div>`;
+  if (open && a.done) edit = `<div class="q-edit"><button type="button" class="chip" data-rem="undo|${a.id}">${icon('history')}Bring it back</button><button type="button" class="chip" data-open="${a.go}">Open ${esc(a.t.split(' · ')[0])}</button></div>`;
   else if (open) edit = `<div class="q-edit">
-      <button type="button" class="chip go" data-rem="done|${a.id}">${icon('check')}Done</button>
+      <button type="button" class="chip go" data-rem="done|${a.id}">${icon('check')}Clear reminder</button>
       ${[[1, 'Tomorrow'], [3, '3 days'], [7, '1 week']].map(([n, l]) => `<button type="button" class="chip" data-rem="snooze|${a.id}|${n}">${l}</button>`).join('')}
       ${ui.remDate === a.id ? `<div class="fbar-top"><label>${icon('calendar-days')}<input type="date" id="rem-date" min="${TODAY}" value="${addDays(TODAY, 14)}" aria-label="Snooze until"></label><button type="button" class="fbtn" data-rem="date|${a.id}">Snooze</button></div>` : `<button type="button" class="chip" data-rem="pick|${a.id}">Pick a date</button>`}
       <button type="button" class="chip" data-open="${a.go}">Open ${esc(a.t.split(' · ')[0])}</button>
@@ -3952,10 +3965,10 @@ S.reminders = () => {
   const all = agenda().filter((a) => a.rem && (tab === 'done' ? a.done : !a.done));
   const shown = applyF('reminders', all);
   const pending = agenda().filter((a) => a.rem && !a.done).length;
-  let body = `<div class="tabs" role="tablist">${[['pending', `To do`, pending], ['done', 'Done']].map(([k, l, n]) => `<button type="button" role="tab" data-remtab="${k}" aria-selected="${tab === k}">${l}${n ? ` <span class="tab-n">${n}</span>` : ''}</button>`).join('')}</div>
+  let body = `<div class="tabs" role="tablist">${[['pending', `To do`, pending], ['done', 'Cleared']].map(([k, l, n]) => `<button type="button" role="tab" data-remtab="${k}" aria-selected="${tab === k}">${l}${n ? ` <span class="tab-n">${n}</span>` : ''}</button>`).join('')}</div>
     ${filterBar('reminders', { placeholder: 'Search reminders', shown: shown.length, total: all.length })}`;
   if (tab === 'done') {
-    body += shown.length ? `<section class="card"><div class="rows">${shown.sort((a, b) => b.done.localeCompare(a.done)).map(remRow).join('')}</div></section>` : empty('circle-check', 'No completed reminders.');
+    body += shown.length ? `<section class="card"><div class="rows">${shown.sort((a, b) => b.done.localeCompare(a.done)).map(remRow).join('')}</div></section>` : empty('circle-check', 'No cleared reminders.');
   } else {
     const groups = [['overdue', 'Overdue', 'circle-alert'], ['soon', 'Next 7 days', 'calendar-check'], ['later', 'Later', 'calendar-days']];
     body += groups.map(([k, l, ic]) => { const list = shown.filter((a) => remBucket(a) === k).sort((a, b) => a.due.localeCompare(b.due)); return list.length ? `<section class="card"><div class="section-h"><h2>${icon(ic)}${l}</h2><span class="fcount">${list.length}</span></div><div class="rows">${list.map(remRow).join('')}</div></section>` : ''; }).join('')
@@ -4089,7 +4102,26 @@ document.addEventListener('input', () => setTimeout(() => {
   document.querySelectorAll('#screen [data-bad]').forEach((n) => { if (!left.includes(n.dataset.bad)) { n.removeAttribute('aria-invalid'); delete n.dataset.bad; } });
 }));
 const hasText = (v) => String(v ?? '').trim() !== '';
-const fIn = (k, label, { type = 'text', ph = '', hint = '', req } = {}) => `<label>${req ? `<span>${label} <span class="req" aria-label="required">*</span></span>` : label}<input data-fv="${k}" type="${type}" value="${fv(k)}"${ph ? ` placeholder="${esc(ph)}"` : ''} autocomplete="off"${type === 'number' ? ' inputmode="decimal" step="any"' : ''}${needBad(k)}>${hint ? `<small>${hint}</small>` : ''}${needNote(k)}</label>`;
+/* the explanations (owner, 2026-12-31): only where breeders read the same word differently and it
+   changes what the app does. At most one to a card, shown with the answer it's about, opened by a tap. */
+const WHY = {
+  keeping: ['Keeping', 'Staying as a breeding prospect. For a pup held for a buyer, add a sale.'],
+  intreg: ['Registration', 'What the pup is sold with. Sets its price and which families it’s offered to.'],
+  pethome: ['Pet home', 'Living in a pet home. Care reminders stop.'],
+  lives: ['Lives with', 'Heat and monthly care reminders are only for dogs living here.'],
+  normal: ['Normal or abnormal', 'Mark it Normal to show it to families when only normal results are shared.'],
+  heat: ['Start date', 'Use the first day of bleeding, the same way each time. Testing days and her next heat count from it.'],
+  bred: ['First breeding', 'The due date counts 63 days from here. If ovulation was timed, change Due to match.'],
+  brednew: ['First breeding', 'The due date counts 63 days from here. If ovulation was timed, change it once this is saved.'],
+  bredlit: ['First breeding', 'The due date counts 63 days from here. If ovulation was timed, change the due date on the litter.'],
+  depopen: ['Deposits open', 'Shows on the website and sends you a reminder. It doesn’t open picks.'],
+  gohome: ['Ready to go home', 'The earliest pickup day. Later stays and boarding count from it.'],
+};
+const whyI = (w) => `<button type="button" class="why-i" data-why="${w}" aria-expanded="${ui.why === w}" aria-label="About ${WHY[w][0]}">${icon('info')}</button>`;
+const whyNote = (w) => (w && ui.why === w ? `<p class="why-note">${WHY[w][1]}</p>` : '');
+const whyLabel = (label, w) => (w ? `<div class="why-h"><div class="group-label">${label}</div>${whyI(w)}</div>` : `<div class="group-label">${label}</div>`);
+const fIn = (k, label, { why, ...o } = {}) => (why ? `<div class="why-f"><div class="why-h"><label for="fw-${k}">${label}</label>${whyI(why)}</div><input id="fw-${k}" data-fv="${k}" type="${o.type || 'text'}" value="${fv(k)}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''} autocomplete="off"${needBad(k)}>${needNote(k)}</div>${whyNote(why)}` : fInput(k, label, o));
+const fInput = (k, label, { type = 'text', ph = '', hint = '', req } = {}) => `<label>${req ? `<span>${label} <span class="req" aria-label="required">*</span></span>` : label}<input data-fv="${k}" type="${type}" value="${fv(k)}"${ph ? ` placeholder="${esc(ph)}"` : ''} autocomplete="off"${type === 'number' ? ' inputmode="decimal" step="any"' : ''}${needBad(k)}>${hint ? `<small>${hint}</small>` : ''}${needNote(k)}</label>`;
 const fText = (k, label, ph = '') => `<label>${label}<textarea data-fv="${k}" rows="2"${ph ? ` placeholder="${esc(ph)}"` : ''}${needBad(k)}>${fv(k)}</textarea>${needNote(k)}</label>`;
 /* every dropdown is hers (D31): the choice shows on a button; tapping it opens the list in the
    page, groups as small headings, the current one ticked. Never the phone's own picker. */
@@ -4112,17 +4144,17 @@ const fSwitch = (k, label, onV, offV) => { const on = ui.form[k] === onV; return
    disabled option shows why in its line */
 const radioList = (items) => `<div class="radios">${items.map(({ t, sub, on, attr, off }) => `<button type="button" class="radio" role="radio" aria-checked="${!!on}"${off ? ' disabled' : ''} ${attr}><span class="radio-dot"></span><span class="radio-t">${esc(t)}${sub ? `<small>${sub}</small>` : ''}</span></button>`).join('')}</div>`;
 const fRadio = (k, label, opts) => `<div class="f-group" role="radiogroup"${label ? ` aria-label="${esc(label)}"` : ''}>${label ? `<div class="group-label">${label}</div>` : ''}${radioList(opts.map(([v, t, sub, off]) => ({ t, sub, off, on: String(ui.form[k]) === String(v), attr: `data-fc="${k}|${esc(v)}"` })))}</div>`;
-const fChips = (k, label, opts, { own, multi, toggle } = {}) => {
+const fChips = (k, label, opts, { own, multi, toggle, why } = {}) => {
   if (opts.length === 2 && !own && !multi && !toggle && !(OWN_OPTS[k] || []).length) {
     const two = opts.map((o) => (Array.isArray(o) ? o : [o, o]));
     const yes = two.find(([, t]) => /^(yes|on)$/i.test(t)), no = two.find(([, t]) => /^(no|off)$/i.test(t));
     if (yes && no && label) return fSwitch(k, label, yes[0], no[0]);
-    return `<div class="f-group">${label ? `<div class="group-label">${label}</div>` : ''}${fSeg(k, two, label)}${needNote(k)}</div>`;
+    return `<div class="f-group">${label ? whyLabel(label, why) : ''}${fSeg(k, two, label)}${whyNote(why)}${needNote(k)}</div>`;
   }
   opts = [...opts, ...(OWN_OPTS[k] || []).filter((v) => !opts.some((o) => (Array.isArray(o) ? o[0] : o) === v))];
   const on = (v) => (multi ? (ui.form[k] || []).includes(v) : ui.form[k] === v);
   const list = own && ui.form[k] && !multi && !opts.some((o) => (Array.isArray(o) ? o[0] : o) === ui.form[k]) ? [...opts, ui.form[k]] : opts;
-  return `<div class="f-group">${label ? `<div class="group-label">${label}</div>` : ''}<div class="chips wrap">${list.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<button type="button" class="chip" data-fc="${k}|${esc(v)}${multi ? '|multi' : toggle ? '|toggle' : ''}" aria-pressed="${on(v)}">${esc(t)}</button>`; }).join('')}${own ? (ui.form._own === k ? `<span class="fbar-top own-in"><label><input id="own-${k}" placeholder="Type your own" autocomplete="off" aria-label="${esc(label)}: add your own"></label><button type="button" class="fbtn" data-fown="${k}">Add</button></span>` : `<button type="button" class="chip own" data-fother="${k}" aria-label="Add your own" title="Add your own">${icon('plus')}</button>`) : ''}</div>${needNote(k)}</div>`;
+  return `<div class="f-group">${label ? whyLabel(label, why) : ''}<div class="chips wrap">${list.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<button type="button" class="chip" data-fc="${k}|${esc(v)}${multi ? '|multi' : toggle ? '|toggle' : ''}" aria-pressed="${on(v)}">${esc(t)}</button>`; }).join('')}${own ? (ui.form._own === k ? `<span class="fbar-top own-in"><label><input id="own-${k}" placeholder="Type your own" autocomplete="off" aria-label="${esc(label)}: add your own"></label><button type="button" class="fbtn" data-fown="${k}">Add</button></span>` : `<button type="button" class="chip own" data-fother="${k}" aria-label="Add your own" title="Add your own">${icon('plus')}</button>`) : ''}</div>${whyNote(why)}${needNote(k)}</div>`;
 };
 const formCard = (title, inner, sub = '') => `<section class="card app-card">${title ? `<div class="f-head"><h2>${title}</h2>${sub ? `<span>${sub}</span>` : ''}</div>` : ''}<div class="form-stack">${inner}</div></section>`;
 /* the receipt field (live's receiptCapture, plan §5.5): a photo, or a PDF (D39), read on the
@@ -4281,14 +4313,14 @@ function dogOwnerSave(name, p = '') {
 function dogProgram(d) {
   const f = ui.form, own = f.status !== 'external_reference';
   return formCard('In your program', `
-    ${d ? fChips('status', 'Status', Object.entries(STATUS).map(([k, [l]]) => [k, l])) : ''}
+    ${d ? fChips('status', 'Status', Object.entries(STATUS).map(([k, [l]]) => [k, l]), { why: f.status === 'pet_home' && 'pethome' }) : ''}
     ${d && (f.status === 'deceased' || f.died) ? `<div class="dates">${fIn('died', 'Date of death', { type: 'date' })}</div>` : ''}
-    ${f.status === 'puppy' ? fChips('disp', 'Disposition', Object.entries(DISP).map(([k, [l]]) => [k, l])) : ''}
-    ${f.status === 'puppy' && !['keeping', 'placed'].includes(f.disp) ? fChips('intreg', 'Intended registration', [['', 'Not set'], ['limited', 'Limited'], ['full', 'Full']]) : ''}
+    ${f.status === 'puppy' ? fChips('disp', 'Disposition', Object.entries(DISP).map(([k, [l]]) => [k, l]), { why: f.disp === 'keeping' && 'keeping' }) : ''}
+    ${f.status === 'puppy' && !['keeping', 'placed'].includes(f.disp) ? fChips('intreg', 'Intended registration', [['', 'Not set'], ['limited', 'Limited'], ['full', 'Full']], { why: 'intreg' }) : ''}
     ${own ? fChips('ownership', 'Ownership', ['Owned', 'Co-owned', ...(FEAT.foster || f.ownership === 'Fostered' ? ['Fostered'] : []), 'Leased', 'Guardian home']) : d ? dogOwnerFields() : ''}
     ${own && f.ownership === 'Fostered' ? fSel('fowner', 'Owner', [['', 'Pick them'], ...fosterPartners()]) + '<p class="f-note">' + icon('info') + '<span>A pup from a foster litter, yours to sell. It goes on its litter’s kennel, its waitlist and its website. The foster partner is the owner.</span></p>' : ''}
     ${own && f.ownership && !['Owned', 'Fostered'].includes(f.ownership) ? fIn('coowners', f.ownership === 'Guardian home' ? 'Guardian family' : 'Co-owners', { ph: 'Select a contact' }) : ''}
-    ${own ? fIn('lives', 'Lives with', { ph: 'On site' }) : ''}`);
+    ${own ? fIn('lives', 'Lives with', { ph: 'On site', why: ['active_breeding', 'retired_breeding'].includes(f.status) && 'lives' }) : ''}`);
 }
 function dogOnline() {
   const f = ui.form;
@@ -4314,7 +4346,7 @@ S.adddog = (p) => {
   const f = formFor('adddog:' + (p || ''), () => dogInit(null, mode === 'parent' ? { kind: 'outside', status: 'external_reference', sex: psex } : ADD_PRESET[mode] || {}));
   let body = '';
   if (mode === 'parent') body += `<div class="stub-note">${icon('git-fork')}<span>${psex === 'm' ? 'Sire' : 'Dam'} of ${pedName(child)}</span></div>`;
-  else body += `<section class="card app-card">${fChips('kind', 'Type', KINDS)}${f.kind === 'other' ? fChips('status', 'Which?', [['pet_home', 'Pet home'], ['retired_breeding', 'Retired']]) : ''}<button type="button" class="set-link" data-open="addbreeding:pups">${icon('baby')}Need to add pups?</button></section>`;
+  else body += `<section class="card app-card">${fChips('kind', 'Type', KINDS)}${f.kind === 'other' ? fChips('status', 'Which?', [['pet_home', 'Pet home'], ['retired_breeding', 'Retired']], { why: f.status === 'pet_home' && 'pethome' }) : ''}<button type="button" class="set-link" data-open="addbreeding:pups">${icon('baby')}Need to add pups?</button></section>`;
   if (f.kind) {
     body += (f.kind === 'outside' ? formCard('Whose dog is this?', dogOwnerFields()) : dogBought()) + dogWho(null) + dogFamily(null);
     body += f.more ? dogPapers() + (f.kind === 'outside' ? '' : dogProgram(null)) : `<button type="button" class="set-link more-link" data-fc="more|1">${icon('plus')}More fields</button>`;
@@ -4434,7 +4466,7 @@ S.addevent = (p) => {
   return {
     bar: bar(t[1], { sub: subj }),
     body: `<button type="button" class="type-now" data-fc="type|">${`<span class="row-ic ${t[3]}">${icon(t[2])}</span>`}<span>${t[1]}</span><span class="link">Change</span></button>
-      ${formCard('', `<div class="dates">${fIn('d', EV_SPAN.includes(f.type) ? 'Start date' : 'Date', { type: 'date' })}${EV_SPAN.includes(f.type) ? fIn('end', 'End date', { type: 'date', hint: 'Blank while it’s still going' }) : fIn('cost', 'Cost ($)', { type: 'number' })}</div>${EV_SPAN.includes(f.type) ? fIn('cost', 'Cost ($)', { type: 'number' }) : ''}${evExtras(f, f.type)}${q}${EV_SPAN.includes(f.type) ? '' : evDoneBox(f)}${fText('notes', 'Notes')}`)}
+      ${formCard('', `<div class="dates">${fIn('d', EV_SPAN.includes(f.type) ? 'Start date' : 'Date', { type: 'date', why: f.type === 'heat_cycle' && 'heat' })}${EV_SPAN.includes(f.type) ? fIn('end', 'End date', { type: 'date', hint: 'Blank while it’s still going' }) : fIn('cost', 'Cost ($)', { type: 'number' })}</div>${EV_SPAN.includes(f.type) ? fIn('cost', 'Cost ($)', { type: 'number' }) : ''}${evExtras(f, f.type)}${q}${EV_SPAN.includes(f.type) ? '' : evDoneBox(f)}${fText('notes', 'Notes')}`)}
       ${formCard('Receipt', rcptField('cost,-,-,-', 'With a cost, the receipt goes on its expense. It reads the amount if the cost is blank.'))}
       <section class="card app-card">${fChips('remind', 'Remind me', vacc ? [['vacc', `At expiry (${f.good === '1 year' ? '1 yr' : '3 yr'})`], ...REMIND] : REMIND)}
         ${f.remind === 'pick' ? `<div class="dates">${fIn('remindOn', 'On', { type: 'date' })}</div>` : ''}
@@ -4493,7 +4525,7 @@ S.logtest = (spec) => {
       <section class="card app-card">${fChips('name', 'Test', names, { own: 1 })}
         ${f.name ? `${fChips('kind', 'Category', Object.entries(TEST_KIND).map(([k, l]) => [k, l]))}` : ''}</section>
       ${f.name ? `${formCard('Result', `${fChips('result', '', RESULTS[kind], { own: 1 })}
-        ${fChips('outcome', 'Normal or abnormal?', [['Normal', 'Normal'], ['Abnormal', 'Abnormal']])}`)}
+        ${fChips('outcome', 'Normal or abnormal?', [['Normal', 'Normal'], ['Abnormal', 'Abnormal']], { why: FEAT.waitlistOnline && d.status !== 'puppy' && 'normal' })}`)}
       ${formCard('', `<div class="dates">${fIn('d', 'Date', { type: 'date' })}${fIn('cost', 'Cost ($)', { type: 'number' })}</div>
         ${fIn('lab', kind === 'dna' ? 'Lab' : 'Vet or clinic', { ph: kind === 'dna' ? 'Embark, Wisdom, Paw Print…' : 'Hartland Animal Hospital' })}
         ${fIn('cert', 'Certificate number')}
@@ -4650,7 +4682,7 @@ S.addpairing = (p) => {
       ${f.status === 'Planned'
         ? formCard('When', `${heat ? fChips('d', '', [[heat.due, `Next heat (est. ${short(heat.due)})`]], { toggle: 1 }) : ''}<div class="dates">${fIn('d', 'Planned for', { type: 'date' })}</div>
             ${fChips('method', 'Method', METHODS)}`)
-        : formCard('Breeding', `<div class="dates">${fIn('d', 'First breeding', { type: 'date' })}${fIn('d2', 'Again on', { type: 'date' })}</div>
+        : formCard('Breeding', `<div class="dates">${fIn('d', 'First breeding', { type: 'date', why: 'brednew' })}${fIn('d2', 'Again on', { type: 'date' })}</div>
             ${fChips('method', 'Method', METHODS)}
             ${due ? `<p class="f-note">${icon('baby')}<span>Est. due date: <b>${wday(due)}</b></span></p>` : ''}`)}
       ${FEAT.waitlistOnline ? `<section class="card app-card">${fChips('web', 'List on website as upcoming litter', [['yes', 'Yes'], ['no', 'Not yet']])}</section>` : ''}
@@ -4757,7 +4789,7 @@ S.addbreeding = (pid) => {
     body = `${who}<section class="card app-card">${fChips('status', 'Where it is', Object.keys(BR_ST))}</section>
       ${f.status === 'Planned'
         ? formCard('When', `${heat ? fChips('d', '', [[heat.due, `Next heat (est. ${short(heat.due)})`]], { toggle: 1 }) : ''}<div class="dates">${fIn('d', 'Planned for', { type: 'date' })}</div>${fChips('method', 'Method', METHODS)}`)
-        : formCard('Breeding', `<div class="dates">${fIn('d', 'First breeding', { type: 'date' })}${fIn('d2', 'Again on', { type: 'date' })}</div>${fChips('method', 'Method', METHODS)}
+        : formCard('Breeding', `<div class="dates">${fIn('d', 'First breeding', { type: 'date', why: 'brednew' })}${fIn('d2', 'Again on', { type: 'date' })}</div>${fChips('method', 'Method', METHODS)}
             ${due ? `<p class="f-note">${icon('baby')}<span>Due about <b>${wday(due)}</b> (63 days)</span></p>` : ''}`)}
       ${f.status === 'Confirmed pregnant' ? `${prices}${wl}<p class="f-hint">Saving adds the expected litter to Litters${due ? `, due ${short(due)}` : ''}.</p>` : ''}
       ${FEAT.waitlistOnline ? `<section class="card app-card">${fChips('web', 'List on website as upcoming litter', [['yes', 'Yes'], ['no', 'Not yet']])}</section>` : ''}
@@ -4813,7 +4845,7 @@ function breedSave() {
   const q = PAIRINGS.find((x) => x.dam === dam && x.sire === sire && x.status[0] === 'Whelped' && (!pr || x === pr));
   const nl = LITTERS[LITTERS.length - 1], line = `Whelped ${short(f.wd)}${litPupN(nl)}`;
   if (q) Object.assign(q, { bred: q.bred || bred, bred2: q.bred2 || f.bred2 || '', s: line });
-  else PAIRINGS.unshift({ id: 'p' + Date.now(), dam, sire, status: ['Whelped', 'green'], s: line, bred, bred2: f.bredOk === 'no' ? f.bred2 : '', method: 'Natural', notes: '' });
+  else PAIRINGS.unshift({ id: 'p' + Date.now(), dam, sire, status: ['Whelped', 'green'], s: line, bred, bred2: f.bredOk === 'no' ? f.bred2 : '', method: '', notes: '' });
   nl.pair = (q || PAIRINGS[0]).id; nl.bred = nl.bred || bred;
   if (forPups) { replaceWith(`littersec:${nl.id}|births`); toast('Litter added. Now add each pup'); }
 }
@@ -4839,7 +4871,7 @@ function whelpStart(pr) {
     ...(f.from && expecting() ? [[pr ? 'from' : 'dam', `${esc(expecting().dam)} already has a litter expected, by ${esc(expecting().sire)}. Tap it above.`]] : [])
   ]) || (!pr && parentAsks())) return;
   const made = pr ? [] : makeParents();
-  if (!pr) { pr = { id: 'p' + Date.now(), dam: pedName(f.dam), sire: pedName(f.sire), method: 'Natural', notes: '' }; PAIRINGS.unshift(pr); }
+  if (!pr) { pr = { id: 'p' + Date.now(), dam: pedName(f.dam), sire: pedName(f.sire), method: '', notes: '' }; PAIRINGS.unshift(pr); }
   const l = { id: 'l' + Date.now(), pair: pr.id, dam: pr.dam, sire: pr.sire, fresh: 1, nick: '', status: ['Expected', 'blue'], bred: pr.bred || '', due: pr.due || (pr.bred ? addDays(pr.bred, 63) : TODAY), prices: {}, note: 'Whelping' };
   LITTERS.push(l); pr.status = ['Confirmed pregnant', 'green']; syncPairing(l);
   ui.formSpec = null; replaceWith(`littersec:${l.id}|births`); if (made.length) toast(`${andList(made)} added to your dogs`);
@@ -9169,13 +9201,14 @@ const balancesDue = () => SALES.filter((s) => saleTotal(s) > s.paid);
 /* a stage's tiles: [icon, title, subline, opens] */
 function stageTiles(k) {
   const ct = LITTERS.find((l) => l.id === 'ct' && l.status[0] === 'Expected' && !whelpingNow(l)), due = balancesDue();
+  const left = DOGS.filter((d) => d.litter === 'wa' && d.disp === 'available' && !SALES.some((s) => s.pup === d.name)).length;
   const T = {
     between: [['flame', 'Heat watch', 'Juniper is next', 'dog:juniper'], ['git-fork', 'Pair check', 'Juniper × Gunnar', 'lines'], ['stethoscope', 'Health tests', '2 due this month', 'dogs']],
     planning: [['git-fork', 'Pair check', 'Juniper × Gunnar', 'lines'], ['flame', 'Heat log', 'Juniper is next', 'dog:juniper']],
     bred: [['baby', `Day ${days('2026-11-12', TODAY)} of 63`, 'Juniper', 'pairing:jg']],
     expecting: ct ? [['baby', `Day ${days(ct.bred, TODAY)} of 63`, 'Clover', 'litter:ct'], ['clipboard-list', 'Whelping prep', 'Box set-up Dec 1', 'litter:ct']] : [],
     newborns: !litterIn('wa') ? [] : [['scale', 'Weigh puppies', `Last weighed ${weighedOn}`, 'litcare:wa|weigh'], ['baby', 'Births', '6 alive · 1 lost', 'littersec:wa|births']],
-    picks: [FEAT.waitlist && ['list-ordered', 'Picks', OFFER.open ? `${fam(OFFER.fam).n.replace(' family', '')}’s turn` : HELDS.length ? `${dogById(HELDS[0].pup).name} held · no open turn` : 'No open turn', 'wlpicks:wa'], FEAT.waitlistOnline ? ['clock', 'Offers', '1 waiting on an answer', 'wloffer'] : ['send', 'Picks update', 'Send to families', 'sharing'], ['wallet', 'Deposits', `${SALES.length} of 6 in`, 'sales']],
+    picks: [FEAT.waitlist && ['list-ordered', 'Picks', OFFER.open ? `${fam(OFFER.fam).n.replace(' family', '')}’s turn` : HELDS.length ? `${dogById(HELDS[0].pup).name} held · no open turn` : 'No open turn', 'wlpicks:wa'], FEAT.waitlistOnline ? ['clock', 'Offers', '1 waiting on an answer', 'wloffer'] : ['send', 'Picks update', 'Send to families', 'sharing'], ['wallet', 'Deposits', `${[`${SALES.length} in`, left && `${plural(left, 'pup')} available`].filter(Boolean).join(' · ')}`, 'sales']],
     gohome: [['car', 'Go-home', '3 pups', 'littersec:wa|gohome'], due.length && ['wallet', 'Balances due', `${money(sum(due.map((s) => saleTotal(s) - s.paid)))} · ${due.length} families`, 'sales'], FEAT.contracts && ['file-pen-line', 'Contracts', '1 to sign', 'contracts']],
     after: [FEAT.portal ? ['globe', 'Puppy portal', 'Send the 2-week update', 'website'] : ['heart', 'Furever', 'Send the 2-week update', 'stub:furever'], ['coins', 'Litter P&L', 'Willow × Ash', 'stub:Litter P&L']],
   };
@@ -10540,7 +10573,7 @@ function dogStage(d) {
   if (d.status !== 'puppy') return '';
   const disp = d.disp || 'undecided', sale = SALES.find((s) => s.pup === d.name);
   const line = sale ? `${esc(fam(sale.fam).n)} · ${sale.gohomeIso ? `goes home ${wday(sale.gohomeIso)}` : noPickup(d).replace(/^R/, 'r')}`
-    : { available: 'The waitlist can offer this puppy', keeping: 'Staying in your program', health_hold: 'Not offered until you change it', undecided: 'Not offered yet' }[disp] || '';
+    : { available: 'For sale, not sold yet', keeping: 'Staying in your program', health_hold: 'Not for sale until the health question is settled', undecided: 'Not decided yet' }[disp] || '';
   const btns = disp === 'undecided' ? [['Available', `data-hx="disp|${d.id}|available"`], ['Keeping', `data-hx="disp|${d.id}|keeping"`]]
     : disp === 'available' && !sale ? [['Add sale', `data-open="addsale:${d.id}"`, 'plus']] : [];
   const picks = Object.entries(DISP).filter(([k]) => k !== 'placed' || disp === 'placed').map(([k, [t]]) => [k, t, disp === k, k === 'placed' ? '' : `data-hx="disp|${d.id}|${k}"`]);
@@ -10551,6 +10584,8 @@ function dogStage(d) {
 const LIT_STAGES = [['Expected', 'blue'], ['Whelped', 'green'], ['Weaning', 'green'], ['Ready', 'green'], ['Sold', 'gray'], ['Closed', 'gray']];
 const litPups = (l) => DOGS.filter((d) => d.litter === l.id && d.status === 'puppy');
 const litOpen = (l) => litPups(l).filter((d) => ['available', 'undecided', undefined].includes(d.disp)).length;
+/* a pup still undecided isn't available: each is counted by its own plan */
+const litOpenLine = (l) => { const n = litPups(l).filter((d) => d.disp === 'available').length, u = litOpen(l) - n; return [n && `${n} available`, u && `${u} undecided`].filter(Boolean).join(' · '); };
 /* marking whelped asks when they were born: today, yesterday or an earlier date */
 function whelpAsk(kind, id, due) {
   if (ui.pAct !== `whelp:${kind}|${id}`) return '';
@@ -10569,7 +10604,7 @@ function litterStage(l) {
     tone = n || days(TODAY, l.due) <= 7 ? 'amber' : 'blue';
   } else if (st === 'Whelped') { line = `Born ${wday(l.whelp)} · ${age(l.whelp)}`; btns = [...(['left', 'open'].includes(pupCount(l).state) ? [[pupCount(l).a.all ? 'Add the next pup' : 'Add the pups', `data-open="littersec:${l.id}|births"`, 'plus']] : []), go('Weaning', 'Start weaning')]; }
   else if (st === 'Weaning') { line = `${age(l.whelp)} · ready ${l.ready ? short(l.ready) : 'not set'}`; btns = [go('Ready', 'Mark ready', 'check')]; }
-  else if (st === 'Ready') { line = `Ready ${short(l.ready)} · ${avail ? `${avail} still available` : 'every puppy has a plan'}`; btns = avail ? [] : [go('Sold', 'Mark sold')]; tone = avail ? 'amber' : 'green'; }
+  else if (st === 'Ready') { line = `Ready ${short(l.ready)} · ${avail ? litOpenLine(l) : 'every puppy has a plan'}`; btns = avail ? [] : [go('Sold', 'Mark sold')]; tone = avail ? 'amber' : 'green'; }
   else if (st === 'Sold') { const due = litCloseDue(l); line = due ? 'Every puppy is home' : 'Every puppy has a plan'; btns = due ? [go('Closed', 'Close the litter')] : []; tone = 'green'; }
   else { line = esc(l.note || ''); tone = 'gray'; }
   return stageBar({ key: 'lit', tone, label: whelpingNow(l) ? 'Whelping' : st, line, btns, picks: LIT_STAGES.map(([v]) => [v, v, v === st, `data-hx="lit|${l.id}|${v}"`]), note: 'Moving back undoes nothing else: puppies, sales and dates stay.' }) + whelpAsk('lit', l.id, l.due) + litAskCard(l);
@@ -10646,7 +10681,7 @@ S.pairing = (id) => {
   hubSeed();
   const p = pairById(id) || PAIRINGS[0], [sid, did] = pairIds(p), l = pairLitter(p), w = sid && did ? pairWarnings(sid, did) : [], be = breedEvents(p);
   const t = [
-    [`pairingsec:${p.id}|details`, 'id-card', 'Details', esc(p.method || 'Natural')],
+    [`pairingsec:${p.id}|details`, 'id-card', 'Details', esc(p.method || 'Method not set')],
     ...(sid && did && !w.length ? [[`pair:${sid}|${did}`, 'git-compare', 'Pairing check', kin(sid, did) || (PARENTS[sid] && PARENTS[did]) ? `COI ${pct(kin(sid, did))} · no warnings` : 'Not enough pedigree yet']] : []),
     [`pairingsec:${p.id}|breeding`, 'heart', 'Breeding', be.length ? `${be.length} event${be.length > 1 ? 's' : ''} · last ${short(be[0].d)}` : p.status[0] === 'Planned' ? 'Nothing logged yet' : 'No tests or other events yet'],
     ...(l ? [[`litter:${l.id}`, 'paw-print', 'Litter', `${l.status[0]}${l.whelp ? litPupN(l) : l.due ? ` · due ${short(l.due)}` : ''}`]] : []),
@@ -10675,7 +10710,7 @@ S.pairingsec = (q) => {
   }
   return {
     bar: bar('Details', { sub, action: editBtn(`pairingedit:${p.id}`) }),
-    body: `<section class="card">${facts([['Dam', dogLnk(p.dam, pairIds(p)[1])], ['Sire', dogLnk(p.sire, pairIds(p)[0])], ['Stage', p.status[0]], ['Method', esc(p.method || 'Natural')], ...(p.plan ? [['Planned for', fmt(p.plan)]] : []), ...(p.bred ? [['Bred', `${fmt(p.bred)}${p.bred2 ? ` and ${short(p.bred2)}` : ''}`]] : []), ...(p.due ? [['Due', fmt(p.due)]] : []), ...(FEAT.waitlistOnline ? [['On website', p.web ? 'Upcoming litter' : 'Not listed']] : [])])}</section>
+    body: `<section class="card">${facts([['Dam', dogLnk(p.dam, pairIds(p)[1])], ['Sire', dogLnk(p.sire, pairIds(p)[0])], ['Stage', p.status[0]], ['Method', esc(p.method || 'Not set')], ...(p.plan ? [['Planned for', fmt(p.plan)]] : []), ...(p.bred ? [['Bred', `${fmt(p.bred)}${p.bred2 ? ` and ${short(p.bred2)}` : ''}`]] : []), ...(p.due ? [['Due', fmt(p.due)]] : []), ...(FEAT.waitlistOnline ? [['On website', p.web ? 'Upcoming litter' : 'Not listed']] : [])])}</section>
       ${p.notes ? `<section class="card app-card"><div class="group-label">Notes</div><div class="quote">${esc(p.notes)}</div></section>` : ''}`,
   };
 };
@@ -10683,14 +10718,14 @@ S.pairingsec = (q) => {
 const wideLink = () => `<button type="button" class="set-link" data-pact="wide" aria-pressed="${ui.pAct === 'wide'}">${icon('folder')}${ui.pAct === 'wide' ? 'Only this kennel’s active dogs' : 'Show archived and all my kennels'}</button>`;
 S.pairingedit = (id) => {
   const p = pairById(id), [sid, did] = pairIds(p);
-  const f = formFor('pairingedit:' + id, () => ({ dam: did || '', sire: sid || '', plan: p.plan || '', bred: p.bred || '', bred2: p.bred2 || '', due: p.due || (p.plan ? addDays(p.plan, 63) : ''), was: p.bred || p.plan || '', method: p.method || 'Natural', web: p.web ? 'yes' : 'no', notes: p.notes || '' }));
+  const f = formFor('pairingedit:' + id, () => ({ dam: did || '', sire: sid || '', plan: p.plan || '', bred: p.bred || '', bred2: p.bred2 || '', due: p.due || (p.plan ? addDays(p.plan, 63) : ''), was: p.bred || p.plan || '', method: p.method || '', web: p.web ? 'yes' : 'no', notes: p.notes || '' }));
   const pre = p.status[0] === 'Planned', lit = pairLitter(p), first = pre ? f.plan : f.bred;
   /* due fills in 63 days on, until she sets her own */
   if (first !== f.was) { if (first && (!f.due || (f.was && f.due === addDays(f.was, 63)))) f.due = addDays(first, 63); f.was = first; }
   return {
     bar: bar('Edit pairing', { sub: `${p.dam} × ${p.sire}` }),
     body: `${lit ? `<section class="card">${facts([['Dam', esc(p.dam)], ['Sire', esc(p.sire)]])}<div class="rows">${row({ ic: 'paw-print', t: `Change them on ${litterName(lit)}`, s: 'A pairing with its litter follows it: parents, status and due date', go: `litteredit:${lit.id}` })}</div></section>` : formCard('Who', `${parentSel('dam')}${parentSel('sire')}${wideLink()}`)}
-      ${formCard(pre ? 'When' : 'Breeding', `<div class="dates">${pre ? fIn('plan', 'Planned for', { type: 'date' }) : `${fIn('bred', 'First breeding', { type: 'date' })}${fIn('bred2', 'Again on', { type: 'date' })}`}${lit ? '' : fIn('due', 'Due', { type: 'date' })}</div>${lit ? '' : '<p class="f-hint">Due fills in 63 days after the first breeding. Change it any time.</p>'}${fChips('method', 'Method', METHODS)}`)}
+      ${formCard(pre ? 'When' : 'Breeding', `<div class="dates">${pre ? fIn('plan', 'Planned for', { type: 'date' }) : `${fIn('bred', 'First breeding', { type: 'date', why: lit ? 'bredlit' : 'bred' })}${fIn('bred2', 'Again on', { type: 'date' })}`}${lit ? '' : fIn('due', 'Due', { type: 'date' })}</div>${lit || !pre ? '' : '<p class="f-hint">Due fills in 63 days after the planned date. Change it any time.</p>'}${fChips('method', 'Method', METHODS)}`)}
       ${FEAT.waitlistOnline ? `<section class="card app-card">${fChips('web', 'List on website as upcoming litter', [['yes', 'Yes'], ['no', 'Not yet']])}</section>` : ''}
       ${formCard('', fText('notes', 'Notes'))}
       ${saveBar(`data-hx="pairsave|${p.id}"`)}
@@ -10792,7 +10827,7 @@ S.editevent = (spec) => {
   const key = evTypeOfLabel(e.type[0])?.[0] || 'note', span = EV_SPAN.includes(key);
   return {
     bar: bar('Edit event', { sub: kind === 'pairing' ? pairTitle(id) : kind === 'litter' ? litterName(LITTERS.find((l) => l.id === id)) : dogById(id).name }),
-    body: `<section class="card app-card"><div class="hub-pills">${pill(e.type.slice(0, 2), e.type[2])}${e.arch ? pill(['Archived', 'gray']) : ''}</div><div class="form-stack"><div class="dates">${fIn('d', span ? 'Start date' : 'Date', { type: 'date' })}${span ? fIn('end', 'End date', { type: 'date', hint: 'Blank while it’s still going' }) : fIn('cost', 'Cost ($)', { type: 'number' })}</div>${span ? fIn('cost', 'Cost ($)', { type: 'number' }) : ''}${evExtras(f, key)}${fText('body', 'Details')}</div></section>
+    body: `<section class="card app-card"><div class="hub-pills">${pill(e.type.slice(0, 2), e.type[2])}${e.arch ? pill(['Archived', 'gray']) : ''}</div><div class="form-stack"><div class="dates">${fIn('d', span ? 'Start date' : 'Date', { type: 'date', why: key === 'heat_cycle' && 'heat' })}${span ? fIn('end', 'End date', { type: 'date', hint: 'Blank while it’s still going' }) : fIn('cost', 'Cost ($)', { type: 'number' })}</div>${span ? fIn('cost', 'Cost ($)', { type: 'number' }) : ''}${evExtras(f, key)}${fText('body', 'Details')}</div></section>
       ${formCard('Receipt', rcptField('cost,-,-,-', 'With a cost, the receipt goes on its expense. It reads the amount if the cost is blank.'))}
       <section class="card app-card">${fChips('remind', 'Remind me', REMIND)}${f.remind === 'pick' ? `<div class="dates">${fIn('remindOn', 'On', { type: 'date' })}</div>` : ''}</section>
       ${saveBar(`data-hx="evsave|${esc(spec)}"`)}
@@ -11224,6 +11259,8 @@ const iregOf = (d) => d.ireg || 'Limited';
 function puppiesScreen(l, pups) {
   const bs = BIRTHS[l.id] || [], lost = bs.filter((x) => !x.alive), more = litAdded(l);
   const born = bs.length ? `<section class="card app-card"><div class="f-head"><h2>${more || `${bs.length} born · ${bs.length - lost.length} alive`}</h2><span>${esc(l.delivery || 'Natural')}</span></div>${lost.length ? `<p class="f-hint">Stillborn: ${lost.map((x) => `#${x.n}${x.abn?.length ? ` (${x.abn.map(esc).join(', ').toLowerCase()})` : x.cause && x.cause !== 'Stillborn' ? ` (${esc(x.cause).toLowerCase()})` : ''}`).join(', ')}</p>` : ''}${l.status[0] !== 'Closed' ? `<button type="button" class="set-link" data-hx="birthmore|${l.id}">${icon('plus')}${more ? 'Add the next pup' : 'Add a pup you missed'}</button>` : ''}</section>` : '';
+  /* one explanation each, on the first pup it's about, never on every card */
+  const firstKept = pups.find((q) => q.disp === 'keeping'), firstSale = pups.find((q) => !['keeping', 'placed'].includes(q.disp || 'undecided'));
   return `${born}<p class="lede">Each pup's plan and registration. Add sale starts from them.</p>
     ${pups.map((q) => {
       const s = SALES.find((v) => v.pup === q.name), disp = q.disp || 'undecided';
@@ -11231,8 +11268,8 @@ function puppiesScreen(l, pups) {
         : `<div class="chips wrap">${Object.entries(DISP).filter(([k]) => k !== 'placed').map(([k, [t]]) => `<button type="button" class="chip" data-hx="pplan|${q.id}|${k}" aria-pressed="${disp === k}">${t}</button>`).join('')}</div>`;
       return `<section class="card app-card pup-plan"><div class="sell-top"><button type="button" class="link sale-who" data-open="dog:${q.id}">${esc(q.name)}${icon('chevron-right')}</button>${sex(q.sex)}<button type="button" class="link" data-pact="collar:${q.id}" aria-expanded="${ui.pAct === 'collar:' + q.id}">${collarDot({ ...q, collar: (q.collar || '').toLowerCase(), status: 'puppy' })}${q.collar ? (q.name.toLowerCase().startsWith(q.collar.toLowerCase()) ? 'Change collar' : ` ${q.collar[0].toUpperCase() + q.collar.slice(1)} collar`) : 'Set collar'}</button><span class="fcount" style="margin-left:auto">${WEIGHT[q.id] ? lbOz(WEIGHT[q.id]) : ''}</span></div>${(() => { const x = (BIRTHS[l.id] || []).find((y) => y.dog === q.id); return x ? `<p class="f-hint" style="margin:0">Pup #${x.n} · born ${esc(x.time)}${Number(x.wt) ? ` · ${x.wt} oz` : ''}${x.abn?.length ? ` · ${x.abn.map(esc).join(', ')}` : ''}</p>` : ''; })()}
         ${ui.pAct === 'collar:' + q.id ? `<div class="f-group"><div class="group-label">Collar color</div><div class="chips wrap">${['', ...COLLAR_COLORS].map((c) => `<button type="button" class="chip" data-hx="pcol|${q.id}|${c}" aria-pressed="${(q.collar || '').toLowerCase() === c.toLowerCase()}">${c || 'None'}</button>`).join('')}</div></div>` : ''}
-        <div class="f-group"><div class="group-label">Plan</div>${plan}</div>
-        <div class="f-group"><div class="group-label">Registration</div><div class="chips wrap">${IREG.map(([v, t]) => `<button type="button" class="chip" data-hx="preg|${q.id}|${v}" aria-pressed="${iregOf(q) === v}">${t}</button>`).join('')}</div>${s && (s.reg || 'Limited') !== iregOf(q) ? `<p class="f-hint">Sold as ${esc(s.reg || 'Limited')}: <button type="button" class="link" data-open="saleedit:${q.id}">change it on the sale</button></p>` : ''}</div></section>`;
+        <div class="f-group">${whyLabel('Plan', q === firstKept && 'keeping')}${plan}${whyNote(q === firstKept && 'keeping')}</div>
+        <div class="f-group">${whyLabel('Registration', q === firstSale && 'intreg')}<div class="chips wrap">${IREG.map(([v, t]) => `<button type="button" class="chip" data-hx="preg|${q.id}|${v}" aria-pressed="${iregOf(q) === v}">${t}</button>`).join('')}</div>${whyNote(q === firstSale && 'intreg')}${s && (s.reg || 'Limited') !== iregOf(q) ? `<p class="f-hint">Sold as ${esc(s.reg || 'Limited')}: <button type="button" class="link" data-open="saleedit:${q.id}">change it on the sale</button></p>` : ''}</div></section>`;
     }).join('')}`;
 }
 
@@ -11285,7 +11322,7 @@ S.dogrecord = (id) => {
 
 /* ================= events ================= */
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-ln],[data-littermore],[data-aalso],[data-dtag],[data-dfile],[data-dsave2],[data-rf],[data-ig],[data-studdo],[data-wls],[data-offline],[data-autooffer],[data-openday],[data-closed],[data-lost],[data-fampage],[data-addo],[data-showarch],[data-hidearch],[data-archgo],[data-salearch2],[data-unarchive],[data-showended],[data-reopen],[data-bringback],[data-salearch],[data-personarch],[data-askok],[data-askno],[data-fselopen],[data-fsel],[data-borpick],[data-bcolor],[data-wlimp],[data-mailtext],[data-salenew],[data-personsave],[data-dnsdo],[data-ctdo],[data-ctsend],[data-ctsave],[data-cttab],[data-paydo],[data-year],[data-acsave],[data-acdo],[data-esign],[data-titlesave],[data-titledel],[data-ledgeron],[data-ledgerby],[data-ldsave],[data-schstep],[data-schsave],[data-schdel],[data-salesave],[data-prsave],[data-prdel],[data-trmiles],[data-trsave],[data-prtsave],[data-plsave],[data-pldel],[data-planstep],[data-grpsave],[data-grpdel],[data-addonsave],[data-addondel],[data-sado],[data-sreset-price],[data-lpset],[data-lpown],[data-pact],[data-pp],[data-bo],[data-comm],[data-commpick],[data-wlcomm],[data-commnext],[data-mailask],[data-msgsave],[data-msgpage],[data-msgins],[data-autoon],[data-bor-out],[data-ss],[data-hx],[data-tlg],[data-ghdo],[data-sx],[data-pdo],[data-famsave],[data-sidesave],[data-progset],[data-progdone],[data-dd],[data-ddclear],[data-pairsave],[data-litsave],[data-brsave],[data-expsave],[data-fc],[data-fother],[data-fown],[data-dcolor],[data-dsave],[data-whose],[data-archive],[data-evsave],[data-tsave],[data-pedgen],[data-cardhow],[data-toast],[data-rem],[data-remtab],[data-calday],[data-calmove],[data-gcal],[data-kennel],[data-coiedit],[data-coimethod],[data-coisave],[data-coidel],[data-ptmain],[data-ptalso],[data-topen],[data-tset],[data-bf],[data-tpup],[data-ckind],[data-clink],[data-cadd],[data-sterm],[data-smore],[data-go],[data-open],[data-back],[data-dogview],[data-pupby],[data-studoffer],[data-littab],[data-fintab],[data-peopletab],[data-filter],[data-unf],[data-sr],[data-ssort],[data-sg],[data-sapply],[data-sreset],[data-sclose],[data-dogmore],[data-qopen],[data-qset],[data-feat],[data-wl],[data-psave],[data-qother],[data-qown],[data-catjump],[data-mo],[data-dup],[data-b4],[data-siteupdate],[data-msgsend],[data-welcomedone],[data-handoff],[data-conn],[data-twin],[data-mm]');
+  const el = e.target.closest('[data-why],[data-ln],[data-littermore],[data-aalso],[data-dtag],[data-dfile],[data-dsave2],[data-rf],[data-ig],[data-studdo],[data-wls],[data-offline],[data-autooffer],[data-openday],[data-closed],[data-lost],[data-fampage],[data-addo],[data-showarch],[data-hidearch],[data-archgo],[data-salearch2],[data-unarchive],[data-showended],[data-reopen],[data-bringback],[data-salearch],[data-personarch],[data-askok],[data-askno],[data-fselopen],[data-fsel],[data-borpick],[data-bcolor],[data-wlimp],[data-mailtext],[data-salenew],[data-personsave],[data-dnsdo],[data-ctdo],[data-ctsend],[data-ctsave],[data-cttab],[data-paydo],[data-year],[data-acsave],[data-acdo],[data-esign],[data-titlesave],[data-titledel],[data-ledgeron],[data-ledgerby],[data-ldsave],[data-schstep],[data-schsave],[data-schdel],[data-salesave],[data-prsave],[data-prdel],[data-trmiles],[data-trsave],[data-prtsave],[data-plsave],[data-pldel],[data-planstep],[data-grpsave],[data-grpdel],[data-addonsave],[data-addondel],[data-sado],[data-sreset-price],[data-lpset],[data-lpown],[data-pact],[data-pp],[data-bo],[data-comm],[data-commpick],[data-wlcomm],[data-commnext],[data-mailask],[data-msgsave],[data-msgpage],[data-msgins],[data-autoon],[data-bor-out],[data-ss],[data-hx],[data-tlg],[data-ghdo],[data-sx],[data-pdo],[data-famsave],[data-sidesave],[data-progset],[data-progdone],[data-dd],[data-ddclear],[data-pairsave],[data-litsave],[data-brsave],[data-expsave],[data-fc],[data-fother],[data-fown],[data-dcolor],[data-dsave],[data-whose],[data-archive],[data-evsave],[data-tsave],[data-pedgen],[data-cardhow],[data-toast],[data-rem],[data-remtab],[data-calday],[data-calmove],[data-gcal],[data-kennel],[data-coiedit],[data-coimethod],[data-coisave],[data-coidel],[data-ptmain],[data-ptalso],[data-topen],[data-tset],[data-bf],[data-tpup],[data-ckind],[data-clink],[data-cadd],[data-sterm],[data-smore],[data-go],[data-open],[data-back],[data-dogview],[data-pupby],[data-studoffer],[data-littab],[data-fintab],[data-peopletab],[data-filter],[data-unf],[data-sr],[data-ssort],[data-sg],[data-sapply],[data-sreset],[data-sclose],[data-dogmore],[data-qopen],[data-qset],[data-feat],[data-wl],[data-psave],[data-qother],[data-qown],[data-catjump],[data-mo],[data-dup],[data-b4],[data-siteupdate],[data-msgsend],[data-welcomedone],[data-handoff],[data-conn],[data-twin],[data-mm]');
   if (!el || !el.closest('#app')) return;
   const d = el.dataset;
   if (d.mm) return mmAct(d.mm);
@@ -11618,6 +11655,7 @@ document.addEventListener('click', (e) => {
   }
   if ('askok' in d) { const a = ui.ask; askClose(); a?.onOk(); return; }
   if ('askno' in d) { if (e.target.closest('.ask') && !e.target.closest('[data-askno]').matches('button')) return; askClose(); return; }
+  if (d.why) { ui.why = ui.why === d.why ? null : d.why; render(); $(`[data-why="${d.why}"]`)?.focus({ preventScroll: true }); return; }
   if (d.fselopen) { ui.selOpen = ui.selOpen === d.fselopen ? null : d.fselopen; render(); return; }
   if (d.fsel) {
     ui.form[d.fsel] = d.v; ui.selOpen = null;
@@ -11748,7 +11786,7 @@ document.addEventListener('click', (e) => {
     const [act, id, n] = d.rem.split('|'), a = AGENDA.find((x) => x.id === id);
     if (act === 'open') { ui.remOpen = ui.remOpen === id ? null : id; ui.remDate = null; render(); return; }
     if (act === 'pick') { ui.remDate = id; render(); $('#rem-date')?.focus(); return; }
-    if (act === 'done') { a.done = TODAY; ui.remOpen = null; render(); toast('Marked done'); return; }
+    if (act === 'done') { a.done = TODAY; ui.remOpen = null; render(); toast('Reminder cleared'); return; }
     if (act === 'undo') { delete a.done; ui.remOpen = null; render(); toast('Restored'); return; }
     const to = act === 'date' ? $('#rem-date')?.value : addDays(a.due < TODAY ? TODAY : a.due, Number(n));
     if (!to) return toast('Pick a date first');

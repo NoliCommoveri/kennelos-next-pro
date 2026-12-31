@@ -197,7 +197,7 @@ async function record(f, p, dam, sire) {
   await enforceLitterCap({ candidate: r.litter });
   let pairingId = p?.id;
   if (p) await pairingRepo.update(p.id, r.pairingChanges);
-  else pairingId = (await pairingRepo.create({ ...r.newPairing, method: f.method || null, kennel_id })).id;
+  else pairingId = (await pairingRepo.create({ ...r.newPairing, method: null, kennel_id })).id;
   const l = await litterRepo.create({ ...r.litter, kennel_id, pairing_id: pairingId });
   return { said: pups ? 'Litter added. Now add each pup' : 'Litter added', href: pups ? birthsOf(l.id) : `litter.html?id=${enc(l.id)}` };
 }
