@@ -20,7 +20,7 @@
 // `titleFrom` fills the title until she types her own, `prefill.event_date` seeds the date.
 import { HistoryEvent, doneReminderChanges } from './eventRepo.js';
 import { TEST_TYPE_FIELDS, testResultSuggestions } from './healthTestLog.js';
-import { expenseRepo } from './expenseRepo.js';
+import { expenseRepo, splitBill } from './expenseRepo.js';
 import { contactRepo } from './contactRepo.js';
 import { kennelRepo } from './kennelRepo.js';
 import { descriptor, EVENT_TYPES, defaultExpenseCategoryFor, TITLE_TRACKS, RELATED_CONTACT_ROLE } from './vocab.js';
@@ -296,10 +296,11 @@ export async function softChecks(draft, { subjectType, subjectId, event = null, 
 // --- the save ----------------------------------------------------------------------------
 /**
  * Write the draft. ctx: { subjectType, subjectId, event (when editing), linkedExpense,
- * cascade: [ids] (a new event for each instead of subjectId) }. → the saved event (or
+ * cascade: [ids] (a new event for each instead of subjectId), splitCost (the cost is one
+ * bill for all of them: each gets an even share; without it, each gets the cost whole) }. → the saved event (or
  * events, for a cascade). Throws an Error with a message she can read.
  */
-export async function saveDraft(draft, { subjectType, subjectId, event = null, linkedExpense = null, cascade = null } = {}) {
+export async function saveDraft(draft, { subjectType, subjectId, event = null, linkedExpense = null, cascade = null, splitCost = false } = {}) {
   if (cascade && !cascade.length) throw new Error('Select at least one to apply this event to.');
   if (!draft.event_date) throw new Error('A date is needed.');
   const typeDef = descriptor(EVENT_TYPES, draft.event_type);
@@ -335,7 +336,8 @@ export async function saveDraft(draft, { subjectType, subjectId, event = null, l
       details: perKeys.length ? { ...details, ...(draft.perTargetDetails[id] || {}) } : details
     })));
     if (amount != null) {
-      await Promise.all(saved.map((ev) => expenseRepo.createForEvent({ ...ev, subject_type: subjectType, subject_id: ev.subject_id, event_date: draft.event_date }, { amount, category })));
+      const shares = splitCost ? splitBill(amount, saved.length) : saved.map(() => amount);
+      await Promise.all(saved.map((ev, i) => expenseRepo.createForEvent({ ...ev, subject_type: subjectType, subject_id: ev.subject_id, event_date: draft.event_date }, { amount: shares[i], category })));
     }
   } else {
     const payload = { ...base, subject_id: subjectId };
