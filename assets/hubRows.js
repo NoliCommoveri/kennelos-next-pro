@@ -3,6 +3,7 @@
 // end shows a count when it has one. Every value is escaped.
 import { icon } from './icon.js';
 import { esc } from './ui.js';
+import { rowHref } from '../data/shellNav.js';
 
 const chev = `<span class="chev">${icon('chevron-right')}</span>`;
 
@@ -20,7 +21,7 @@ export function hubCardsHtml(cards) {
 export const countEnd = (n) => `<span class="amt">${esc(String(n))}</span>`;
 
 /** Draws the cards into the screen (after its #app-nav anchor) and opens a row's page on a tap. */
-export function mountHub(screen, cards, prefix = '../') {
+export function mountHub(screen, cards) {
   const box = document.createElement('div');
   box.innerHTML = hubCardsHtml(cards);
   const sections = [...box.children];
@@ -29,7 +30,7 @@ export function mountHub(screen, cards, prefix = '../') {
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('[data-row]');
     const row = b && byKey.get(b.dataset.row);
-    if (row) location.href = prefix + row.path.replace(/^pages\//, '');
+    if (row) location.href = rowHref(row.path);
   });
   return sections;
 }

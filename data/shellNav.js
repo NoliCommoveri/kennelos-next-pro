@@ -21,6 +21,9 @@ export const TABS = [
 // Setup, at the foot of the desktop rail and as the gear on Home.
 export const SETUP_PATH = 'pages/settings.html';
 
+// A row's address from a hub: both hubs sit in pages/, beside the pages their rows open.
+export const rowHref = (path) => path.replace(/^pages\//, '');
+
 // The hubs' rows, card by card, as the prototype's S.business and S.more draw them. A row
 // whose screen isn't built yet (Add-ons, Pricing and schedules, Help from support) isn't
 // listed: nothing planned ships (D5). `sub` is the subline; pages/business.js and
