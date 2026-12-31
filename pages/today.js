@@ -267,7 +267,8 @@ async function load() {
   const dogs = dogsInScope(dated.dogs.filter((d) => !d.is_archived));
   const scoped = { litters: live(dated.litters), pairings: live(dated.pairings), sales: inScopeOnly(sales), contracts: inScopeOnly(contracts) };
   const pickups = events.filter((e) => e.event_type === 'placement' && e.is_done !== true && e.event_date >= today);
-  const stages = kennelStages({ litters: scoped.litters, pairings: scoped.pairings, dogs, pickups, today, waitlist: !!editionFlags.waitlist });
+  const whelping = scoped.litters.some((l) => l.status === 'expected') ? await (await import('../data/whelping.js')).whelpingByLitter(scoped.litters, dated.dogs) : new Map();
+  const stages = kennelStages({ litters: scoped.litters, pairings: scoped.pairings, dogs, pickups, today, waitlist: !!editionFlags.waitlist, whelping });
 
   // Weights for the newborn litters' pups, for "Last weighed".
   const newborn = new Set(stages.filter((s) => s.k === 'newborns' && s.litter).map((s) => s.litter.id));

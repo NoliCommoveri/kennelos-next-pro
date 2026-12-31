@@ -12,6 +12,7 @@ import { readyDateOf } from './goHome.js';
 
 // The prototype's HOME_STAGES, with Bred until she's confirmed pregnant: [label, pill tone], and STAGE_RANK: most urgent first.
 export const HOME_STAGES = {
+  whelping: ['Whelping', 'amber'],
   between: ['Between litters', 'gray'],
   planning: ['Planning', 'blue'],
   bred: ['Bred', 'violet'],
@@ -21,7 +22,7 @@ export const HOME_STAGES = {
   gohome: ['Going home', 'amber'],
   after: ['After go-home', 'gray'],
 };
-export const STAGE_RANK = ['gohome', 'picks', 'newborns', 'expecting', 'bred', 'planning', 'between', 'after'];
+export const STAGE_RANK = ['whelping', 'gohome', 'picks', 'newborns', 'expecting', 'bred', 'planning', 'between', 'after'];
 
 // Pups are newborns for their first three weeks (D28's table).
 export const NEWBORN_DAYS = 21;
@@ -56,11 +57,13 @@ export function pairName(rec, dogsById) {
  *   pickups   go-home (placement) events dated today or later, for any dog
  *   waitlist  whether the waitlist is on: with it, picks open on `picks_opened_date`;
  *             without it, pups past three weeks are simply for sale (the prototype's default)
+ *   whelping  it's being whelped (data/whelping.js)
  *   pairing   its pairing: an expected litter reads Bred until she's confirmed pregnant
  * Pups with every plan settled stay Newborns until they're old enough to go home.
  */
-export function litterStage(litter, { pups = [], pickups = [], today, waitlist = true, pairing = null }) {
+export function litterStage(litter, { pups = [], pickups = [], today, waitlist = true, pairing = null, whelping = false }) {
   if (!litter || litter.is_archived || litter.status === 'closed') return null;
+  if (whelping) return 'whelping';
   const whelp = ymd(litter.whelp_date);
   if (litter.status === 'expected' || !whelp || whelp > today) return pairing?.status === 'bred' ? 'bred' : 'expecting';
   const ids = new Set(pups.map((p) => p.id));
@@ -80,7 +83,7 @@ export function litterStage(litter, { pups = [], pickups = [], today, waitlist =
  * Every open litter's and pairing's stage, most urgent first; "Between litters" when there
  * are none. → [{ k, who, litter?, pairing? }]
  */
-export function kennelStages({ litters = [], pairings = [], dogs = [], pickups = [], today, waitlist = true }) {
+export function kennelStages({ litters = [], pairings = [], dogs = [], pickups = [], today, waitlist = true, whelping = new Map() }) {
   const dogsById = new Map(dogs.map((d) => [d.id, d]));
   const out = [];
   const withLitter = new Set();
@@ -89,7 +92,7 @@ export function kennelStages({ litters = [], pairings = [], dogs = [], pickups =
     if (l.pairing_id) withLitter.add(l.pairing_id);
     const pups = dogs.filter((d) => d.litter_id === l.id && !d.is_archived);
     const pairing = pairingById.get(l.pairing_id) || null;
-    const k = litterStage(l, { pups, pickups, today, waitlist, pairing });
+    const k = litterStage(l, { pups, pickups, today, waitlist, pairing, whelping: whelping.has(l.id) });
     if (k) out.push({ k, who: pairName(l, dogsById), litter: l, ...(pairing ? { pairing } : {}) });
   }
   for (const p of pairings) {
@@ -260,6 +263,7 @@ const NUDGE_LOOK = [
   [/^(payment-due|extra-due|sale-)/, 'wallet', 'amber'],
   [/^(gohome|training-stay)/, 'car', 'amber'],
   [/^heatwatch/, 'flame', 'amber'],
+  [/^whelping:/, 'baby', 'amber'],
   [/^(pairing|litter|deceased-pairing)/, 'paw-print', 'blue'],
   [/^(studstatus|studboard|studpick)/, 'concierge-bell', 'blue'],
   [/^waitlist-applications/, 'inbox', 'violet'],

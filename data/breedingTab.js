@@ -4,13 +4,14 @@
 //     Whelped · Puppies · Ready after), how far along it is, and one line: its go-home days, else
 //     whose turn it is to pick, else its puppies' plans;
 //   - pairingLine: a pairing's one line (when she bred or plans to, when it's due);
-//   - activeDams: her breeding females, each In heat, Watching (a heat due soon or late), Bred,
+//   - activeDams: her breeding females, each Whelping, In heat, Watching (a heat due soon or late), Bred,
 //     Pregnant, Resting (nursing) or waiting on a later heat, in that order of what needs her;
 //   - exportTable: More's Export litters and Export pairings;
 //   - litterFilterDef, pairingFilterDef: the filter bar's groups (assets/filterSheet.js).
 // Newest first is dogSections' litterWhen and pairingWhen. An expected litter's whelp_date is
 // its due date. Pure: rows in, words out, and `today` is passed in.
 import { pupCount, bornLine } from './pupCounts.js';
+import { bornText, lastLine, whelpLine } from './whelping.js';
 import { addDaysToYMD } from './dateUtils.js';
 import { breedingDogs, livesHere, heatStarts, predictNextHeat, HEAT_NOTICE_DAYS, NURSING_DAYS } from './dogCare.js';
 import { litterWhen, pairingWhen, ENDED_PAIRING } from './dogSections.js';
@@ -105,10 +106,11 @@ export function xrayText({ dog, bred, events, today, fmt = (d) => d }) {
 /**
  * A litter's card.
  *   { pups: its Dog records, pairing, fosterPartner (a name), pickups (upcoming placement
- *     events), turnNames (families with an open turn on it), today, fmt (YYYY-MM-DD → words) }
+ *     events), turnNames (families with an open turn on it), whelping (whelping.whelpInfo while
+ *     it's being whelped), today, fmt (YYYY-MM-DD → words) }
  * → { pill, facts: [[label, value] ×3], pct (null once closed), line }
  */
-export function litterCard(l, { pups = [], pairing = null, fosterPartner = '', pickups = [], turnNames = [], today, fmt = (d) => d }) {
+export function litterCard(l, { pups = [], pairing = null, fosterPartner = '', pickups = [], turnNames = [], whelping = null, today, fmt = (d) => d }) {
   const foster = l.foster_direction ? `${fosterWord(l.foster_direction)}${fosterPartner ? ` · ${fosterPartner}` : ''}` : '';
   if (l.status === 'expected') {
     const tie = bredOn(pairing);
@@ -118,10 +120,10 @@ export function litterCard(l, { pups = [], pairing = null, fosterPartner = '', p
     const late = due && due < today ? `${plural(daysBetween(due, today), 'day')} past due` : '';
     const stage = pairing && !ENDED_PAIRING.has(pairing.status) && pairing.status !== 'whelped' ? label(PAIRING_STATUS, pairing.status) : '';
     return {
-      pill: litterPill(l),
+      pill: whelping ? [`Whelping · ${bornText(whelping)}`, 'amber'] : litterPill(l),
       facts: [[pairing?.status === 'planned' || bred > today ? 'Planned' : 'Bred', bred ? fmt(bred) : 'Not set'], ['Due', due ? fmt(due) : 'Not set'], ['Day', day == null || day < 0 ? 'Not yet' : `${day} of ${DUE_DAYS}`]],
       pct: day == null ? 0 : clampPct((day / DUE_DAYS) * 100),
-      line: [late || stage, foster].filter(Boolean).join(' · ')
+      line: [whelping ? lastLine(whelping) : late || stage, foster].filter(Boolean).join(' · ')
     };
   }
   return {
@@ -153,6 +155,7 @@ export function comingLine(p, { name, fmt = (d) => d }) {
 }
 
 const STATES = {
+  whelping: ['Whelping', 'amber', 'baby', 'amber'],
   heat: ['In heat', 'amber', 'flame', 'amber'],
   watching: ['Watching', 'amber', 'flame', 'amber'],
   bred: ['Bred', 'violet', 'heart', 'violet'],
@@ -164,10 +167,11 @@ const ORDER = Object.keys(STATES);
 
 /**
  * Her breeding females living with her and where each one is.
- *   { dogs, events (heat cycles, and the vet visits an x-ray would be in), pairings, litters, today, fmt }
+ *   { dogs, events (heat cycles, and the vet visits an x-ray would be in), pairings, litters,
+ *     whelping (whelping.whelpingByLitter), today, fmt }
  * → [{ dog, state, pill, icon, tone, line }], what needs her first, then soonest.
  */
-export function activeDams({ dogs = [], events = [], pairings = [], litters = [], today, fmt = (d) => d }) {
+export function activeDams({ dogs = [], events = [], pairings = [], litters = [], whelping = new Map(), today, fmt = (d) => d }) {
   const open = addDaysToYMD(today, -AFTER_DUE_DAYS);
   const out = breedingDogs(dogs, 'female').filter(livesHere).map((dog) => {
     const say = (state, when, line) => ({ dog, state, when: when || '9999', pill: STATES[state].slice(0, 2), icon: STATES[state][2], tone: STATES[state][3], line });
@@ -176,6 +180,8 @@ export function activeDams({ dogs = [], events = [], pairings = [], litters = []
 
     // Carrying: an expected litter, else a bred or confirmed pairing, still near its date.
     const mine = (x) => !x.is_archived && x.dam_id === dog.id;
+    const now = litters.find((l) => mine(l) && whelping.has(l.id));
+    if (now) return say('whelping', '', whelpLine(whelping.get(now.id)));
     const litter = litters.filter((l) => mine(l) && l.status === 'expected' && l.whelp_date >= open).sort((a, b) => a.whelp_date.localeCompare(b.whelp_date))[0];
     const dueOf = (p) => p.expected_due_date || (bredOn(p) ? addDaysToYMD(bredOn(p), DUE_DAYS) : '');
     const pairing = (litter && pairings.find((p) => !p.is_archived && p.id === litter.pairing_id))

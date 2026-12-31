@@ -15,6 +15,10 @@
 // Pure; litterRepo and pairingRepo apply them (no screen decides this).
 import { addDaysToYMD } from './dateUtils.js';
 
+// A form's dam or sire while a new one is typed in (data/newParent.js). Never saved.
+export const NEW_PARENT = '__add';
+/** Two parents that are one dog; two new ones are two. */
+export const sameParent = (a, b) => Boolean(a) && a === b && a !== NEW_PARENT;
 export const DUE_DAYS = 63;
 export const ENDING_STATUSES = ['not_pregnant', 'failed', 'cancelled'];
 const blank = (v) => v == null || v === '';

@@ -7,6 +7,7 @@
 //     changed on the hub, prices in Pricing.
 //   - ?new=1&pairing=[&whelp=]: the same form for a pairing's litter, filled from it (Home's
 //     nudges and the Pairing page send her here). Add breeding is the way in for the rest.
+// A parent not in KennelOS yet is added in place (assets/newParentForm.js) and saved with it.
 // Warnings never stop a save. What it does after one: the pups on an old sire or dam are
 // offered the new one, foster pups follow the arrangement (data/fosteredPups.js), the
 // breeding date goes to the pairing, and the repo carries the rest there (litterPairing.js).
@@ -23,10 +24,11 @@ import { litterMarked } from '../data/siteExport.js';
 import { litterPupsOnParent, moveLitterPups } from '../data/pedigreeEdit.js';
 import { CapExceededError, blockerList } from '../data/repoBase.js';
 import { todayYMD, addDaysToYMD } from '../data/dateUtils.js';
-import { DUE_DAYS } from '../data/litterPairing.js';
+import { DUE_DAYS, sameParent } from '../data/litterPairing.js';
 import { LITTER_STATUS, LITTER_DELIVERY_TYPE, FOSTER_COMP_MODEL } from '../data/vocab.js';
 import { followsWhelp, moveBirthDates } from '../data/litterPups.js';
 import * as H from '../data/litterHub.js';
+import { saveWithParents, withNew } from '../data/newParent.js';
 import { esc, param } from '../assets/ui.js';
 import { icon } from '../assets/icon.js';
 import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
@@ -34,6 +36,7 @@ import { repaint } from '../assets/forestPaint.js';
 import { row, shortDate } from '../assets/forestRows.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { ask } from '../assets/forestAsk.js';
+import { newParentForm } from '../assets/newParentForm.js';
 import { renderUpgradeNudge } from '../assets/upgradeNudge.js';
 import { redrawAppbar, shellBack } from '../nav.js';
 
@@ -51,7 +54,7 @@ const paint = (html) => repaint(screen, html);
 
 const ctx = { original: null, dogs: [], dogsById: new Map(), pairings: [], pairingsById: new Map(), contacts: [], kennels: [], births: 0, wide: false };
 const ui = { selOpen: null };
-let draft = null, kit = null;
+let draft = null, kit = null, np = null; // np: + New dam, + New sire
 const nameOf = (id) => (ctx.dogsById.has(id) ? dogName(ctx.dogsById.get(id)) : '');
 const pairingOf = () => ctx.pairingsById.get(draft?.pairing_id) || null;
 const goBack = () => shellBack(ctx.original ? `litter.html?id=${enc(ctx.original.id)}` : 'breeding.html');
@@ -94,7 +97,7 @@ function draw() {
   const others = l && editionFlags.multiKennel ? own.filter((k) => k.id !== l.kennel_id) : [];
   const askKennel = !l && editionFlags.multiKennel && own.length > 1;
   paint(`${l ? '' : kit.formCard('', kit.fChips('status', 'Where it is', LITTER_STATUS.map((x) => [x.value, x.label])))}
-    ${kit.formCard('Parents', `${kit.fSel('dam_id', 'Dam', dogOpts('female', draft.dam_id, 'Pick her'), { required: true })}${kit.fSel('sire_id', 'Sire', dogOpts('male', draft.sire_id, 'Pick him'), { required: true })}${kit.fSel('pairing_id', 'The pairing it came from', pairingOpts())}
+    ${kit.formCard('Parents', `${kit.fSel('dam_id', 'Dam', [...dogOpts('female', draft.dam_id, 'Pick her'), np.option('dam')], { required: true })}${np.box('dam')}${kit.fSel('sire_id', 'Sire', [...dogOpts('male', draft.sire_id, 'Pick him'), np.option('sire')], { required: true })}${np.box('sire')}${kit.fSel('pairing_id', 'The pairing it came from', pairingOpts())}
       ${p ? '<p class="f-hint">Its pairing changes with it.</p>' : ''}<button type="button" class="set-link" data-wide aria-pressed="${ctx.wide}">${icon('folder')}${ctx.wide ? 'Only this kennel’s active dogs' : 'Show archived and all my kennels'}</button>`)}
     ${born ? kit.formCard('Whelping', `<div class="dates">${kit.fIn('whelp_date', 'Whelp date', { type: 'date' })}${kit.fIn('estimated_ready_date', 'Ready to go home', { type: 'date' })}</div>
         ${kit.fChips('delivery_type', 'Delivery', LITTER_DELIVERY_TYPE.map((x) => [x.value, x.label]), { toggle: true })}
@@ -117,7 +120,8 @@ let saving = false;
 async function save() {
   if (saving) return;
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
-  if (kit.missing(() => [['dam_id', 'Pick the dam'], ['sire_id', 'Pick the sire']].filter(([k]) => !draft[k]))) return;
+  if (kit.missing(() => [['dam_id', 'Pick the dam'], ['sire_id', 'Pick the sire']].filter(([k]) => !draft[k]).concat(sameParent(draft.dam_id, draft.sire_id) ? [['sire_id', 'The dam and the sire must be different dogs']] : [], np.problems()))) return;
+  if (np.asks()) return;
   saving = true;
   errorBox.hidden = true;
   try { await doSave(); } catch (e) {
@@ -134,12 +138,13 @@ async function doSave() {
   if (before) data.status = before.status;
   else if (shown().website === false) delete data.show_on_website;
   const pairing = pairingOf();
-  let saved;
-  if (before) saved = await litterRepo.update(before.id, data);
-  else {
-    data.kennel_id = draft.kennel || await resolveKennelIdForWrite({ inheritFrom: [ctx.dogsById.get(draft.dam_id), ctx.dogsById.get(draft.sire_id)] });
-    saved = await litterRepo.create(data);
-  }
+  const { result: saved, names } = await saveWithParents(np.parents(), async (ids, made) => {
+    const row = { ...data, ...(ids.dam ? { dam_id: ids.dam } : {}), ...(ids.sire ? { sire_id: ids.sire } : {}) };
+    Object.values(made).forEach((d) => ctx.dogsById.set(d.id, d));
+    if (before) return litterRepo.update(before.id, row);
+    row.kennel_id = draft.kennel || await resolveKennelIdForWrite({ inheritFrom: [ctx.dogsById.get(row.dam_id), ctx.dogsById.get(row.sire_id)] });
+    return litterRepo.create(row);
+  }, { inheritFrom: [before, ctx.dogsById.get(draft.dam_id), ctx.dogsById.get(draft.sire_id)].filter(Boolean) });
   // The breeding date is the pairing's own.
   if (pairing && draft.bred && !H.isBorn(saved) && draft.bred !== H.bredOn(pairing)) await pairingRepo.update(pairing.id, { planned_date: draft.bred }, FROM_LITTER);
   if (before) {
@@ -154,7 +159,7 @@ async function doSave() {
     }
   }
   settleForms();
-  toastNext(before ? 'Saved' : 'Litter added');
+  toastNext(withNew(before ? 'Saved' : 'Litter added', names));
   if (before) goBack(); else location.replace(`litter.html?id=${enc(saved.id)}`);
 }
 // A litter's sire or dam corrected: the pups still on the old one are offered the new one.
@@ -211,6 +216,7 @@ async function del() {
 // --- wiring -----------------------------------------------------------------------------------
 let lastWhelp = '';
 function changed(k) {
+  np.changed(k);
   if (k === 'pairing_id') {
     // A pairing picked fills only the parents still empty.
     const p = pairingOf();
@@ -232,11 +238,12 @@ function wire() {
     redraw: () => { if (!saving) draw(); },
     onChange: (k, { typing } = {}) => { if (!typing) changed(k); },
     onDate: changed,
-    onLeave: (k) => ['puppies_born_total', 'puppies_born_alive', 'puppies_born_deceased'].includes(k) // their warnings
+    onLeave: (k) => np.left(k) || ['puppies_born_total', 'puppies_born_alive', 'puppies_born_deceased'].includes(k) // their warnings
   });
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !screen.contains(b)) return;
+    if (np.click(b)) return;
     if (b.hasAttribute('data-save')) save();
     else if (b.hasAttribute('data-cancel')) goBack();
     else if (b.hasAttribute('data-wide')) { ctx.wide = !ctx.wide; draw(); }
@@ -279,6 +286,7 @@ async function main() {
   }
   lastWhelp = draft.whelp_date;
   kit = formKit(draft, ui, { bools: ['show_on_website'] });
+  np = await newParentForm({ form: draft, kit: () => kit, keys: { dam: 'dam_id', sire: 'sire_id' }, dogs: ctx.dogs, screen, redraw: draw });
   redrawAppbar();
   wire();
   draw();

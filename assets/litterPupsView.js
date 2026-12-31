@@ -10,7 +10,8 @@
 //     all are in, Add another (or &more=1) brings the card back. Pro keeps a record per pup
 //     (birth_records) and makes each live pup a dog; Lite, and a litter whose pups were added
 //     before records, adds the dog itself (litterPups.birthMode). Add several makes plain
-//     "Puppy 1, 2…" to fill in later. "Is that all of them?" marks an Expected litter whelped.
+//     "Puppy 1, 2…" to fill in later. An Expected litter's Births is the whelping screen
+//     (assets/litterWhelpingView.js).
 import { dogRepo, dogName } from '../data/dogRepo.js';
 import { litterRepo } from '../data/litterRepo.js';
 import { eventRepo } from '../data/eventRepo.js';
@@ -20,10 +21,9 @@ import { baseFromLitter } from '../data/puppyDefaults.js';
 import { litterCollars, collarDotHtml, collarLabel, sharedCollars } from '../data/collarColor.js';
 import { DISPOSITION, REGISTRATION_TYPE, LITTER_DELIVERY_TYPE, ABNORMALITY_TYPES, DOG_STATUS, COLLAR_COLOR, isOpenSale, descriptor } from '../data/vocab.js';
 import { lastWeights, fmtOz, weightDetails } from '../data/litterCheckin.js';
-import { isBorn, dueOf, READY_DAYS } from '../data/litterHub.js';
+import { isBorn } from '../data/litterHub.js';
 import * as P from '../data/litterPups.js';
 import { nextPup, addedLine, onlyLine, countFields, nth } from '../data/pupCounts.js';
-import { addDaysToYMD } from '../data/dateUtils.js';
 import { esc, param } from './ui.js';
 import { icon } from './icon.js';
 import { formKit, wireForm, settleForms, unsaved, askLeave } from './forestForm.js';
@@ -32,7 +32,6 @@ import { menu } from './forestMenu.js';
 import { ask } from './forestAsk.js';
 import { toast } from './forestToast.js';
 import { renderUpgradeNudge } from './upgradeNudge.js';
-import { shellBack } from '../nav.js';
 
 const enc = encodeURIComponent;
 const REG = REGISTRATION_TYPE.map((r) => [r.value, r.value === 'none' ? 'None' : r.label]);
@@ -117,6 +116,7 @@ export async function mountPuppies(ctx) {
 }
 
 export async function mountBirths(ctx) {
+  if (!isBorn(ctx.D.litter)) return (await import('./litterWhelpingView.js')).mountWhelping(ctx);
   const { screen, paint } = ctx;
   const line = editionFlags.lineManagement;
   let colors = line ? await (await import('../data/colorRepo.js')).colorRepo.list('color') : [];
@@ -137,8 +137,6 @@ export async function mountBirths(ctx) {
     const { said: s, added: a, state } = ctx.D.counts, left = (k) => (state === 'left' && s.female != null && s[k] > a[k] ? String(s[k] - a[k]) : '');
     Object.assign(f, { females: left('female'), males: left('male') });
   };
-  const pupDays = () => ctx.D.roster.map((d) => d.date_of_birth).filter(Boolean).sort();
-  Object.assign(f, { delivery: ctx.D.litter.delivery_type || '', born: pupDays()[0] || (dueOf(ctx.D.litter, ctx.D.pairing) && dueOf(ctx.D.litter, ctx.D.pairing) < ctx.D.today ? dueOf(ctx.D.litter, ctx.D.pairing) : ctx.D.today) });
 
   function draw() {
     const { litter: l, births, pups, counts: c } = ctx.D;
@@ -179,18 +177,14 @@ export async function mountBirths(ctx) {
     const several = f.several
       ? kit.formCard('Add several at once', `<div class="dates">${kit.fIn('females', 'Females', { type: 'number' })}${kit.fIn('males', 'Males', { type: 'number' })}</div>${kit.note('several')}${kit.fIn('registry', 'Registry', { ph: 'AKC, CKC, UKC…', hint: 'Leave it empty if they won’t be registered' })}<p class="f-hint">Added as Puppy ${pups.length + 1}, Puppy ${pups.length + 2} and so on, females first. Name each one later.</p><div class="sa-btns"><button type="button" class="chip" data-sevoff>Cancel</button><button type="button" class="chip go" data-savesev>Add them</button></div>`)
       : `<button type="button" class="set-link" data-sevon>${icon('plus')}Add several at once</button>`;
-    const born = isBorn(l);
-    const finish = !born ? '' : state === 'left'
+    const finish = state === 'left'
       ? `<button type="button" class="btn-2" data-href="litter.html?id=${enc(l.id)}">Finish later</button>${a.all ? `<button type="button" class="set-link" data-done>${icon('check')}${esc(onlyLine(c))}</button>` : ''}`
       : state === 'open' && a.all ? `<button type="button" class="btn-2" data-done>${icon('check')}Done adding</button>` : '';
-    const whelping = a.all && !born ? kit.formCard('Is that all of them?', `<div class="dates">${kit.fIn('born', 'Born on', { type: 'date', max: ctx.D.today })}</div>${kit.fChips('delivery', 'Delivery', LITTER_DELIVERY_TYPE.map((x) => [x.value, x.label]), { toggle: true })}
-        <button type="button" class="btn-2" data-whelped>${icon('flag')}Done whelping: mark the litter whelped</button><p class="f-hint">You can add a pup you missed afterwards.</p>`, `${a.all} born · ${a.live} alive`) : '';
-    paint(`${f.several ? several : `${pupCard}${several}`}${finish}${whelping}${list}`);
+    paint(`${f.several ? several : `${pupCard}${several}`}${finish}${list}`);
   }
 
-  // The day a pup born now gets: the litter's whelp date, or while it's Expected, the day
-  // she's recording (Done whelping sets the litter's and carries it to them).
-  const bornDay = () => (isBorn(ctx.D.litter) && ctx.D.litter.whelp_date && ctx.D.litter.whelp_date <= ctx.D.today ? ctx.D.litter.whelp_date : f.born && f.born <= ctx.D.today ? f.born : ctx.D.today);
+  // The day a pup added now gets: the litter's whelp date.
+  const bornDay = () => (ctx.D.litter.whelp_date && ctx.D.litter.whelp_date <= ctx.D.today ? ctx.D.litter.whelp_date : ctx.D.today);
   async function addPup({ name, sex, collar, color = null, colorName = '', wt = null, time = '', abn = [], registry = '' }) {
     const fields = { call_name: name, sex: sex || 'unknown', disposition: 'undecided', date_of_birth: bornDay(), ...(collar ? { collar_color: collar } : {}), ...(registry ? { registry } : {}), ...(colorName ? { color_markings: colorName } : {}) };
     let dog;
@@ -255,14 +249,6 @@ export async function mountBirths(ctx) {
     window.scrollTo(0, 0);
     toast('Litter updated');
   }
-  async function whelped() {
-    if (kit.missing(() => (!f.born ? [['born', 'Add the date']] : f.born > ctx.D.today ? [['born', 'That date hasn’t come yet']] : []))) return;
-    await litterRepo.update(ctx.D.litter.id, { status: 'whelped', whelp_date: f.born, estimated_ready_date: addDaysToYMD(f.born, READY_DAYS), ...(f.delivery ? { delivery_type: f.delivery } : {}) });
-    await litterRepo.settleCounts(ctx.D.litter.id, { done: true });
-    // Every pup recorded while it was Expected was born with this litter.
-    await P.moveBirthDates(ctx.D.roster.filter((d) => d.status === 'puppy' && d.date_of_birth !== f.born), f.born);
-    return true;
-  }
   async function birthMenu(id) {
     const x = ctx.D.births.find((r) => r.id === id);
     if (!x) return;
@@ -286,15 +272,15 @@ export async function mountBirths(ctx) {
     if (b.dataset.birth) { birthMenu(b.dataset.birth).catch(fail); return; }
     if (b.hasAttribute('data-sevon') || b.hasAttribute('data-sevoff')) { if (b.hasAttribute('data-sevoff')) Object.assign(f, { males: '', females: '' }); else fillLeft(); f.several = b.hasAttribute('data-sevon') ? 'on' : ''; settleForms({ keep: Object.keys(f).filter((k) => !['males', 'females'].includes(k)) }); draw(); return; }
     if (b.hasAttribute('data-more') || b.hasAttribute('data-nomore')) { more = b.hasAttribute('data-more'); draw(); window.scrollTo(0, 0); return; }
-    const act = b.hasAttribute('data-savepup') ? savePup : b.hasAttribute('data-savesev') ? saveSeveral : b.hasAttribute('data-whelped') ? whelped : b.hasAttribute('data-done') ? doneAdding : null;
+    const act = b.hasAttribute('data-savepup') ? savePup : b.hasAttribute('data-savesev') ? saveSeveral : b.hasAttribute('data-done') ? doneAdding : null;
     if (!act || busy || ctx.readOnly()) return;
     busy = true;
     const before = ctx.D.pups.length + ctx.D.births.length;
     try {
-      if (await act()) { settleForms(); shellBack(`litter.html?id=${enc(ctx.D.litter.id)}`); return; }
+      await act();
     } catch (err) { fail(err); } finally { busy = false; }
     await ctx.refresh();
-    if (ctx.D.pups.length + ctx.D.births.length !== before) { reset(); settleForms({ keep: ['born', 'delivery'] }); draw(); screen.scrollTo?.(0, 0); window.scrollTo(0, 0); }
+    if (ctx.D.pups.length + ctx.D.births.length !== before) { reset(); settleForms(); draw(); screen.scrollTo?.(0, 0); window.scrollTo(0, 0); }
   });
   draw();
 }

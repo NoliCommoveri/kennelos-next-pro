@@ -314,7 +314,7 @@ export function namesText(names) {
  *   today
  *   events      her events, in scope (any; archived ones are left out)
  *   records     recordDates()
- *   nudges      computeNudges(): `covers` (facts), and `soon` with its `date` (still ahead,
+ *   nudges      computeNudges(): `covers` (facts), `opens` (its row goes straight to its page), and `soon` with its `date` (still ahead,
  *               asking nothing yet, so it belongs to Coming up)
  *   isDismissed(key)
  *   away        dogs away from home, stays: dogs staying with her (awayBoard)
@@ -401,7 +401,7 @@ export function homeLists({
     if (covers.some((f) => closing.has(f)) && !(n.key.startsWith('deceased-pairing:') && free(covers))) continue;
     if (covers.length && covers.every((f) => spoken.has(f))) continue;
     const look = nudgeLook(n.key);
-    (look.tone === 'red' ? red : rest).push(take({ key: `n:${n.key}`, nudge: n.key, icon: look.icon, tone: look.tone, title: n.title, sub: n.detail, date: '', href: n.subjectHref, facts: [...covers] }));
+    (look.tone === 'red' ? red : rest).push(take({ key: `n:${n.key}`, ...(n.opens ? {} : { nudge: n.key }), icon: look.icon, tone: look.tone, title: n.title, sub: n.detail, date: '', href: n.subjectHref, facts: [...covers] }));
   }
   const state = (e) => eventDueState(e, today);
   const overdue = liveEvents.filter((e) => state(e) === 'overdue' && free([eventFact(e.id)]) && !everNudged.has(eventFact(e.id)));

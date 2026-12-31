@@ -75,17 +75,27 @@ function validateLitter(candidate) {
 
 // What a litter save writes to its pairing (only what differs; nothing for none). FROM_LITTER
 // tells pairingRepo not to carry the breeding date back (it's an option, not a field).
+// The rules a save needs load with the first one that does, and are kept: a save inside a
+// transaction can't wait for a file (readyForTransaction loads them first).
+let pairingRules = null, countRules = null;
 const FROM_LITTER = Object.freeze({ fromLitter: true });
 async function carryToPairing(litter) {
   if (!litter.pairing_id) return;
   const pairing = await db.pairings.get(litter.pairing_id);
-  const { pairingChangesFor } = await import('./litterPairing.js'); // only a save needs the rules
+  pairingRules ||= await import('./litterPairing.js');
+  const { pairingChangesFor } = pairingRules;
   const changes = pairingChangesFor(litter, pairing);
   if (Object.keys(changes).length) await pairingRepo.update(pairing.id, changes, FROM_LITTER);
 }
 
 export const litterRepo = {
   ...base,
+
+  /** Before saving a litter inside a db.transaction. */
+  async readyForTransaction() {
+    pairingRules ||= await import('./litterPairing.js');
+    countRules ||= await import('./pupCounts.js');
+  },
 
   async create(data) {
     validateLitter(data);
@@ -118,7 +128,8 @@ export const litterRepo = {
       db.birth_records.where('litter_id').equals(id).toArray(),
       db.dogs.where('litter_id').equals(id).toArray()
     ]);
-    const { countsToWrite } = await import('./pupCounts.js'); // only a change to its pups needs the rules
+    countRules ||= await import('./pupCounts.js');
+    const { countsToWrite } = countRules;
     const changes = countsToWrite(litter, { births, dogs, before, done });
     if (changes) await this.update(id, changes);
   },

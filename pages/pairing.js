@@ -29,6 +29,7 @@ import { litterName, bredOn } from '../data/litterHub.js';
 import { movePairing } from '../data/pairingStage.js';
 import { EVENT_TYPES, LITTER_DELIVERY_TYPE, PAIRING_STATUS, descriptor } from '../data/vocab.js';
 import { pupCount } from '../data/pupCounts.js';
+import { whelpingByLitter } from '../data/whelping.js';
 import * as P from '../data/pairingHub.js';
 import { esc, param } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
@@ -74,8 +75,9 @@ async function load(id) {
   const kin = createKinship(dogs);
   const known = kin.has(pairing.sire_id) && kin.has(pairing.dam_id);
   const sorted = litters.slice().sort((a, b) => Number(Boolean(a.is_archived)) - Number(Boolean(b.is_archived)));
+  const whelping = (await whelpingByLitter(sorted, dogs)).values().next().value || null;
   return {
-    pairing, today, dogs, dogsById, nameOf, kennels, litters: sorted, litter: P.liveLitter(sorted), own, damEvents, expenses, overdue, kin,
+    whelping, pairing, today, dogs, dogsById, nameOf, kennels, litters: sorted, litter: P.liveLitter(sorted), own, damEvents, expenses, overdue, kin,
     services: services.filter((s) => !s.is_archived),
     events: P.breedEvents(pairing, { own: own.filter((e) => !e.is_archived), damEvents, today }),
     ourStud: ourStudPairingIds(services, dogsById).has(id),
@@ -98,7 +100,7 @@ const dogLink = (id) => (D.nameOf(id) ? `<a class="link" href="dog.html?id=${enc
 const kit = formKit(new Proxy({}, { get: (_, k) => ui.born?.[k], set: (_, k, v) => { if (ui.born) ui.born[k] = v; return true; } }), ui);
 
 function stageHtml() {
-  const st = P.pairingStage(D.pairing, { litter: D.litter, pups: D.litter ? pupsOf(D.litter) : 0, ourStud: D.ourStud, today: D.today, fmt: say });
+  const st = P.pairingStage(D.pairing, { litter: D.litter, pups: D.litter ? pupsOf(D.litter) : 0, whelping: D.whelping, ourStud: D.ourStud, today: D.today, fmt: say });
   const open = ui.stageOpen;
   const btnAttr = (b) => (b.href ? `data-href="${esc(b.href)}"` : b.born ? 'data-born' : `data-to="${esc(b.to)}"`);
   const btns = st.btns.length && !open && !ui.born

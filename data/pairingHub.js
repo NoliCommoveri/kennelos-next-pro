@@ -13,9 +13,10 @@
 // `planned_date` is the first breeding (planned, then done) and `last_observed_date` the last.
 // Pure: rows in, words out; `today` and `fmt` are passed in.
 import { addDaysToYMD } from './dateUtils.js';
-import { DUE_DAYS, ENDING_STATUSES, endsAllowed } from './litterPairing.js';
+import { DUE_DAYS, sameParent, ENDING_STATUSES, endsAllowed } from './litterPairing.js';
 import { pairingLine } from './breedingTab.js';
 import { daysBetween } from './litterCheckin.js';
+import { whelpLine } from './whelping.js';
 import { isBorn, bredOn } from './litterHub.js';
 import { plural, usd } from './dogLists.js';
 import { PAIRING_STATUS, PAIRING_METHOD, LITTER_STATUS, STUD_SERVICE_STATUS, descriptor } from './vocab.js';
@@ -37,9 +38,10 @@ export const liveLitter = (litters) => litters.find((l) => !l.is_archived) || nu
 /**
  * The stage bar: { tone, label, line, btns: [{ label, to|href|born, icon }], picks, note }.
  *   litter: its litter (not archived) or null; pups: how many it has.
+ *   whelping: whelping.whelpInfo while that litter is being whelped.
  *   ourStud: our stud on somebody else's dam, whose litter isn't hers to record.
  */
-export function pairingStage(p, { litter = null, pups = 0, ourStud = false, today, fmt = same }) {
+export function pairingStage(p, { litter = null, pups = 0, whelping = null, ourStud = false, today, fmt = same }) {
   const st = p.status || 'planned';
   let tone = TONE[st] || 'gray';
   const go = (to, text, icon = '') => ({ to, label: text, icon });
@@ -54,6 +56,13 @@ export function pairingStage(p, { litter = null, pups = 0, ourStud = false, toda
   const text = pairingLine(p, { litter, pups, fmt });
   const line = ourStud && st === 'whelped' ? '' : text;
   const pick = (s) => ({ to: s, label: label(PAIRING_STATUS, s), on: s === st });
+  if (litter && whelping) {
+    return {
+      tone: 'amber', label: 'Whelping', line: `${whelpLine(whelping)} · follows its litter`,
+      btns: [{ label: 'Open the litter', icon: 'paw-print', href: `litter.html?id=${enc(litter.id)}` }],
+      picks: [pick(st)], note: 'Its parents, status and dates come from the litter: change them there.'
+    };
+  }
   if (litter) {
     // Its litter leads: born, nothing moves here; expected, it can still be confirmed or end.
     const open = !isBorn(litter);
@@ -169,7 +178,7 @@ export function candidateFrom(f, before, { locked = false, website = false } = {
 
 /** What stops a save, or ''. */
 export function pairingProblems(f) {
-  if (f.dam_id && f.dam_id === f.sire_id) return [['sire_id', 'The dam and the sire must be different dogs']];
+  if (sameParent(f.dam_id, f.sire_id)) return [['sire_id', 'The dam and the sire must be different dogs']];
   return [...(f.dam_id ? [] : [['dam_id', 'Pick the dam']]), ...(f.sire_id ? [] : [['sire_id', 'Pick the sire']])];
 }
 /** What's worth a second look; none of it stops a save. */

@@ -87,7 +87,8 @@ export const SYNC_REGISTRY = Object.freeze({
       'at_stud'
     ],
     // When its puppy record was last printed or shared (a litter's Puppy records list).
-    private: ['notes', 'record_printed_on'],
+    // birth_time: a pup's time of birth where no birth records are kept (Lite).
+    private: ['notes', 'record_printed_on', 'birth_time'],
     pending: []
   },
 

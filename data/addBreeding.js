@@ -4,6 +4,7 @@
 //   - Not yet: a pairing at the stage she's at (Planned, Bred, Confirmed pregnant). Confirmed
 //     pregnant also adds the expected litter, due 63 days after the first breeding, with its
 //     prices and whether it's offered to the waitlist.
+//   - Whelping now: an Expected litter to add each pup to (data/whelping.js, whelpingSave.js).
 //   - Arrived: the litter, Whelped, from a pairing on record or none. Its breeding date is the
 //     pairing's, else worked back 63 days from the whelp date for her to confirm or change;
 //     saving records the litter and its pairing as Whelped (a new Whelped pairing when none was
@@ -11,6 +12,7 @@
 // Pure: the form in, the records' fields out; the page writes them through the repos.
 import { addDaysToYMD } from './dateUtils.js';
 import { PAIRING_ENDED_STATUSES } from './vocab.js';
+import { sameParent } from './litterPairing.js';
 
 export const DUE_DAYS = 63;
 export const READY_DAYS = 56;
@@ -76,7 +78,7 @@ export function formProblems(f, { pairing = null, today = '' } = {}) {
   const sire = pairing ? pairing.sire_id : f.sire;
   if (!dam) out.push(['dam', 'Pick the dam']);
   if (!sire) out.push(['sire', 'Pick the sire']);
-  if (dam && dam === sire) out.push(['sire', 'The dam and the sire must be different dogs']);
+  if (sameParent(dam, sire)) out.push(['sire', 'The dam and the sire must be different dogs']);
   if (f.arrived === 'no') {
     if (f.status !== 'planned' && blank(f.d)) out.push(['d', 'Add the first breeding date']);
     if (f.status !== 'planned' && today && f.d > today) out.push(['d', 'The first breeding can’t be in the future']);

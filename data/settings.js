@@ -37,6 +37,7 @@ const KEYS = {
   guidedPeopleDraft: 'kennelOS.guidedPeopleDraft',
   guidedFormDraft: 'kennelOS.guidedFormDraft',
   guidedFosterDraft: 'kennelOS.guidedFosterDraft',
+  whelpFinish: 'kennelOS.whelpFinish',
   prepChecks: 'kennelOS.prepChecks',
   kelsFavorites: 'kennelOS.kelsFavorites',
   kelsTaskUse: 'kennelOS.kelsTaskUse',
@@ -703,6 +704,17 @@ export function setGuidedLitterDraft(draft) {
 
 export function clearGuidedLitterDraft() {
   localStorage.removeItem(KEYS.guidedLitterDraft);
+}
+
+// Finished's answers on a litter being whelped (assets/litterWhelpingView.js), kept until it's
+// marked whelped: { litterId: answers }. null clears one.
+const whelpFinishes = () => { try { return JSON.parse(localStorage.getItem(KEYS.whelpFinish)) || {}; } catch { return {}; } };
+export const getWhelpFinish = (litterId) => whelpFinishes()[litterId] || null;
+export function setWhelpFinish(litterId, answers) {
+  const all = whelpFinishes();
+  if (answers) all[litterId] = answers; else delete all[litterId];
+  if (Object.keys(all).length) localStorage.setItem(KEYS.whelpFinish, JSON.stringify(all));
+  else localStorage.removeItem(KEYS.whelpFinish);
 }
 
 // --- Kels's "Add dogs" draft (assets/guidedDogsUI.js) ------------------------

@@ -25,6 +25,7 @@ import { pairCoi, ENDED_PAIRING } from '../data/dogSections.js';
 import {
   newestLitters, newestPairings, litterCard, comingLine, pairingLine, pairingPill, activeDams, litterFilterDef, pairingFilterDef, exportTable
 } from '../data/breedingTab.js';
+import { whelpingByLitter } from '../data/whelping.js';
 import { esc, param } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
@@ -85,7 +86,7 @@ async function load() {
     }
   }
   return {
-    turnsOf, pickups: upcoming.filter((e) => e.event_type === 'placement'),
+    whelping: await whelpingByLitter(litters, dogs), turnsOf, pickups: upcoming.filter((e) => e.event_type === 'placement'),
     today, dogs, byId, nameOf, pupsOf, partners, damEvents: [...heats, ...vet, ...progesterone],
     allLitters: litters, allPairings: pairings,
     litters: inScopeOnly(litters), pairings: inScopeOnly(pairings),
@@ -126,7 +127,7 @@ function litterHtml(l) {
   const c = litterCard(l, {
     pups: (ctx.pupsOf.get(l.id) || []).filter((d) => !d.pedigree_only), pairing: ctx.pairingById.get(l.pairing_id) || null,
     fosterPartner: ctx.partners.get(l.foster_partner_contact_id) || '',
-    pickups: ctx.pickups, turnNames: ctx.turnsOf.get(l.id) || [], today: ctx.today, fmt: say
+    pickups: ctx.pickups, turnNames: ctx.turnsOf.get(l.id) || [], whelping: ctx.whelping.get(l.id) || null, today: ctx.today, fmt: say
   });
   return `<button type="button" class="litter" data-href="litter.html?id=${enc(l.id)}"><span class="litter-top"><b>${esc(title)}</b>${l.is_archived ? archPill : pill(c.pill)}${chev}</span><span class="litter-meta">${c.facts.map(([a, b]) => `<div>${esc(a)}<strong>${esc(b)}</strong></div>`).join('')}</span>${c.pct == null || l.is_archived ? '' : `<span class="progress" aria-hidden="true"><span style="width:${c.pct}%"></span></span>`}${c.line ? `<span class="row-s">${esc(c.line)}</span>` : ''}</button>`;
 }
@@ -167,7 +168,7 @@ function drawPairings() {
 
 function drawActive() {
   // Her dams in this kennel, but every pairing and litter: one may be filed under the other.
-  const list = activeDams({ dogs: ctx.dams, events: ctx.damEvents, pairings: ctx.allPairings, litters: ctx.allLitters, today: ctx.today, fmt: say });
+  const list = activeDams({ dogs: ctx.dams, events: ctx.damEvents, pairings: ctx.allPairings, litters: ctx.allLitters, whelping: ctx.whelping, today: ctx.today, fmt: say });
   if (!list.length) return empty('flame', 'Your breeding females show here, with their heats and pregnancies.', { btn: 'Add dog', href: 'dog-edit.html?new=1' });
   return `${rows(list.map((x) => row({ icon: x.icon, tone: x.tone, title: dogName(x.dog), extra: pill(x.pill), sub: x.line, href: `dog.html?id=${enc(x.dog.id)}` })))}<button type="button" class="primary-btn" data-heat>${icon('flame')}Log a heat</button>`;
 }

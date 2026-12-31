@@ -32,8 +32,16 @@ function validatePairing(candidate) {
   // Status is NOT a locked state machine (Stage 3 Brief §3) — any value goes.
 }
 
+// Loaded with the first save that needs them and kept: a save inside a transaction can't wait
+// for a file.
+let rules = null, litters = null;
+const loadRules = async () => { rules ||= await import('./litterPairing.js'); litters ||= (await import('./litterRepo.js')).litterRepo; };
+
 export const pairingRepo = {
   ...base,
+
+  /** Before saving a pairing inside a db.transaction. */
+  readyForTransaction: loadRules,
 
   async create(data) {
     validatePairing(data);
@@ -53,13 +61,12 @@ export const pairingRepo = {
     validatePairing({ ...existing, ...changes });
     const saved = await base.update(id, changes);
     if (!fromLitter && ('planned_date' in changes || 'last_observed_date' in changes)) {
-      const litters = await db.litters.where('pairing_id').equals(id).toArray();
-      const { litterChangesFor } = litters.length ? await import('./litterPairing.js') : {};
-      for (const l of litters.filter((x) => !x.is_archived)) {
-        const lc = litterChangesFor(existing, saved, l);
+      const own = (await db.litters.where('pairing_id').equals(id).toArray()).filter((x) => !x.is_archived);
+      if (own.length && !(rules && litters)) await loadRules();
+      for (const l of own) {
+        const lc = rules.litterChangesFor(existing, saved, l);
         if (!Object.keys(lc).length) continue;
-        const { litterRepo } = await import('./litterRepo.js'); // the litter carries the due date back
-        await litterRepo.update(l.id, lc);
+        await litters.update(l.id, lc); // the litter carries the due date back
       }
     }
     return saved;

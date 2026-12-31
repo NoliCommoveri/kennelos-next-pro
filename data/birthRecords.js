@@ -4,7 +4,8 @@
 //
 // One row per pup born, stillborn included: { id, litter_id, birth_order, birth_time (a
 // display string, like a placement's time), sex (SEX), color_id, marking_ids[] (her color
-// list), birth_weight (ounces), born_alive, dog_id (once it's a Dog), died_on (YYYY-MM-DD) +
+// list), birth_weight (ounces), born_alive, dog_id (once it's a Dog), died_on (YYYY-MM-DD; a
+// stillborn pup's is the day it was born) +
 // death_cause (PUP_DEATH_CAUSE), abnormalities[] (ABNORMALITY_TYPES), notes, is_archived }.
 // A live pup becomes a Dog (its sex and color carried over) linked by dog_id; a stillborn
 // pup never does. The litter's puppies_born_* counts follow its records (data/pupCounts.js),

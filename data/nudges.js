@@ -351,6 +351,21 @@ export async function computeNudges() {
 
   const nudges = [];
 
+  // A litter being whelped has one row, back to its whelping screen, until it's marked whelped;
+  // nothing else asks about its birth or due date.
+  const whelping = scopedLitters.some(liveExpectedLitter) ? await (await import('./whelping.js')).whelpingByLitter(scopedLitters, dogs) : new Map();
+  for (const l of scopedLitters) {
+    const info = whelping.get(l.id);
+    if (!info) continue;
+    nudges.push({
+      key: `whelping:${l.id}`, opens: true,
+      covers: [`due:${l.id}`, ...(l.pairing_id ? [`due:${l.pairing_id}`, `planned:${l.pairing_id}`] : [])],
+      title: `Finish ${litterLabel(l, dogsById)}’s litter`, detail: `${info.n} ${info.n === 1 ? 'pup' : 'pups'} added`,
+      subjectHref: `litter.html?id=${encodeURIComponent(l.id)}&s=births`, actions: []
+    });
+  }
+  const whelpingPairings = new Set(litters.filter((l) => whelping.has(l.id) && l.pairing_id).map((l) => l.pairing_id));
+
   // A stud service's trip boarded and the boarding has ended, but the service
   // doesn't say so yet (studRules.boardingEndedUpdate): offer to bring its dates
   // and status in line. It stands in for the status nudge below on that service.
@@ -515,7 +530,7 @@ export async function computeNudges() {
   // Not for a pairing still "Planned" — nothing says the breeding happened. Its
   // own key, so dismissing it early doesn't hide the overdue nudge below.
   for (const p of scopedPairings) {
-    if (!['bred', 'confirmed_pregnant'].includes(p.status) || !p.expected_due_date) continue;
+    if (whelpingPairings.has(p.id) || !['bred', 'confirmed_pregnant'].includes(p.status) || !p.expected_due_date) continue;
     if (outgoingPairings.has(p.id)) continue;
     if (p.expected_due_date < today || p.expected_due_date > addDaysToYMD(today, DUE_SOON_DAYS)) continue;
     if (pairingIdsWithLitter.has(p.id)) continue;
@@ -551,7 +566,7 @@ export async function computeNudges() {
   // litter-edit.html?new=1&pairing=<id> prefill the pairing page's own "Create
   // Litter" button uses).
   for (const p of scopedPairings) {
-    if (!PRE_WHELP_STATUSES.includes(p.status) || !p.expected_due_date || p.expected_due_date >= today) continue;
+    if (whelpingPairings.has(p.id) || !PRE_WHELP_STATUSES.includes(p.status) || !p.expected_due_date || p.expected_due_date >= today) continue;
     if (outgoingPairings.has(p.id)) continue;
     if (pairingIdsWithLitter.has(p.id)) continue;
     const expected = expectedLitterByPairing.get(p.id);
@@ -595,7 +610,7 @@ export async function computeNudges() {
   // date is the pairing's due date when there is one, else its whelp date (review
   // K09-1). A pairing that didn't take has its own rule below (archive the litter).
   for (const l of scopedLitters) {
-    if (!liveExpectedLitter(l)) continue;
+    if (whelping.has(l.id) || !liveExpectedLitter(l)) continue;
     const p = l.pairing_id ? pairingsById.get(l.pairing_id) : null;
     if (p && outgoingPairings.has(p.id)) continue;
     if (p && PAIRING_ENDED_STATUSES.includes(p.status)) continue;

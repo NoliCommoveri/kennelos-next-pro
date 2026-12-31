@@ -5,7 +5,8 @@
 //     then, for a litter on her website, when deposits open, or whether to take it off: §5.7
 //     item 29); what needs her (a pup's or the dam's to-dos past their date); the section
 //     tiles. More (⋯) has Kels (Record the birth, or Check in) and Edit.
-//   - &s=<section>: Pregnancy, Puppies, Births, Go-home, Puppy care, Puppy records, Picks,
+//   - &s=<section>: Pregnancy, Puppies, Births (Whelping while it's Expected, then Finished:
+//     assets/litterWhelpingView.js), Go-home, Puppy care, Puppy records, Picks,
 //     History, Pricing, Income, Expenses, each its own module loaded when opened (VIEWS), and
 //     Details (profile), drawn here, with Edit in the band.
 // The litter leads its pairing (data/litterPairing.js), so a stage or a birth set here is
@@ -31,6 +32,7 @@ import { readiness, pupSale } from '../data/prepPups.js';
 import { isOpenSale, LITTER_STATUS, LITTER_DELIVERY_TYPE, FOSTER_COMP_MODEL, descriptor } from '../data/vocab.js';
 import { followsWhelp, moveBirthDates } from '../data/litterPups.js';
 import { pupCount } from '../data/pupCounts.js';
+import { pupsNow, whelpInfo } from '../data/whelping.js';
 import * as H from '../data/litterHub.js';
 import { esc, param, safeHref } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
@@ -83,8 +85,10 @@ async function load(id) {
   const roster = rosterOf(id, sorted);
   const contactsById = new Map(contacts.map((c) => [c.id, c]));
   const nameOf = (x) => (dogsById.has(x) ? dogName(dogsById.get(x)) : '');
+  // Being whelped: Expected, with pups (Tester Findings plan §1d, B4).
+  const whelping = H.isBorn(litter) ? null : whelpInfo(pupsNow({ births, pups: sorted, pupEvents }));
   return {
-    litter, today, dogs, dogsById, contacts, contactsById, kennels, pairing, pups: sorted, roster, sales, events, expenses, overdue, births, counts: pupCount(litter, { births, dogs: sorted, stillborn: editionFlags.lineManagement }), pupEvents, damEvents, nameOf,
+    whelping, litter, today, dogs, dogsById, contacts, contactsById, kennels, pairing, pups: sorted, roster, sales, events, expenses, overdue, births, counts: pupCount(litter, { births, dogs: sorted, stillborn: editionFlags.lineManagement }), pupEvents, damEvents, nameOf,
     home: homePups(roster, sales),
     kennel: kennels.find((k) => k.id === litter.kennel_id) || null,
     contactName: (x) => contactsById.get(x)?.name || '',
@@ -134,7 +138,7 @@ const more = { ready: [], turnNames: [], received: 0, stillDue: 0 };
 const kit = formKit(new Proxy({}, { get: (_, k) => ui.born?.[k], set: (_, k, v) => { if (ui.born) ui.born[k] = v; return true; } }), ui);
 
 function stageHtml() {
-  const st = H.litterStage(D.litter, { roster: D.roster, sales: D.sales, births: D.births, counts: D.counts, pairing: D.pairing, today: D.today, wday });
+  const st = H.litterStage(D.litter, { roster: D.roster, sales: D.sales, births: D.births, counts: D.counts, pairing: D.pairing, whelping: D.whelping, today: D.today, wday });
   const open = ui.stageOpen;
   const btns = st.btns.length && !open && !ui.born
     ? `<div class="sb-btns">${st.btns.map((b) => `<button type="button" class="sb-btn" ${b.href ? `data-href="${esc(b.href)}"` : `data-to="${esc(b.to)}"`}>${b.icon ? icon(b.icon) : ''}${esc(b.label)}</button>`).join('')}</div>` : '';
@@ -207,6 +211,7 @@ async function setStage(to, extra = {}) {
   const before = D.litter;
   if (before.status === to) { ui.stageOpen = false; drawHub(); return; }
   ui.stageOpen = false;
+  if (to === 'whelped' && D.whelping) { location.href = ctx.href('finished'); return; }
   if (H.asksWhenBorn(before, to) && !extra.whelp_date) { ui.born = { to, when: '', d: '', delivery: '' }; drawHub(); return; }
   busy = true;
   try {
@@ -284,12 +289,14 @@ const ctx = {
   get D() { return D; },
   refresh: () => refresh(),
   href: (s) => `litter.html?id=${enc(D.litter.id)}&s=${s}`,
+  title: (t) => { document.title = `${t} · ${D.name} — KennelOS`; screen.dataset.shellTitle = t; redrawAppbar(); },
   readOnly: () => { if (!isReadOnly()) return false; toast(`${readOnlyWhy()}: nothing is saved`); return true; }
 };
 const subject = () => ({ type: 'litter', id: D.litter.id, name: D.name, event: (id) => `dog-event.html?litter=${enc(D.litter.id)}${id ? `&id=${enc(id)}` : ''}` });
 const VIEWS = {
   pregnancy: { title: 'Pregnancy', load: () => import('../assets/litterPregnancyView.js').then((m) => m.mountPregnancy) },
   puppies: { title: 'Puppies', load: () => import('../assets/litterPupsView.js').then((m) => m.mountPuppies) },
+  finished: { title: 'Finished', load: () => import('../assets/litterWhelpingView.js').then((m) => m.mountFinished) },
   births: { title: 'Births', load: () => import('../assets/litterPupsView.js').then((m) => m.mountBirths) },
   gohome: { title: 'Go-home', load: () => import('../assets/litterGoHomeView.js').then((m) => m.mountGoHome) },
   care: { title: 'Puppy care', load: () => import('../assets/litterCareView.js').then((m) => m.mountCare) },
@@ -351,10 +358,11 @@ async function main() {
   D = await load(id);
   if (!D) { showError('That litter isn’t in your records. It may have been deleted.'); return; }
   // Once they're born there's no pregnancy to show: an old link opens the litter.
-  const v = param('s') === 'pregnancy' && H.isBorn(D.litter) ? null : VIEWS[param('s')];
+  // Nor anything left to finish.
+  const v = ['pregnancy', 'finished'].includes(param('s')) && H.isBorn(D.litter) ? null : VIEWS[param('s')];
   section = v && (!v.flag || editionFlags[v.flag]) ? param('s') : param('s') === 'profile' ? 'profile' : null;
   if (section) {
-    const title = section === 'profile' ? 'Details' : section === 'picks' && !H.isBorn(D.litter) ? 'Waitlist' : v.title;
+    const title = section === 'profile' ? 'Details' : section === 'picks' && !H.isBorn(D.litter) ? 'Waitlist' : section === 'births' && !H.isBorn(D.litter) ? 'Whelping' : v.title;
     document.title = `${title} · ${D.name} — KennelOS`;
     delete screen.dataset.shellMore;
     Object.assign(screen.dataset, { shellTitle: title, shellSub: D.name }, section === 'profile' ? { shellAction: 'Edit', shellActionGo: `pages/litter-edit.html?id=${enc(id)}`, shellActionIcon: 'pencil' } : v.add?.() || {});
@@ -368,6 +376,11 @@ async function main() {
   // The card's born and question fields: a chip redraws, typing doesn't.
   wireForm(screen, form, { redraw: draw });
   await readMore();
+  // From Finished: what marking it whelped asks (deposits, for a litter on her website).
+  if (param('whelped')) {
+    ui.ask = H.afterStage({ status: 'expected' }, D.litter, D.onSite);
+    history.replaceState(null, '', `litter.html?id=${enc(id)}`);
+  }
   drawHub();
 }
 main().catch((e) => showError(e.message || String(e)));

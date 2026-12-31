@@ -14,8 +14,9 @@
 //   - oldAddressTarget: where the old page's addresses land.
 // Pure: rows in, words out; `today` and the date words (`fmt`, `wday`) are passed in.
 import { addDaysToYMD } from './dateUtils.js';
-import { DUE_DAYS } from './litterPairing.js';
+import { DUE_DAYS, NEW_PARENT } from './litterPairing.js';
 import { litterPill, picksLine } from './breedingTab.js';
+import { whelpLine } from './whelping.js';
 import { litterCloseDue, daysBetween, lastWeights, homePups, ageDays } from './litterCheckin.js';
 import { weighedLine } from './homeStages.js';
 import { addedLine, bornLine } from './pupCounts.js';
@@ -64,20 +65,24 @@ export function litterHead(l, { nameOf, pups = [], counts = null, pairing = null
 }
 
 /**
+ * `whelping`: whelping.whelpInfo while it's being whelped.
  * The stage bar: { tone, label, line, btns, picks, note }. A btn is { label, icon, to (a
  * status) } or { label, icon, href }.
  */
-export function litterStage(l, { roster = [], sales = [], births = [], counts = null, pairing = null, today, wday = same }) {
+export function litterStage(l, { roster = [], sales = [], births = [], counts = null, pairing = null, whelping = null, today, wday = same }) {
   const st = l.status || 'expected';
   const open = roster.filter(isOpenPup).length;
   const go = (to, text, icon = '') => ({ to, label: text, icon });
   let tone = 'green', line = '', btns = [];
-  if (st === 'expected') {
+  if (st === 'expected' && whelping) {
+    tone = 'amber';
+    line = whelpLine(whelping);
+    btns = [{ label: 'Back to whelping', icon: 'baby', href: `litter.html?id=${enc(l.id)}&s=births` }];
+  } else if (st === 'expected') {
     const due = dueOf(l, pairing), bred = bredOn(pairing) || (due ? addDaysToYMD(due, -DUE_DAYS) : '');
     const day = bred ? daysBetween(bred, today) : -1;
-    const n = Math.max(births.length, roster.length);
     line = [due ? `Due ${wday(due)}` : 'Due date not set', day >= 0 ? `day ${day} of ${DUE_DAYS}` : ''].filter(Boolean).join(' · ');
-    btns = n ? [go('whelped', `${n} born · Mark whelped`, 'check')] : [{ label: 'Record the birth', icon: 'baby', href: `litter.html?id=${enc(l.id)}&s=births` }];
+    btns = [{ label: 'Record the birth', icon: 'baby', href: `litter.html?id=${enc(l.id)}&s=births` }];
     tone = due && daysBetween(today, due) <= 7 ? 'amber' : 'blue';
   } else if (st === 'whelped') {
     line = l.whelp_date ? `Born ${wday(l.whelp_date)} · ${ageText(l.whelp_date, today)}` : 'Whelp date not set';
@@ -101,7 +106,7 @@ export function litterStage(l, { roster = [], sales = [], births = [], counts = 
     tone = 'gray';
   }
   return {
-    tone, line, btns, label: label(LITTER_STATUS, st),
+    tone, line, btns, label: st === 'expected' && whelping ? 'Whelping' : label(LITTER_STATUS, st),
     picks: LITTER_STATUS.map((s) => ({ to: s.value, label: s.label, on: s.value === st })),
     note: 'Moving back undoes nothing else: puppies, sales and dates stay.'
   };
@@ -138,16 +143,16 @@ export function priceLine(l) {
 }
 
 /** The tiles: [{ key, icon, title, sub, href }]. */
-export function litterTiles(l, { roster = [], pups = [], sales = [], births = [], counts = null, expenses = [], events = [], pupEvents = [], pairing = null, ready = [], turnNames = [], received = 0, stillDue = 0, printed = 0, partner = '', site = null, flags = {}, today, fmt = same }) {
+export function litterTiles(l, { roster = [], pups = [], sales = [], births = [], counts = null, expenses = [], events = [], pupEvents = [], pairing = null, ready = [], turnNames = [], received = 0, stillDue = 0, printed = 0, partner = '', whelping = null, site = null, flags = {}, today, fmt = same }) {
   const born = isBorn(l), closed = l.status === 'closed';
   const out = [];
   const add = (key, icon, title, sub) => out.push({ key, icon, title, sub, href: `litter.html?id=${enc(l.id)}&s=${key}` });
   const home = homePups(roster, sales);
-  if (!born) {
+  if (whelping) add('puppies', 'paw-print', 'Puppies', `${plural(roster.length, 'puppy', 'puppies')} so far`);
+  else if (!born) {
     const due = dueOf(l, pairing), bred = bredOn(pairing) || (due ? addDaysToYMD(due, -DUE_DAYS) : '');
     const day = bred ? daysBetween(bred, today) : -1;
     add('pregnancy', 'baby', 'Pregnancy', [day >= 0 ? `Day ${day} of ${DUE_DAYS}` : 'Not bred yet', due ? `due ${fmt(due)}` : ''].filter(Boolean).join(' · '));
-    if (births.length || roster.length) add('puppies', 'paw-print', 'Puppies', `${Math.max(births.length, roster.length)} so far`);
   } else {
     const list = roster.length ? roster : pups;
     const gone = new Set(sales.filter((s) => s.status === 'delivered').map((s) => s.dog_id));
@@ -219,7 +224,7 @@ export function litterWarnings(d, { dogsById = new Map(), pairing = null, nameOf
   if (pairing) {
     for (const r of ['dam', 'sire']) {
       const k = `${r}_id`;
-      if (d[k] && pairing[k] && d[k] !== pairing[k]) out.push(`Saving changes the pairing’s ${r} from ${nameOf(pairing[k]) || 'another dog'} to ${nameOf(d[k]) || 'another dog'}, to match this litter.`);
+      if (d[k] && d[k] !== NEW_PARENT && pairing[k] && d[k] !== pairing[k]) out.push(`Saving changes the pairing’s ${r} from ${nameOf(pairing[k]) || 'another dog'} to ${nameOf(d[k]) || 'another dog'}, to match this litter.`);
     }
   }
   if (dogsById.get(d.dam_id)?.sex === 'male') out.push('The dam you picked is recorded as male.');
