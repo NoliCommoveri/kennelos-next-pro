@@ -7,6 +7,7 @@
 //   - KINDS / applyKind: Add dog's first question (a puppy she bred, one she's keeping to
 //     breed, her breeding dog, an outside dog, a pet or retired dog), which sets the status,
 //     plan and ownership the rest starts from;
+//   - dogProblems: every answer a Save still needs, for the notes beside the boxes;
 //   - candidateFrom: what's saved (trimmed; a plan only on a puppy; the import country follows
 //     Imported; Lives with only on a co-owned dog; a pedigree-only dog's ownership fixed
 //     unless she's bringing it into use);
@@ -96,6 +97,23 @@ export const testsShownChoices = () => [['', 'Follow Waitlist settings'], ...PAR
 
 const trim = (v) => String(v ?? '').trim();
 const orNull = (v) => (v === '' || v == null ? null : v);
+
+/**
+ * What a Save still needs, each [field, what to say]. dogRepo's own rules, asked beside the box.
+ *   bringIn: her choosing an ownership and status; pedigreeOnly: editing a pedigree-only dog
+ */
+export function dogProblems(draft, { today = '', bringIn = false, pedigreeOnly = false } = {}) {
+  const has = (k) => trim(draft[k]) !== '';
+  const out = [];
+  if (!has('call_name') && !(pedigreeOnly && has('registered_name'))) out.push(['call_name', pedigreeOnly ? 'Add a call name or a registered name' : 'Add the call name']);
+  if (!has('sex')) out.push(['sex', 'Pick the sex']);
+  if (!has('breed')) out.push(['breed', 'Add the breed']);
+  if (!pedigreeOnly && !has('ownership_type')) out.push(['ownership_type', 'Pick the ownership']);
+  if (!has('status') && (bringIn || !pedigreeOnly)) out.push(['status', 'Pick the status']);
+  if (today && draft.date_of_birth > today) out.push(['date_of_birth', 'That date hasn’t come yet']);
+  if (draft.date_of_death && draft.date_of_birth && draft.date_of_death < draft.date_of_birth) out.push(['date_of_death', 'That’s before the birth date']);
+  return out;
+}
 
 /**
  * What's saved from a draft.

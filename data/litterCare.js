@@ -4,6 +4,7 @@
 // by the same rules Kels's check-in uses (careVisit.js, litterCheckin.js, dogCare.js).
 //   - CARE_TILES: the tiles; `more` opens Add event for the pups;
 //   - careWrites(kind, form, { pups, last }): { events, chips, cost, problem }, nothing written;
+//   - careProblems(kind, form, { pups }): what a Save still needs, each [form key, what to say];
 //   - careLog(events): the entries logged for two pups or more at once, newest day first;
 //   - notGaining(rows): the pups a weigh-in found lighter or the same.
 import { EVENT_TYPES, descriptor } from './vocab.js';
@@ -21,6 +22,35 @@ export const CARE_TILES = Object.freeze({
   chip: { title: 'Microchips', icon: 'scan-line', sub: 'Each pup’s number' },
   more: { title: 'Something else', icon: 'clipboard-list', sub: 'A milestone, a note, anything' }
 });
+/** Every answer missing or wrong. `weigh`, `chip` and `vax` are the whole list's. */
+export function careProblems(kind, f, { pups = [] } = {}) {
+  const out = [];
+  const ids = pups.filter((p) => (f.pups || []).includes(p.id));
+  if (!f.d) out.push(['d', 'Add the date']);
+  if (kind === 'weigh') {
+    const read = pups.map((p) => [p.id, parseWeight(f[`wl_${p.id}`], f[`wo_${p.id}`])]).filter(([, oz]) => oz != null);
+    for (const [id, oz] of read) if (oz.error) out.push([`w_${id}`, oz.error]);
+    if (!read.length) out.push(['weigh', 'Enter at least one weight']);
+    return out;
+  }
+  if (kind === 'chip') {
+    const typed = pups.map((p) => [p.id, txt(f[`c_${p.id}`])]).filter(([, n]) => n);
+    for (const [id, n] of typed) if (typed.some(([x, m]) => x !== id && m === n)) out.push([`c_${id}`, 'Two pups have the same number']);
+    if (!typed.length) out.push(['chip', 'Enter at least one number']);
+    return out;
+  }
+  if (!ids.length) out.push(['pups', 'Pick at least one puppy']);
+  if (kind === 'vet' && txt(f.cost) !== '' && !(Number(f.cost) >= 0)) out.push(['cost', 'The cost should be a number, like 85']);
+  if (kind === 'shots' && !(f.vax || []).length && !txt(f.vaxOther)) out.push(['vax', 'Pick a vaccine']);
+  if (kind === 'screen' && !(f.tests || []).length && !txt(f.testOther)) out.push(['tests', 'Pick a test']);
+  if (kind === 'deworm' && !txt(f.product)) out.push(['product', 'Pick or type the product']);
+  if (kind === 'meds') {
+    if (!txt(f.drug)) out.push(['drug', 'Type the drug']);
+    if (f.end && f.d && f.end < f.d) out.push(['end', 'The end date is before the start']);
+  }
+  return out;
+}
+
 const CARE_TYPES = ['weight_check', 'vet_visit', 'vaccination', 'preventative', 'screening_test', 'medication'];
 const txt = (v) => String(v ?? '').trim();
 

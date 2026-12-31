@@ -644,6 +644,10 @@ mark { background: var(--p-amber-bg); color: inherit; border-radius: 3px; paddin
 .f-note { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); }
 .f-note i[data-lucide], .f-note svg.lucide { width: 16px; height: 16px; flex: none; margin-top: 1px; }
 .stub-note.warn { background: var(--p-amber-bg); color: var(--p-amber-fg); }
+/* what Save still needs, beside its box until it's answered (Tester Findings N8) */
+[data-need] { font-weight: 400; margin-top: 3px; align-self: stretch; }
+.f-group [data-need], .card > [data-need] { margin-top: 0; }
+.form-stack [aria-invalid="true"], .dates [aria-invalid="true"], .row [aria-invalid="true"], .q-edit [aria-invalid="true"], .fsel-btn[aria-invalid="true"] { border-color: var(--p-amber-fg); box-shadow: 0 0 0 1px var(--p-amber-fg); }
 .stub-note .link { font-size: 13px; }
 .more-link { align-self: flex-start; }
 /* add event: pick what it is first */

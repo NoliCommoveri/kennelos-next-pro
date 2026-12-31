@@ -26,8 +26,9 @@ import { movePairing } from '../data/pairingStage.js';
 import { PAIRING_METHOD, PAIRING_STATUS } from '../data/vocab.js';
 import * as P from '../data/pairingHub.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
 import { row } from '../assets/forestRows.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { ask } from '../assets/forestAsk.js';
@@ -44,10 +45,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 const ctx = { original: null, litter: null, dogs: [], dogsById: new Map(), service: null, wide: false, kin: null, webTouched: false, lastD: '' };
 const ui = { selOpen: null };
@@ -95,17 +93,17 @@ let saving = false;
 async function save() {
   if (saving) return;
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
+  if (!ctx.litter && kit.missing(() => P.pairingProblems(draft))) return;
   saving = true;
   errorBox.hidden = true;
   try { await doSave(); } catch (e) { toast(e.message || String(e)); } finally { saving = false; }
 }
 async function doSave() {
   const p = ctx.original;
-  const problem = ctx.litter ? '' : P.pairingProblem(draft);
-  if (problem) { toast(problem); return; }
   const data = P.candidateFrom(draft, p, { locked: Boolean(ctx.litter), website: websiteLinkOffered() });
   if (p) {
     await pairingRepo.update(p.id, data);
+    settleForms();
     toastNext(ctx.litter ? `Saved · ${litterName(ctx.litter, nameOf)} too` : 'Saved');
     goBack();
     return;
@@ -123,6 +121,7 @@ async function doSave() {
   if (saved.status === 'confirmed_pregnant' && !ourStud) {
     try { await movePairing(saved, 'confirmed_pregnant', { ourStud }); said = 'Pairing and expected litter added'; } catch (e) {
       if (!(e instanceof CapExceededError)) throw e;
+      settleForms();
       ctx.original = saved; // saved: a second Save changes it, never adds another
       errorBox.hidden = false; renderUpgradeNudge(errorBox, e); errorBox.scrollIntoView({ block: 'nearest' });
       toast('Pairing added, without its litter');
@@ -130,6 +129,7 @@ async function doSave() {
       return;
     }
   }
+  settleForms();
   toastNext(said);
   location.replace(saved.status === 'whelped' && !ourStud ? `${hub}&born=1` : hub);
 }
@@ -139,6 +139,7 @@ async function archive() {
   const p = ctx.original, name = P.pairingName(p, nameOf);
   if (!p.is_archived && !(await ask({ title: `Archive ${name}?`, text: 'It leaves your lists. Its dates, litter and costs stay, and you can bring it back any time.', ok: 'Archive' }))) return;
   if (p.is_archived) await pairingRepo.unarchive(p.id); else await pairingRepo.archive(p.id);
+  settleForms();
   toastNext(p.is_archived ? `${name} is back` : `${name} archived`);
   location.replace(p.is_archived ? `pairing.html?id=${enc(p.id)}` : LIST);
 }
@@ -148,12 +149,13 @@ async function del() {
   if (blockers.length) {
     if (await ask({ title: `${name} can’t be deleted alone`, text: [`It’s still in use: ${blockerList(blockers)}.`, ...(editionFlags.manualDogArchive ? ['Archive it instead: everything stays.'] : []), 'All a mistake or a test? Delete it with its linked records.'], ok: 'Delete with linked records…', no: 'Keep it' })) {
       const { openLinkedDelete } = await import('../assets/linkedDeleteUI.js');
-      openLinkedDelete('pairings', p.id, { onDone: () => location.replace(LIST) });
+      openLinkedDelete('pairings', p.id, { onDone: () => { settleForms(); location.replace(LIST); } });
     }
     return;
   }
   if (!(await ask({ title: `Delete ${name}?`, text: 'This can’t be undone.', ok: 'Delete' }))) return;
   await pairingRepo.hardDelete(p.id);
+  settleForms();
   toastNext(`${name} deleted`);
   location.replace(LIST);
 }

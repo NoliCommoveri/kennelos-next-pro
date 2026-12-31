@@ -26,6 +26,7 @@ import { dogModel, dogFilterDef, listFromAddress } from '../data/dogLists.js';
 import { getSharedView, setSharedView } from '../data/listState.js';
 import { breedingDogs, homeDogs, preventativeGaps } from '../data/dogCare.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
 import { createFilter } from '../assets/filterSheet.js';
 import { redrawAppbar } from '../nav.js';
@@ -41,10 +42,7 @@ function showError(msg) {
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
 // The screen's content, after the shell's fixed anchors.
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 // A dog's health tests, as its Health tests section counts them.
 const HEALTH_TESTS = ['genetic_test', 'breed_specific_test', 'screening_test'];

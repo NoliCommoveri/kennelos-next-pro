@@ -8,12 +8,12 @@ import { eventRepo } from '../data/eventRepo.js';
 import { expenseRepo } from '../data/expenseRepo.js';
 import { dogRepo, dogName } from '../data/dogRepo.js';
 import { lastWeights, lastWeighedDate, eventOz } from '../data/litterCheckin.js';
-import { CARE_TILES, careWrites, careLog, notGaining, fmtOz } from '../data/litterCare.js';
+import { CARE_TILES, careWrites, careProblems, careLog, notGaining, fmtOz } from '../data/litterCare.js';
 import { lookOf } from '../data/eventKinds.js';
 import { VACCINE_CHOICES, VACCINE_NEXT_DUE, SCREENING_TESTS, SCREENING_RESULTS } from '../data/vocab.js';
 import { esc, param } from './ui.js';
 import { icon } from './icon.js';
-import { formKit, wireForm } from './forestForm.js';
+import { formKit, wireForm, settleForms } from './forestForm.js';
 import { row, rows, empty, pill } from './forestRows.js';
 import { menu } from './forestMenu.js';
 import { toast, toastNext } from './forestToast.js';
@@ -67,11 +67,11 @@ async function mountForm(ctx, kind) {
   if (vets.length === 1 && kind === 'vet') f.vet = vets[0].id;
   const vetField = () => (vets.length ? kit.fSel('vet', 'Vet', [['', 'Not set'], ...vets.map((c) => [c.id, c.name])]) : kit.fIn('newVet', 'Vet', { hint: 'Added to People' }));
   const who = () => `<section class="card app-card">${kit.fChips('pups', 'Puppies', home.map((d) => [d.id, dogName(d)]), { multi: true })}</section>`;
-  const num = (k, name, unit) => `<label><input data-fv="${esc(k)}" type="number" inputmode="decimal" min="0" step="any" value="${esc(f[k] ?? '')}" aria-label="${esc(name)} ${unit === 'lb' ? 'pounds' : 'ounces'}"><span>${unit}</span></label>`;
+  const num = (k, name, unit) => `<label><input data-fv="${esc(k)}" type="number" inputmode="decimal" min="0" step="any" value="${esc(f[k] ?? '')}" aria-label="${esc(name)} ${unit === 'lb' ? 'pounds' : 'ounces'}"${kit.bad(`w_${k.slice(3)}`)}><span>${unit}</span></label>`;
   const chosen = () => home.filter((d) => f.pups.includes(d.id));
   function fields() {
-    if (kind === 'weigh') return `<p class="lede">Leave a pup’s boxes empty to skip it.</p><section class="card"><div class="rows">${home.map((d) => `<div class="row weigh-row lboz" style="cursor:default"><span class="row-main"><span class="row-t">${esc(dogName(d))}${sexPill(d)}</span><span class="row-s">${last.get(d.id) ? `Last ${esc(fmtOz(last.get(d.id).oz))}` : 'Not weighed yet'}</span></span><span class="row-end">${num(`wl_${d.id}`, dogName(d), 'lb')}${num(`wo_${d.id}`, dogName(d), 'oz')}</span></div>`).join('')}</div></section>`;
-    if (kind === 'chip') return `<p class="lede">Scan or type each number. Leave one empty to skip.</p><section class="card"><div class="rows">${home.map((d) => `<label class="row weigh-row" style="cursor:default"><span class="row-main"><span class="row-t">${esc(dogName(d))}${sexPill(d)}</span><span class="row-s">${d.microchip_id ? `Now ${esc(d.microchip_id)}` : 'No microchip yet'}</span></span><span class="row-end"><input data-fv="c_${esc(d.id)}" type="text" inputmode="numeric" value="${esc(f[`c_${d.id}`] ?? '')}" placeholder="985…" aria-label="${esc(dogName(d))} microchip" style="width:170px"></span></label>`).join('')}</div></section>`;
+    if (kind === 'weigh') return `<p class="lede">Leave a pup’s boxes empty to skip it.</p>${kit.note('weigh')}<section class="card"><div class="rows">${home.map((d) => `<div class="row weigh-row lboz" style="cursor:default"><span class="row-main"><span class="row-t">${esc(dogName(d))}${sexPill(d)}</span><span class="row-s">${last.get(d.id) ? `Last ${esc(fmtOz(last.get(d.id).oz))}` : 'Not weighed yet'}</span>${kit.note(`w_${d.id}`)}</span><span class="row-end">${num(`wl_${d.id}`, dogName(d), 'lb')}${num(`wo_${d.id}`, dogName(d), 'oz')}</span></div>`).join('')}</div></section>`;
+    if (kind === 'chip') return `<p class="lede">Scan or type each number. Leave one empty to skip.</p>${kit.note('chip')}<section class="card"><div class="rows">${home.map((d) => `<label class="row weigh-row" style="cursor:default"><span class="row-main"><span class="row-t">${esc(dogName(d))}${sexPill(d)}</span><span class="row-s">${d.microchip_id ? `Now ${esc(d.microchip_id)}` : 'No microchip yet'}</span>${kit.note(`c_${d.id}`)}</span><span class="row-end"><input data-fv="c_${esc(d.id)}" type="text" inputmode="numeric" value="${esc(f[`c_${d.id}`] ?? '')}" placeholder="985…" aria-label="${esc(dogName(d))} microchip"${kit.bad(`c_${d.id}`)} style="width:170px"></span></label>`).join('')}</div></section>`;
     if (kind === 'vet') return `${who()}${kit.formCard('', `${vetField()}${kit.fIn('reason', 'Reason')}${kit.fText('findings', 'What they found')}<div class="dates">${kit.fIn('cost', 'Cost per pup ($)', { type: 'number' })}</div>`)}`;
     if (kind === 'shots') return `${who()}${kit.formCard('', `${kit.fChips('vax', 'Vaccines', VACCINE_CHOICES, { multi: true })}${kit.fIn('vaxOther', 'Another vaccine')}${kit.fChips('next', 'Next due', [...VACCINE_NEXT_DUE.map((x) => [x.value, x.label]), ['', 'Not again']])}${f.next ? kit.fSwitch('remind', 'Remind me when they’re due', 'yes', 'no') : ''}${kit.fIn('lot', 'Lot #')}`)}`;
     if (kind === 'deworm') return `${who()}${kit.formCard('', `<div class="f-group">${kit.fIn('product', 'Product')}<div class="chips wrap">${DEWORMERS.map((x) => `<button type="button" class="chip" data-fc="product|${esc(x)}|toggle" aria-pressed="${f.product === x}">${esc(x)}</button>`).join('')}</div></div>${kit.fIn('dose', 'Dose', { ph: '1 mL per 10 lb' })}`)}`;
@@ -82,6 +82,7 @@ async function mountForm(ctx, kind) {
   let busy = false;
   async function save() {
     if (busy || ctx.readOnly()) return;
+    if (kit.missing(() => careProblems(kind, f, { pups: home }))) return;
     const w = careWrites(kind, f, { pups: home, last });
     if (w.problem) { toast(w.problem); return; }
     busy = true;
@@ -102,6 +103,7 @@ async function mountForm(ctx, kind) {
     } catch (e) { toast(n ? `${n} saved, then: ${e.message || e}` : e.message || String(e)); busy = false; return; }
     const down = w.weights ? notGaining(w.weights) : [];
     const pups = new Set([...w.events.map((e) => e.subject_id), ...(w.chips || []).map((c) => c.id)]).size;
+    settleForms();
     toastNext(down.length ? `Saved. Not gaining: ${down.map(dogName).join(', ')}` : `Saved on ${pups} pup${pups > 1 ? 's' : ''}`);
     shellBack(ctx.href('care'));
   }

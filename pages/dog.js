@@ -42,8 +42,9 @@ import { SEX, DOG_STATUS, DISPOSITION, OWNERSHIP_TYPE, REGISTRATION_TYPE, COI_ME
 import { hubHead, hubStage, hubAttention, hubTiles, oldAddressTarget, isOwned } from '../data/dogHub.js';
 import { contractGroups, relativesOf } from '../data/dogSections.js';
 import { esc, param, safeHref } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
 import { toast } from '../assets/forestToast.js';
 import { renderDogScopeNotice } from '../assets/kennelScopeUI.js';
 import { redrawAppbar } from '../nav.js';
@@ -60,10 +61,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 const rowHtml = ({ icon: ic, tone = '', title, sub = '', href = '', attr = '' }) =>
   `<button type="button" class="row" ${href ? `data-href="${esc(href)}"` : ''} ${attr}><span class="row-ic ${esc(tone)}">${icon(ic)}</span><span class="row-main"><span class="row-t">${esc(title)}</span>${sub ? `<span class="row-s">${esc(sub)}</span>` : ''}</span><span class="row-end">${chev}</span></button>`;
 const facts = (pairs) => {
@@ -226,15 +224,16 @@ function drawDetails() {
 
 async function saveCoi() {
   const f = ui.coi;
+  if (coiKit.missing(() => { const n = String(ui.coi?.value ?? '').trim(); return n === '' || Number(n) >= 0 ? [] : [['value', 'A COI is a number, like 6.25']]; })) return;
   const raw = String(f.value ?? '').trim();
   let recorded_coi = null;
   if (raw !== '') {
     const n = Number(raw);
-    if (!Number.isFinite(n) || n < 0) { toast('COI must be a number, like 6.25'); return; }
     recorded_coi = { value: n, method: f.method || null, source: String(f.source || '').trim() || null, as_of_date: f.as_of_date || null };
   }
   try { D.dog = await dogRepo.update(D.dog.id, { recorded_coi }); } catch (e) { toast(e.message || String(e)); return; }
   ui.coi = null;
+  settleForms();
   drawDetails();
   toast(recorded_coi ? 'COI saved' : 'COI removed');
 }
@@ -261,11 +260,12 @@ screen.addEventListener('click', async (e) => {
     drawDetails();
     return;
   }
-  if (b.hasAttribute('data-coicancel')) { ui.coi = null; drawDetails(); return; }
+  if (b.hasAttribute('data-coicancel')) { ui.coi = null; settleForms(); drawDetails(); return; }
   if (b.hasAttribute('data-coisave')) saveCoi();
 });
 // The COI form's own fields (a chip redraws; typing doesn't).
-wireForm(screen, { state: new Proxy({}, { get: (_, k) => ui.coi?.[k], set: (_, k, v) => { if (ui.coi) ui.coi[k] = v; return true; } }), ui, coerce: (k, v) => v }, { redraw: () => { if (section === 'profile') drawDetails(); } });
+const coiKit = { state: new Proxy({}, { get: (_, k) => ui.coi?.[k], set: (_, k, v) => { if (ui.coi) ui.coi[k] = v; return true; } }), ui, coerce: (k, v) => v };
+wireForm(screen, coiKit, { redraw: () => { if (section === 'profile') drawDetails(); } });
 
 // The sections with their own module: the band's title and action, and the view.
 const VIEWS = {

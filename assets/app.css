@@ -1231,8 +1231,10 @@ table.data tfoot .total-row td { font-weight: 700; background: var(--legacy-surf
 @media (max-width: 420px) { .ck-row { grid-template-columns: 1fr 76px 76px; } }
 .kels-main { padding-top: 8px; padding-bottom: 8px; }
 @media (max-width: 520px) { .kels-main { padding: 0; } }
-/* Room under every page's content for the floating button. */
-body:has(> .kels-fab) main { padding-bottom: 104px; }
+/* Room under every page's content for the floating button, so the last button (a form's
+   Save) scrolls clear of it. It's away while a sheet, menu or question is open. */
+body:has(> .kels-fab) main, body:has(> .kels-fab) .screen.forest { padding-bottom: 104px; }
+body:has(.sheet-back, .ask-back) > .kels-fab { display: none; }
 
 /* A folded group of settings inside one card (Kennel → Waitlist settings): a
    bordered row with a chevron, a title and a one-line hint; open, the fields

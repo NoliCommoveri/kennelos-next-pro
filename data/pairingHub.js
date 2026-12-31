@@ -169,9 +169,9 @@ export function candidateFrom(f, before, { locked = false, website = false } = {
 }
 
 /** What stops a save, or ''. */
-export function pairingProblem(f) {
-  if (!f.dam_id || !f.sire_id) return f.dam_id ? 'Pick the sire' : 'Pick the dam';
-  return f.dam_id === f.sire_id ? 'The dam and the sire must be different dogs' : '';
+export function pairingProblems(f) {
+  if (f.dam_id && f.dam_id === f.sire_id) return [['sire_id', 'The dam and the sire must be different dogs']];
+  return [...(f.dam_id ? [] : [['dam_id', 'Pick the dam']]), ...(f.sire_id ? [] : [['sire_id', 'Pick the sire']])];
 }
 /** What's worth a second look; none of it stops a save. */
 export function pairingWarn(f, { dogsById = new Map(), nameOf = same, today = '' } = {}) {

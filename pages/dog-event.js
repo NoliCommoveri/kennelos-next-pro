@@ -47,7 +47,8 @@ import { TEST_TYPES, TEST_TYPE_FIELDS, testTypeFor, testEvent, unloggedPlanned, 
 import { pickerGroups, lookOf, fits, GROUPS } from '../data/eventKinds.js';
 import { esc, param } from '../assets/ui.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms, touch } from '../assets/forestForm.js';
+import { repaint, toTop } from '../assets/forestPaint.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { shortDate } from '../assets/forestRows.js';
 import { ask } from '../assets/forestAsk.js';
@@ -62,10 +63,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 const addDays = (ymd, n) => {
   const d = new Date(`${ymd}T12:00:00`);
   d.setDate(d.getDate() + n);
@@ -218,7 +216,7 @@ function drawTest() {
 const draw = () => (ctx.mode === 'pick' ? drawPicker() : ctx.mode === 'test' ? drawTest() : drawForm());
 
 // --- saving --------------------------------------------------------------------------------
-function goBack() { shellBack(ctx.back); }
+function goBack() { settleForms(); shellBack(ctx.back); }
 
 async function newContactIfAsked() {
   const d = ctx.draft;
@@ -253,10 +251,10 @@ async function save() {
 
 async function saveEvent() {
   const d = ctx.draft;
-  if (!d.event_date) { toast('A date is needed'); return; }
+  const chosen = () => ctx.pups.filter((p) => (d.pups || []).includes(p.id));
+  if (kit.missing(() => [...(ctx.each && !chosen().length ? [['pups', 'Pick at least one puppy']] : []), ...(d.event_date ? [] : [['event_date', 'Add the date']])])) return;
   d.reminder_date = reminderOf(d);
-  const pups = ctx.each ? ctx.pups.filter((p) => (d.pups || []).includes(p.id)) : null;
-  if (pups && !pups.length) { toast('Pick at least one puppy'); return; }
+  const pups = ctx.each ? chosen() : null;
   const sctx = { subjectType: pups ? 'dog' : ctx.on.type, subjectId: ctx.on.id, event: ctx.event, today: ctx.today };
   for (const q of await softChecks(d, { ...sctx, cascade: pups?.map((p) => ({ id: p.id, label: nameOf(p) })) || null })) {
     if (!(await ask({ title: q.title, text: q.message.split('\n\n'), ok: q.confirmLabel, no: q.cancelLabel }))) return;
@@ -281,9 +279,8 @@ async function tieOnPairing(d) {
 
 async function saveTest() {
   const d = ctx.draft;
+  if (kit.missing(() => [...(String(d.tname || '').trim() ? [] : [['tname', 'Pick or type the test']]), ...(d.event_date ? [] : [['event_date', 'Add the date']])])) return;
   const name = String(d.tname || '').trim();
-  if (!name) { toast('Pick or type the test'); return; }
-  if (!d.event_date) { toast('A date is needed'); return; }
   const type = d.tkind || testTypeFor(name, ctx.test.events, testTokensOf);
   const ev = testEvent({ dogId: ctx.dog.id, name, type, date: d.event_date, result: d.tresult || '', lab: d.tlab || '', outcome: d.toutcome || '' });
   if (d.tfamily) ev.details.family_pages = d.tfamily;
@@ -331,32 +328,15 @@ wireForm(screen, kit, {
     if (src && k === `d.${src}`) sourceTyped(d);
     if (k === 'tname' && !typing) d.tkind = '';
   },
-  onDate: (k) => { if (k === 'event_date' && ctx.draft) setDate(ctx.draft, ctx.draft.event_date, ctx.today); }
-});
-// Leaving a box redraws what depends on it (Done follows the date; a cost shows its
-// category; the title follows its source; a typed test name shows its questions).
-// A field that redraws the form when she leaves it (the date, the cost, a title's source)
-// waits while a press is down: leaving it by tapping Save mustn't redraw Save away under
-// her finger, which would lose the tap.
-let pressing = false;
-let pendingDraw = false;
-screen.addEventListener('pointerdown', () => { pressing = true; });
-for (const t of ['pointerup', 'pointercancel']) {
-  document.addEventListener(t, () => {
-    if (!pressing) return;
-    pressing = false;
-    setTimeout(() => { if (pendingDraw) { pendingDraw = false; draw(); } }, 0);
-  });
-}
-screen.addEventListener('change', (e) => {
-  const k = e.target.dataset?.fv;
-  const d = ctx.draft;
-  if (!k || !d) return;
-  const src = descriptor(EVENT_TYPES, d.event_type).titleFrom;
-  if (['cost', 'tname'].includes(k) || (src && k === `d.${src}`)) {
+  onDate: (k) => { if (k === 'event_date' && ctx.draft) setDate(ctx.draft, ctx.draft.event_date, ctx.today); },
+  // Leaving a box redraws what depends on it: a cost shows its category, the title follows its
+  // source, a typed test name shows its questions.
+  onLeave: (k) => {
+    const d = ctx.draft;
+    if (!d) return false;
     if (k === 'tname') d.tkind = '';
-    if (pressing) pendingDraw = true;
-    else draw();
+    const src = descriptor(EVENT_TYPES, d.event_type).titleFrom;
+    return k === 'cost' || k === 'tname' || Boolean(src && k === `d.${src}`);
   }
 });
 screen.addEventListener('click', (e) => {
@@ -367,6 +347,7 @@ screen.addEventListener('click', (e) => {
     const each = b.hasAttribute('data-each');
     if (each !== ctx.each) ctx.draft = null;
     ctx.each = each;
+    if (ctx.event) touch(state, 'event_type');
     if (ctx.draft) switchType(ctx.draft, b.dataset.type);
     else ctx.draft = startDraft({ prefill: { event_type: b.dataset.type }, types: ctx.each ? eventTypesFor('dog') : ctx.types, contacts: ctx.choices.contacts, today: ctx.today });
     ctx.draft.remind ??= '';
@@ -374,9 +355,10 @@ screen.addEventListener('click', (e) => {
     ctx.mode = 'form';
     setTitle();
     draw();
+    toTop(screen);
     return;
   }
-  if (b.hasAttribute('data-change')) { ctx.mode = 'pick'; setTitle(); draw(); return; }
+  if (b.hasAttribute('data-change')) { ctx.mode = 'pick'; setTitle(); draw(); toTop(screen); return; }
   if (b.hasAttribute('data-save')) { save(); return; }
   if (b.hasAttribute('data-cancel')) { goBack(); return; }
   if (b.hasAttribute('data-arch')) { toggleArchive(); return; }

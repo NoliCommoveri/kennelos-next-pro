@@ -39,6 +39,10 @@ export function openPairings(pairings, litters, dogId = null) {
     .sort((a, b) => String(b.last_observed_date || b.planned_date || b.created_at || '').localeCompare(String(a.last_observed_date || a.planned_date || a.created_at || '')));
 }
 
+/** The pairing an arrived litter starts on: the dog's she came from, else hers to pick ('');
+ *  'none' when there's nothing to pick from. */
+export const startFrom = (open, dog = null) => (!open.length ? 'none' : dog ? open[0].id : '');
+
 /** The due date a breeding date means ('' without one). */
 export const dueFrom = (bred) => (blank(bred) ? '' : addDaysToYMD(bred, DUE_DAYS));
 /** The breeding date a whelp date works back to. */
@@ -59,26 +63,32 @@ export function oddGap(bred, wd) {
   return days < 57 || days > 70 ? days : null;
 }
 
-/** What stops the save, or null. `pairing` is the one picked for an arrived litter. */
-export function formProblem(f, { pairing = null, today = '' } = {}) {
-  if (f.arrived !== 'yes' && f.arrived !== 'no') return 'Say whether the litter has arrived';
+/** What stops the save: every [form key, what to say] (`count` is the three puppy counts). `pairing` is the one picked for an arrived litter. */
+export function formProblems(f, { pairing = null, today = '' } = {}) {
+  if (f.arrived !== 'yes' && f.arrived !== 'no') return [['arrived', 'Say whether the litter has arrived']];
+  const out = [];
   const dam = pairing ? pairing.dam_id : f.dam;
   const sire = pairing ? pairing.sire_id : f.sire;
-  if (!dam || !sire) return 'Pick the dam and the sire';
-  if (dam === sire) return 'The dam and the sire must be different dogs';
+  if (!dam) out.push(['dam', 'Pick the dam']);
+  if (!sire) out.push(['sire', 'Pick the sire']);
+  if (dam && dam === sire) out.push(['sire', 'The dam and the sire must be different dogs']);
   if (f.arrived === 'no') {
-    if (f.status !== 'planned' && blank(f.d)) return 'Add the first breeding date';
-    if (!blank(f.d2) && !blank(f.d) && f.d2 < f.d) return 'Again on can’t be before the first breeding';
-    if (f.status !== 'planned' && today && f.d > today) return 'The first breeding can’t be in the future';
-    return null;
+    if (f.status !== 'planned' && blank(f.d)) out.push(['d', 'Add the first breeding date']);
+    if (f.status !== 'planned' && today && f.d > today) out.push(['d', 'The first breeding can’t be in the future']);
+    if (f.status !== 'planned' && !blank(f.d2) && !blank(f.d) && f.d2 < f.d) out.push(['d2', 'Again on can’t be before the first breeding']);
+    return out;
   }
-  if (blank(f.wd)) return 'Add the whelp date';
-  if (today && f.wd > today) return 'The whelp date can’t be in the future';
-  const b = arrivedBred(f, pairing);
-  if (blank(b.bred)) return 'Add the breeding date';
-  if (b.bred > f.wd) return 'The breeding can’t be after the whelp date';
-  if (count(f.m) + count(f.fem) + count(f.lost) === 0) return 'Add how many puppies were born';
-  return null;
+  if (blank(f.wd)) out.push(['wd', 'Add the whelp date']);
+  else if (today && f.wd > today) out.push(['wd', 'The whelp date can’t be in the future']);
+  if (!blank(f.wd)) {
+    const b = arrivedBred(f, pairing);
+    // A date from the pairing has no box here: the whelp date is the one to check.
+    const at = b.fromPairing ? 'wd' : 'bred';
+    if (blank(b.bred)) out.push([at, 'Add the breeding date']);
+    else if (b.bred > f.wd) out.push([at, 'The breeding can’t be after the whelp date']);
+  }
+  if (count(f.m) + count(f.fem) + count(f.lost) === 0) out.push(['count', 'Add how many puppies were born']);
+  return out;
 }
 
 /** The litter's prices: her usual (suggested) or her own; {} when none. */

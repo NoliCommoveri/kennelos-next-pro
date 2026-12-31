@@ -32,8 +32,9 @@ import { isOpenSale, LITTER_STATUS, LITTER_DELIVERY_TYPE, FOSTER_COMP_MODEL, des
 import { followsWhelp, moveBirthDates } from '../data/litterPups.js';
 import * as H from '../data/litterHub.js';
 import { esc, param, safeHref } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
 import { row, rows, pill, fmtDate, shortDate } from '../assets/forestRows.js';
 import { toast } from '../assets/forestToast.js';
 import { renderScopeNotice } from '../assets/kennelScopeUI.js';
@@ -48,10 +49,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 let D = null; // the records
 const ui = { selOpen: null, stageOpen: false, born: null, ask: '' };
@@ -169,6 +167,9 @@ function askCard() {
 let answers = {};
 const kitAsk = formKit(new Proxy({}, { get: (_, k) => answers[k], set: (_, k, v) => { answers[k] = v; return true; } }), ui);
 
+// Both cards' fields, for the page's one listener.
+const form = { state: new Proxy({}, { get: (_, k) => (ui.born ? ui.born[k] : answers[k]), set: (_, k, x) => { if (ui.born) ui.born[k] = x; else answers[k] = x; return true; } }), ui, coerce: (k, x) => x };
+
 function attention() {
   const mine = new Set(D.roster.map((d) => d.id));
   return D.overdue.filter((e) => !e.is_archived && ((e.subject_type === 'dog' && (mine.has(e.subject_id) || (e.subject_id === D.litter.dam_id && !['sold', 'closed'].includes(D.litter.status)))) || (e.subject_type === 'litter' && e.subject_id === D.litter.id)))
@@ -214,6 +215,7 @@ async function setStage(to, extra = {}) {
     await refresh();
   } catch (e) { toast(e.message || String(e)); return; } finally { busy = false; }
   ui.born = null;
+  settleForms();
   ui.ask = H.afterStage(before, D.litter, D.onSite);
   answers = ui.ask === 'leaving' ? Object.fromEntries(H.stayingPups(D.roster).map((d) => [`k_${d.id}`, 'yes'])) : {};
   drawHub();
@@ -221,18 +223,17 @@ async function setStage(to, extra = {}) {
 }
 function saveBorn() {
   const b = ui.born;
-  const d = b.when === 'today' ? D.today : b.when === 'yest' ? addDaysToYMD(D.today, -1) : b.d;
-  if (!b.when) return toast('Pick when they were born');
-  if (!d) return toast('A date is needed');
-  if (d > D.today) return toast('That date hasn’t come yet');
+  const day = () => (b.when === 'today' ? D.today : b.when === 'yest' ? addDaysToYMD(D.today, -1) : b.d);
+  if (form.missing(() => (!b.when ? [['when', 'Pick when they were born']] : !day() ? [['d', 'Add the date']] : day() > D.today ? [['d', 'That date hasn’t come yet']] : []))) return undefined;
+  const d = day();
   return setStage(b.to, { whelp_date: d, estimated_ready_date: H.isBorn(D.litter) ? D.litter.estimated_ready_date : addDaysToYMD(d, H.READY_DAYS), ...(b.delivery ? { delivery_type: b.delivery } : {}) });
 }
 async function saveAsk() {
   if (busy) return;
+  if (ui.ask === 'deposits' && form.missing(() => (answers.open ? [] : [['open', 'Add the date']]))) return;
   busy = true;
   try {
     if (ui.ask === 'deposits') {
-      if (!answers.open) { toast('Pick the date'); return; }
       await litterRepo.update(D.litter.id, { accept_deposits_date: answers.open });
     } else {
       await litterRepo.update(D.litter.id, { show_on_website: false });
@@ -241,6 +242,7 @@ async function saveAsk() {
     await refresh();
     toast(ui.ask === 'deposits' ? `Deposits open ${say(answers.open)}` : 'Off your website at your next update');
     ui.ask = '';
+    settleForms();
     drawHub();
   } catch (e) { toast(e.message || String(e)); } finally { busy = false; }
 }
@@ -314,11 +316,11 @@ screen.addEventListener('click', async (e) => {
   if (!b || !screen.contains(b)) return;
   if (b.dataset.href) { location.href = b.dataset.href; return; }
   if (section !== null) return;
-  if (b.hasAttribute('data-stage')) { ui.stageOpen = !ui.stageOpen; ui.born = null; drawHub(); }
+  if (b.hasAttribute('data-stage')) { ui.stageOpen = !ui.stageOpen; ui.born = null; settleForms(); drawHub(); }
   else if (b.dataset.to) setStage(b.dataset.to);
-  else if (b.hasAttribute('data-borncancel')) { ui.born = null; drawHub(); }
+  else if (b.hasAttribute('data-borncancel')) { ui.born = null; settleForms(); drawHub(); }
   else if (b.hasAttribute('data-bornsave')) saveBorn();
-  else if (b.hasAttribute('data-askskip')) { ui.ask = ''; drawHub(); }
+  else if (b.hasAttribute('data-askskip')) { ui.ask = ''; settleForms(); drawHub(); }
   else if (b.hasAttribute('data-asksave')) saveAsk();
   else if (b.hasAttribute('data-unarchive')) {
     try { await litterRepo.unarchive(D.litter.id); await refresh(); } catch (err) { toast(err.message || String(err)); return; }
@@ -361,7 +363,7 @@ async function main() {
   screen.dataset.shellTitle = D.name;
   redrawAppbar();
   // The card's born and question fields: a chip redraws, typing doesn't.
-  wireForm(screen, { state: new Proxy({}, { get: (_, k) => (ui.born ? ui.born[k] : answers[k]), set: (_, k, x) => { if (ui.born) ui.born[k] = x; else answers[k] = x; return true; } }), ui, coerce: (k, x) => x }, { redraw: draw });
+  wireForm(screen, form, { redraw: draw });
   await readMore();
   drawHub();
 }

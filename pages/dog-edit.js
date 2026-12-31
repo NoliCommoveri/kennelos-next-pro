@@ -48,12 +48,13 @@ import { collarLabel } from '../data/collarColor.js';
 import { priceForRegistrationChange, depositForRegistrationChange } from '../data/saleDefaults.js';
 import {
   blankDog, draftFrom, kindChoices, applyKind, kindOf, canAskBought, statusChoices, ownershipChoices, sexChoices,
-  dispositionChoices, registrationChoices, testsShownChoices, candidateFrom, formWarnings, fromLitter, OWNER_REQUIRED
+  dispositionChoices, registrationChoices, testsShownChoices, candidateFrom, formWarnings, fromLitter, OWNER_REQUIRED, dogProblems
 } from '../data/dogForm.js';
-import { NEW, kennelOfOwner, ownerQuestions, saveDogWithOwner } from '../data/dogOwner.js';
+import { NEW, kennelOfOwner, ownerProblems, ownerQuestions, saveDogWithOwner } from '../data/dogOwner.js';
 import { esc, param, fmtMoney, confirmModal } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms, touch, guardLeave } from '../assets/forestForm.js';
 import { ask } from '../assets/forestAsk.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { renderUpgradeNudge } from '../assets/upgradeNudge.js';
@@ -73,10 +74,7 @@ function showError(msg) {
   errorBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 function clearError() { errorBox.hidden = true; errorBox.innerHTML = ''; }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 const ctx = {
   mode: 'edit',          // 'new' | 'edit'
@@ -152,7 +150,7 @@ function whoCard() {
   return formCard('Who', `
     ${fIn('call_name', 'Call name', { required: req, hint: req ? '' : 'Optional for a pedigree-only dog: its registered name shows instead.' })}
     ${fIn('registered_name', 'Registered name')}
-    <div class="f-group"><div class="group-label">Sex <span class="req" aria-label="required">*</span></div>${kit.fSeg('sex', sexChoices(), 'Sex')}</div>
+    <div class="f-group"><div class="group-label">Sex <span class="req" aria-label="required">*</span></div>${kit.fSeg('sex', sexChoices(), 'Sex')}${kit.note('sex')}</div>
     <div class="dates">${fIn('date_of_birth', 'Date of birth', { type: 'date', max: todayYMD() })}${ctx.mode === 'edit' ? fIn('date_of_death', 'Date of death', { type: 'date' }) : ''}</div>
     ${['date_of_birth', 'date_of_death'].some((k) => draft[k]) ? `<span>${['date_of_birth', 'date_of_death'].filter((k) => draft[k]).map((k) => `<button type="button" class="link" data-clear-date="${k}">Clear ${k === 'date_of_birth' ? 'birth date' : 'date of death'}</button>`).join(' · ')}</span>` : ''}
     ${fChips('dob_is_estimated', '', [['true', 'Birth date estimated']], { toggle: true })}
@@ -225,7 +223,7 @@ const asksWhoseFirst = () => ctx.mode === 'new' && ui.kind === 'outside' && OWNE
 function askNote(which, use, other) {
   const q = ui.asks[which];
   if (!q) return '';
-  return `<div class="stub-note${q.match ? '' : ' warn'}" role="alert" data-ask="${which}">${icon(q.match ? (which === 'owner' ? 'user-round' : 'building-2') : 'triangle-alert')}<span>${esc(q.text)}${q.match ? ` <button type="button" class="link" data-ask-use="${which}">${use}</button> · <button type="button" class="link" data-ask-new="${which}">${other}</button>` : ''}</span></div>`;
+  return `<div class="stub-note" role="alert" data-ask="${which}">${icon(which === 'owner' ? 'user-round' : 'building-2')}<span>${esc(q.text)} <button type="button" class="link" data-ask-use="${which}">${use}</button> · <button type="button" class="link" data-ask-new="${which}">${other}</button></span></div>`;
 }
 function ownerFields() {
   const needed = OWNER_REQUIRED.includes(draft.ownership_type);
@@ -333,6 +331,7 @@ function onChange(k, { typing } = {}) {
   if (k === '_bought') { ui.bought = kit.state._bought === true || kit.state._bought === 'true'; return; }
   if (k === '_coadd') {
     const id = draft._coadd;
+    touch(kit.state, 'co_owner_contact_ids');
     delete draft._coadd;
     if (id && !draft.co_owner_contact_ids.includes(id)) draft.co_owner_contact_ids = [...draft.co_owner_contact_ids, id];
     return;
@@ -390,7 +389,7 @@ function answerAsk(which, isSame) {
 }
 function redrawWarnings() {
   // Re-draw only the warnings, between Parents and the next card.
-  screen.querySelectorAll('.stub-note.warn:not([data-ask])').forEach((n) => n.remove());
+  screen.querySelectorAll('.stub-note.warn:not([data-need])').forEach((n) => n.remove());
   const html = warningsHtml();
   if (!html) return;
   const anchor = [...screen.querySelectorAll('.app-card')].find((c) => c.querySelector('.f-head h2')?.textContent === 'Parents');
@@ -398,10 +397,12 @@ function redrawWarnings() {
 }
 
 wireForm(screen, kit, { redraw: draw, onChange });
+guardLeave(() => ui.titleAdd.trim());
 screen.addEventListener('input', (e) => {
   const a = e.target.dataset?.arr;
   if (a) {
     const [list, i, f] = a.split('|');
+    touch(kit.state, list);
     draft[list][Number(i)][f] = e.target.value;
   } else if (e.target.hasAttribute('data-title-input')) ui.titleAdd = e.target.value;
 });
@@ -411,6 +412,7 @@ screen.addEventListener('keydown', (e) => {
 function addTitles() {
   const abbrs = splitTitleInput(ui.titleAdd);
   if (!abbrs.length) return;
+  touch(kit.state, 'titles');
   draft.titles = [...draft.titles, ...abbrs.map((abbr) => ({ abbr: abbr.slice(0, MAX_ABBR), organization: '', earned_on: '' }))];
   ui.titleAdd = '';
   draw();
@@ -425,19 +427,20 @@ screen.addEventListener('click', async (e) => {
   else if (b.hasAttribute('data-cancel')) cancel();
   else if (b.hasAttribute('data-more')) { ui.more = true; draw(); }
   // Some browsers (Safari on iPhone above all) can't empty a date once picked.
-  else if (ds.clearDate) { draft[ds.clearDate] = ''; draw(); }
-  else if (b.hasAttribute('data-reg-add')) { draft.additional_registrations = [...draft.additional_registrations, { registry: '', registration_number: '', registered_name: '' }]; draw(); }
-  else if (ds.regRemove != null) { draft.additional_registrations = draft.additional_registrations.filter((_, j) => j !== Number(ds.regRemove)); draw(); }
+  else if (ds.clearDate) { touch(kit.state, ds.clearDate); draft[ds.clearDate] = ''; draw(); }
+  else if (b.hasAttribute('data-reg-add')) { touch(kit.state, 'additional_registrations'); draft.additional_registrations = [...draft.additional_registrations, { registry: '', registration_number: '', registered_name: '' }]; draw(); }
+  else if (ds.regRemove != null) { touch(kit.state, 'additional_registrations'); draft.additional_registrations = draft.additional_registrations.filter((_, j) => j !== Number(ds.regRemove)); draw(); }
   else if (b.hasAttribute('data-title-add')) addTitles();
-  else if (ds.titleRemove != null) { draft.titles = draft.titles.filter((_, j) => j !== Number(ds.titleRemove)); draw(); }
+  else if (ds.titleRemove != null) { touch(kit.state, 'titles'); draft.titles = draft.titles.filter((_, j) => j !== Number(ds.titleRemove)); draw(); }
   else if (ds.coRemove) {
+    touch(kit.state, 'co_owner_contact_ids');
     draft.co_owner_contact_ids = draft.co_owner_contact_ids.filter((id) => id !== ds.coRemove);
     if (draft.lives_with_contact_id === ds.coRemove) draft.lives_with_contact_id = '';
     draw();
   } else if (ds.askUse) answerAsk(ds.askUse, true);
   else if (ds.askNew) answerAsk(ds.askNew, false);
   else if (ds.dob) dobFix(ds.dob);
-  else if (ds.parLitter) { const f = `${ds.parLitter}_id`; draft[f] = ctx.littersById.get(draft.litter_id)[f]; draw(); }
+  else if (ds.parLitter) { const f = `${ds.parLitter}_id`; touch(kit.state, f); draft[f] = ctx.littersById.get(draft.litter_id)[f]; draw(); }
   else if (ds.parDog) parentFix(ds.parDog);
   else if ((b.hasAttribute('data-archive') || b.hasAttribute('data-depart') || b.hasAttribute('data-delete')) && isReadOnly()) toast(`${readOnlyWhy()}: nothing is changed`);
   else if (b.hasAttribute('data-archive')) toggleArchive();
@@ -448,6 +451,7 @@ screen.addEventListener('click', async (e) => {
 async function dobFix(how) {
   const litter = ctx.littersById.get(draft.litter_id);
   if (!litter) return;
+  touch(kit.state, how === 'none' ? 'litter_id' : 'date_of_birth');
   if (how === 'dog') draft.date_of_birth = litter.whelp_date;
   else if (how === 'none') draft.litter_id = '';
   else {
@@ -483,16 +487,30 @@ function cancel() {
   else shellBack(hubOf(ctx.original.id));
 }
 
+// Every answer Save still needs, by its box.
+function stillNeeds() {
+  const today = todayYMD();
+  const out = [...dogProblems(draft, { today, bringIn: ctx.bringIn, pedigreeOnly: isPedigreeOnlyEdit() }), ...(isPedigreeOnlyEdit() ? [] : ownerProblems(draft, ui.typed))];
+  // More than one kennel of hers and none chosen.
+  if ((ctx.mode === 'new' || ctx.bringIn) && SCOPED_OWNERSHIP.has(draft.ownership_type) && !draft.kennel_id && editionFlags.multiKennel && !preferredOwnKennelId()) out.push(['kennel_id', 'Choose which of your kennels this dog is in']);
+  if (ctx.mode === 'new' && ui.bought && canAskBought(ui.kind)) {
+    if (!ui.buy.date) out.push(['buy.date', 'Add the date you bought them']);
+    else if (ui.buy.date > today) out.push(['buy.date', 'That date hasn’t come yet']);
+    if (String(ui.buy.price).trim() !== '' && !(Number(ui.buy.price) >= 0)) out.push(['buy.price', 'A price is a number, like 2500']);
+  }
+  return out;
+}
+
 async function doSave() {
   clearError();
   // The Demo and the tour show the form; nothing is saved.
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
   const { _kind, _coadd, _bought, ...rest } = draft; // eslint-disable-line no-unused-vars
   const candidate = candidateFrom(rest, { original: ctx.original, pedigreeOnlyEdit: isPedigreeOnlyEdit() });
-  if (ctx.bringIn && (!candidate.ownership_type || !candidate.status)) { toast('Choose an ownership and status'); return; }
-  if (!candidate.sex) { toast('Sex is required'); return; }
-  // Whose dog it is, asked beside the field and kept there until it's answered.
+  // A person or kennel that looks like one she has, asked beside the field.
   ui.asks = isPedigreeOnlyEdit() ? {} : ownerQuestions(draft, { typed: ui.typed, contacts: ctx.contacts, kennels: ctx.kennels, notSame: ui.notSame });
+  if (stillNeeds().some(([k]) => ['kennel_id', 'ownership_type', 'status'].includes(k))) ui.more = true;
+  if (kit.missing(stillNeeds)) return;
   if (ui.asks.owner || ui.asks.kennel) {
     draw();
     screen.querySelector('[data-ask]')?.scrollIntoView({ block: 'center' });
@@ -502,11 +520,6 @@ async function doSave() {
   // give, never filled in with today.
   const bought = ctx.mode === 'new' && ui.bought && canAskBought(ui.kind)
     ? { name: nameOf(candidate) || 'them', date: ui.buy.date, source: ui.buy.from, price: ui.buy.price } : null;
-  if (bought) {
-    const { acquisitionProblem } = await import('../data/guidedDogs.js');
-    const problem = acquisitionProblem([bought]);
-    if (problem) { toast(problem); screen.querySelector('[data-fv="buy.date"]')?.focus(); return; }
-  }
 
   // status_date: stamped when the status changes (or on the first save).
   const statusChanged = !ctx.original || ctx.original.status !== candidate.status;
@@ -527,14 +540,6 @@ async function doSave() {
       // Her kennel's planned tests for the breed, copied once (Test Planning Addendum §4).
       const seedKennel = seedTestsKennel(candidate, ctx.kennels);
       if (seedKennel) candidate.planned_tests = kennelRepo.testsForBreed(seedKennel, candidate.breed);
-      // More than one kennel of hers and none chosen: the Kennel question, not an error.
-      if (SCOPED_OWNERSHIP.has(candidate.ownership_type) && !candidate.kennel_id && editionFlags.multiKennel && !preferredOwnKennelId()) {
-        ui.more = true;
-        draw();
-        toast('Choose which of your kennels this dog is in');
-        screen.querySelector('[data-fselopen="f:kennel_id"]')?.scrollIntoView({ block: 'center' });
-        return;
-      }
       if (SCOPED_OWNERSHIP.has(candidate.ownership_type) && !candidate.kennel_id) candidate.kennel_id = await resolveKennelIdForWrite();
       const saved = await saveDogWithOwner(candidate, ui.typed);
       if (ctx.pickServiceId) await studServiceRepo.update(ctx.pickServiceId, { pick_status: 'claimed' });
@@ -542,6 +547,7 @@ async function doSave() {
         const { saveAcquisitions } = await import('../data/guidedDogs.js');
         await saveAcquisitions([{ ...bought, dogId: saved.id }]);
       }
+      settleForms();
       toastNext(`${nameOf(saved)} added`);
       location.replace(hubOf(saved.id));
       return;
@@ -559,6 +565,7 @@ async function doSave() {
       candidate.show_on_website = true;
     }
     let saved = await saveDogWithOwner(candidate, ui.typed, prev.id);
+    settleForms();
     if (saved.status === 'puppy' && saved.intended_registration && saved.intended_registration !== (prev.intended_registration || null)) await promptSaleRegistration(saved);
     if (becameKeeper) {
       const { offerKeeperTests } = await import('../assets/keeperTests.js');
@@ -654,6 +661,7 @@ async function toggleArchive() {
   const him = d.sex === 'male' ? 'him' : 'her';
   if (!back && !(await ask({ title: `Archive ${nameOf(d)}?`, text: [`${d.sex === 'male' ? 'He' : 'She'} drops out of your lists. ${d.sex === 'male' ? 'He' : 'She'} stays in pedigrees, litters and sales, and ${d.sex === 'male' ? 'his' : 'her'} costs still count in your reports.`, `You can bring ${him} back any time.`], ok: 'Archive' }))) return;
   try { ctx.original = back ? await dogRepo.unarchive(d.id) : await dogRepo.archive(d.id); } catch (e) { showError(e.message || String(e)); return; }
+  settleForms();
   toastNext(back ? `${nameOf(d)} is back` : `${nameOf(d)} archived`);
   location.replace(back ? hubOf(d.id) : 'dogs.html');
 }
@@ -665,6 +673,7 @@ async function departDog() {
   const ok = await ask({ title: `Remove ${nameOf(d)} from your program?`, text: `${nameOf(d)} leaves your dogs for good: you won’t be able to edit ${him} or bring ${him} back. ${d.sex === 'male' ? 'He' : 'She'} stays in your dogs’ pedigrees.`, ok: 'Remove for good' });
   if (!ok) return;
   try { await dogRepo.archive(d.id); } catch (e) { showError(e.message || String(e)); return; }
+  settleForms();
   toastNext(`${nameOf(d)} removed`);
   location.replace('dogs.html');
 }
@@ -677,7 +686,7 @@ async function doDelete() {
     // All a mistake or a test: the Delete wizard takes it with its linked records.
     if (await ask({ title: `${nameOf(d)} can’t be deleted alone`, text: [`It’s still in use: ${blockerList(blockers)}.`, alt, 'All a mistake or a test? Delete it with its linked records.'], ok: 'Delete with linked records…', no: 'Keep it' })) {
       const { openLinkedDelete } = await import('../assets/linkedDeleteUI.js');
-      openLinkedDelete('dogs', d.id, { onDone: () => location.replace('dogs.html') });
+      openLinkedDelete('dogs', d.id, { onDone: () => { settleForms(); location.replace('dogs.html'); } });
     }
     return;
   }
@@ -688,6 +697,7 @@ async function doDelete() {
     showError(e instanceof ReferenceBlockedError ? e.message : (e.message || String(e)));
     return;
   }
+  settleForms();
   toastNext(`${nameOf(d)} deleted`);
   location.replace('dogs.html');
 }

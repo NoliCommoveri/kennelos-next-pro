@@ -333,12 +333,13 @@ export function programLine(p) {
 
 // --- Add family ----------------------------------------------------------------------------------
 export const emptyFamily = (today) => ({ name: '', email: '', phone: '', address: '', pick: '', who: '', sex: 'any', breed: '', use: ['pet'], ready: 'asap', listen: 'all', dam: '', sire: '', program: '', fee: 'paid', paid: today, from: '', notes: '' });
-export function familyProblem(f, { today }) {
-  if (!f.pick && !f.name.trim()) return 'Name is required';
-  if (!f.pick && f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return 'That email doesn’t look right';
-  if (f.listen === 'some' && !f.dam && !f.sire) return 'Pick a dam or a sire, or choose Any';
-  if (f.fee === 'paid' && f.paid && f.paid > today) return 'The paid date is in the future';
-  return '';
+export function familyProblems(f, { today }) {
+  const out = [];
+  if (!f.pick && !f.name.trim()) out.push(['name', 'Add their name']);
+  if (!f.pick && f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) out.push(['email', 'That email doesn’t look right']);
+  if (f.listen === 'some' && !f.dam && !f.sire) out.push(['dam', 'Pick a dam or a sire, or choose Any']);
+  if (f.fee === 'paid' && f.paid && f.paid > today) out.push(['paid', 'That date hasn’t come yet']);
+  return out;
 }
 /** The application record her form makes (waitlistActions.addTypedFamily saves it). */
 export function familyRecord(f, { contact = null, kennelId, today }) {

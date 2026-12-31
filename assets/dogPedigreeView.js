@@ -19,7 +19,8 @@ import { titlesOf, displayName } from '../data/dogTitles.js';
 import { ROLE_FIELD, spotCandidates, sexCorrectable, spotFixable, litterParentMismatch, setParent, addNewParent } from '../data/pedigreeEdit.js';
 import { esc } from './ui.js';
 import { icon } from './icon.js';
-import { formKit, wireForm } from './forestForm.js';
+import { toTop } from './forestPaint.js';
+import { formKit, wireForm, settleForms } from './forestForm.js';
 import { menu } from './forestMenu.js';
 import { toast } from './forestToast.js';
 
@@ -169,6 +170,7 @@ export async function mountPedigree({ screen, paint, dog: start }) {
 
   async function done(msg) {
     ui.fix = null;
+    settleForms();
     ui.selOpen = null;
     Object.keys(form).forEach((k) => delete form[k]);
     await load();
@@ -233,10 +235,11 @@ export async function mountPedigree({ screen, paint, dog: start }) {
       return;
     }
     if (pick === 'open') { location.href = `dog.html?id=${enc(current.id)}`; return; }
+    settleForms();
     Object.keys(form).forEach((k) => delete form[k]);
     ui.fix = { childId, role, mode: pick };
     draw();
-    screen.scrollIntoView?.({ block: 'start' });
+    toTop(screen); // its card is the page's first
   }
 
   // Press and hold (550 ms) or right-click / the context-menu key: the fix. A held press
@@ -275,12 +278,12 @@ export async function mountPedigree({ screen, paint, dog: start }) {
     if (b.hasAttribute('data-cancel') && ui.fix) { ui.fix = null; draw(); return; }
     if (b.hasAttribute('data-pedsave') && ui.fix) {
       if (ui.fix.mode === 'pick') {
-        if (!form.pick) { toast('Choose a dog'); return; }
+        if (kit.missing(() => (form.pick ? [] : [['pick', 'Choose a dog']]))) return;
         put(ui.fix.childId, ui.fix.role, form.pick);
-      } else addNew();
+      } else if (!kit.missing(() => (String(form.registered_name || '').trim() ? [] : [['registered_name', 'Type the registered name']]))) addNew();
     }
   }, true);
-  wireForm(screen, kit, { redraw: draw });
+  wireForm(screen, kit, { redraw: draw, inline: true });
 
   await load();
   draw();

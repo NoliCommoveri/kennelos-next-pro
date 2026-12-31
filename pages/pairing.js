@@ -30,8 +30,9 @@ import { movePairing } from '../data/pairingStage.js';
 import { EVENT_TYPES, LITTER_DELIVERY_TYPE, PAIRING_STATUS, descriptor } from '../data/vocab.js';
 import * as P from '../data/pairingHub.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
 import { row, rows, pill, fmtDate, shortDate, empty, setLink } from '../assets/forestRows.js';
 import { toast } from '../assets/forestToast.js';
 import { renderUpgradeNudge } from '../assets/upgradeNudge.js';
@@ -47,10 +48,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 let D = null; // the records
 const ui = { selOpen: null, stageOpen: false, born: null, archived: false };
@@ -155,6 +153,7 @@ async function setStage(to, born = null) {
     return;
   } finally { busy = false; }
   ui.born = null;
+  settleForms();
   drawHub();
   const more = { added: '. Its litter is on Litters as expected', back: '. Its expected litter is back on Litters', born: '. Litter added: record each puppy on its Births', off: '. Its expected litter is off Litters' }[did] || '';
   toast(`${D.name}: ${label(PAIRING_STATUS, to).toLowerCase()}${more}`);
@@ -167,10 +166,9 @@ function askBorn() {
 }
 function saveBorn() {
   const b = ui.born;
-  const d = b.when === 'today' ? D.today : b.when === 'yest' ? addDaysToYMD(D.today, -1) : b.d;
-  if (!b.when) return toast('Pick when they were born');
-  if (!d) return toast('A date is needed');
-  if (d > D.today) return toast('That date hasn’t come yet');
+  const day = () => (b.when === 'today' ? D.today : b.when === 'yest' ? addDaysToYMD(D.today, -1) : b.d);
+  if (kit.missing(() => (!b.when ? [['when', 'Pick when they were born']] : !day() ? [['d', 'Add the date']] : day() > D.today ? [['d', 'That date hasn’t come yet']] : []))) return undefined;
+  const d = day();
   return setStage('whelped', { born: d, delivery: b.delivery });
 }
 
@@ -244,10 +242,10 @@ screen.addEventListener('click', async (e) => {
   if (b.dataset.href) { location.href = b.dataset.href; return; }
   if (b.hasAttribute('data-archived')) { ui.archived = !ui.archived; drawBreeding(); return; }
   if (section !== null) return;
-  if (b.hasAttribute('data-stage')) { ui.stageOpen = !ui.stageOpen; ui.born = null; drawHub(); }
+  if (b.hasAttribute('data-stage')) { ui.stageOpen = !ui.stageOpen; ui.born = null; settleForms(); drawHub(); }
   else if (b.dataset.to) setStage(b.dataset.to);
   else if (b.hasAttribute('data-born')) askBorn();
-  else if (b.hasAttribute('data-borncancel')) { ui.born = null; drawHub(); }
+  else if (b.hasAttribute('data-borncancel')) { ui.born = null; settleForms(); drawHub(); }
   else if (b.hasAttribute('data-bornsave')) saveBorn();
   else if (b.hasAttribute('data-unarchive')) {
     try { await pairingRepo.unarchive(D.pairing.id); await refresh(); } catch (err) { toast(err.message || String(err)); return; }

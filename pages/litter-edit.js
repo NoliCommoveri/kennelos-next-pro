@@ -29,7 +29,8 @@ import { followsWhelp, moveBirthDates } from '../data/litterPups.js';
 import * as H from '../data/litterHub.js';
 import { esc, param } from '../assets/ui.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
+import { repaint } from '../assets/forestPaint.js';
 import { row, shortDate } from '../assets/forestRows.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { ask } from '../assets/forestAsk.js';
@@ -46,10 +47,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 const ctx = { original: null, dogs: [], dogsById: new Map(), pairings: [], pairingsById: new Map(), contacts: [], kennels: [], births: 0, wide: false };
 const ui = { selOpen: null };
@@ -119,6 +117,7 @@ let saving = false;
 async function save() {
   if (saving) return;
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
+  if (kit.missing(() => [['dam_id', 'Pick the dam'], ['sire_id', 'Pick the sire']].filter(([k]) => !draft[k]))) return;
   saving = true;
   errorBox.hidden = true;
   try { await doSave(); } catch (e) {
@@ -126,7 +125,6 @@ async function save() {
   } finally { saving = false; }
 }
 async function doSave() {
-  if (!draft.dam_id || !draft.sire_id) { toast(draft.dam_id ? 'Pick the sire' : 'Pick the dam'); return; }
   if (draft.foster_partner_contact_id === '__new') {
     const name = String(draft.newPartner || '').trim();
     if (name) { const c = await contactRepo.create({ name, contact_type: [] }); ctx.contacts.push(c); draft.foster_partner_contact_id = c.id; } else draft.foster_partner_contact_id = '';
@@ -155,6 +153,7 @@ async function doSave() {
       await (await import('../data/fosteredPups.js')).syncLitterPups(before, saved);
     }
   }
+  settleForms();
   toastNext(before ? 'Saved' : 'Litter added');
   if (before) goBack(); else location.replace(`litter.html?id=${enc(saved.id)}`);
 }
@@ -180,6 +179,7 @@ async function move() {
   const l = ctx.original;
   const moved = await moveLitterToKennel({ litter: l, others: ownKennels().filter((k) => k.id !== l.kennel_id), kennelName, pairing: ctx.pairingsById.get(l.pairing_id) || null });
   if (!moved) return;
+  settleForms();
   toastNext('Litter moved');
   location.replace(`litter.html?id=${enc(l.id)}`);
 }
@@ -187,6 +187,7 @@ async function archive() {
   const l = ctx.original, name = H.litterName(l, nameOf);
   if (!l.is_archived && !(await ask({ title: `Archive ${name}?`, text: 'It leaves your lists. Its puppies, sales and money still count, and you can bring it back any time.', ok: 'Archive' }))) return;
   if (l.is_archived) await litterRepo.unarchive(l.id); else await litterRepo.archive(l.id);
+  settleForms();
   toastNext(l.is_archived ? `${name} is back` : `${name} archived`);
   location.replace(l.is_archived ? `litter.html?id=${enc(l.id)}` : 'breeding.html');
 }
@@ -196,12 +197,13 @@ async function del() {
   if (blockers.length) {
     if (await ask({ title: `${name} can’t be deleted alone`, text: [`It’s still in use: ${blockerList(blockers)}.`, ...(editionFlags.manualDogArchive ? ['Archive it instead: everything stays.'] : []), 'All a mistake or a test? Delete it with its linked records.'], ok: 'Delete with linked records…', no: 'Keep it' })) {
       const { openLinkedDelete } = await import('../assets/linkedDeleteUI.js');
-      openLinkedDelete('litters', l.id, { onDone: () => location.replace('breeding.html') });
+      openLinkedDelete('litters', l.id, { onDone: () => { settleForms(); location.replace('breeding.html'); } });
     }
     return;
   }
   if (!(await ask({ title: `Delete ${name}?`, text: 'This can’t be undone.', ok: 'Delete' }))) return;
   await litterRepo.hardDelete(l.id);
+  settleForms();
   toastNext(`${name} deleted`);
   location.replace('breeding.html');
 }
@@ -226,12 +228,11 @@ function changed(k) {
   }
 }
 function wire() {
-  wireForm(screen, kit, { redraw: () => { if (!saving) draw(); }, onChange: (k, { typing } = {}) => { if (!typing) changed(k); }, onDate: changed });
-  screen.addEventListener('change', (e) => {
-    const k = e.target.dataset?.fv;
-    if (!['puppies_born_total', 'puppies_born_alive', 'puppies_born_deceased'].includes(k)) return;
-    // Not under a finger on Save: the redraw waits for the tap to land.
-    setTimeout(() => { if (!saving) draw(); }, 250);
+  wireForm(screen, kit, {
+    redraw: () => { if (!saving) draw(); },
+    onChange: (k, { typing } = {}) => { if (!typing) changed(k); },
+    onDate: changed,
+    onLeave: (k) => ['puppies_born_total', 'puppies_born_alive', 'puppies_born_deceased'].includes(k) // their warnings
   });
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('button');

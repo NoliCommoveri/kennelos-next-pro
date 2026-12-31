@@ -13,7 +13,7 @@ import { dogName } from '../data/dogRepo.js';
 import { REGISTRATION_TYPE, CONTRACT_STATUS, descriptor } from '../data/vocab.js';
 import { esc } from './ui.js';
 import { icon } from './icon.js';
-import { formKit, wireForm } from './forestForm.js';
+import { formKit, wireForm, settleForms } from './forestForm.js';
 import { toast } from './forestToast.js';
 
 const enc = encodeURIComponent;
@@ -71,11 +71,12 @@ export async function mountGoHome(ctx) {
     if (!b || !screen.contains(b)) return;
     if (b.dataset.pickup) { pickup(Number(b.dataset.pickup)).catch((err) => toast(err.message || String(err))); return; }
     if (!b.dataset.ready) return;
-    if (b.dataset.ready !== 'save') { open = b.dataset.ready === 'on'; f.ready = ctx.D.litter.estimated_ready_date || ''; draw(); return; }
+    if (b.dataset.ready !== 'save') { settleForms(); open = b.dataset.ready === 'on'; f.ready = ctx.D.litter.estimated_ready_date || ''; draw(); return; }
     if (ctx.readOnly()) return;
-    if (!f.ready) { toast('A date is needed'); return; }
-    if (ctx.D.litter.accept_deposits_date && f.ready < ctx.D.litter.accept_deposits_date) { toast('That’s before deposits open'); return; }
+    const opens = ctx.D.litter.accept_deposits_date;
+    if (kit.missing(() => (!f.ready ? [['ready', 'Add the date']] : opens && f.ready < opens ? [['ready', 'That’s before deposits open']] : []))) return;
     try { await litterRepo.update(ctx.D.litter.id, { estimated_ready_date: f.ready }); await ctx.refresh(); await read(); } catch (err) { toast(err.message || String(err)); return; }
+    settleForms();
     open = false;
     draw();
     toast('Saved');

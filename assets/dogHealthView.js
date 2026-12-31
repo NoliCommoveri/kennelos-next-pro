@@ -19,7 +19,8 @@ import { PARENT_TESTS_SHOWN } from '../data/vocab.js';
 import { TEST_TYPES, testNameAndResult, unloggedPlanned } from '../data/healthTestLog.js';
 import { esc } from './ui.js';
 import { icon } from './icon.js';
-import { formKit, wireForm } from './forestForm.js';
+import { toTop } from './forestPaint.js';
+import { formKit, wireForm, settleForms } from './forestForm.js';
 import { menu } from './forestMenu.js';
 import { toast } from './forestToast.js';
 
@@ -121,6 +122,7 @@ export async function mountHealth({ screen, paint, dog: start }) {
     if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is changed`); return; }
     try { dog = await fn(); } catch (e) { toast(e.message || String(e)); return; }
     ui.form = null;
+    settleForms();
     Object.keys(form).forEach((k) => delete form[k]);
     draw();
     if (msg) toast(msg);
@@ -144,17 +146,17 @@ export async function mountHealth({ screen, paint, dog: start }) {
     change(() => dogRepo.update(dog.id, { waitlist_tests: v }), 'Saved');
   }
 
-  wireForm(screen, kit, { redraw: draw });
+  wireForm(screen, kit, { redraw: draw, inline: true });
   screen.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !screen.contains(b)) return;
     if (b.dataset.planned != null) { plannedMenu(Number(b.dataset.planned)); return; }
     if (b.hasAttribute('data-online')) { onlineMenu(); return; }
-    if (b.dataset.ptform) { ui.form = ui.form === b.dataset.ptform ? null : b.dataset.ptform; Object.keys(form).forEach((k) => delete form[k]); draw(); return; }
+    if (b.dataset.ptform) { settleForms(); ui.form = ui.form === b.dataset.ptform ? null : b.dataset.ptform; Object.keys(form).forEach((k) => delete form[k]); draw(); toTop(screen); return; }
     if (b.hasAttribute('data-cancel')) { ui.form = null; draw(); return; }
     if (b.hasAttribute('data-ptadd')) {
       const t = String(form.test || '').trim();
-      if (!t) { toast('Pick or type a test'); return; }
+      if (kit.missing(() => (String(form.test || '').trim() ? [] : [['test', 'Pick or type a test']]))) return;
       change(() => dogRepo.addPlannedTests(dog.id, [t]), `${t} added to the plan`);
       return;
     }

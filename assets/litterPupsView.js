@@ -23,7 +23,7 @@ import * as P from '../data/litterPups.js';
 import { addDaysToYMD } from '../data/dateUtils.js';
 import { esc } from './ui.js';
 import { icon } from './icon.js';
-import { formKit, wireForm } from './forestForm.js';
+import { formKit, wireForm, settleForms } from './forestForm.js';
 import { row, rows, pill, empty } from './forestRows.js';
 import { menu } from './forestMenu.js';
 import { ask } from './forestAsk.js';
@@ -152,7 +152,7 @@ export async function mountBirths(ctx) {
         ${dead ? '' : kit.fIn('registry', 'Registry', { ph: 'AKC, CKC, UKC…', hint: 'Leave it empty if they won’t be registered' })}
       </div><button type="button" class="primary-btn" data-savepup>${icon('check')}Save pup ${next}</button></section>`;
     const several = f.several
-      ? kit.formCard('Add several at once', `<div class="dates">${kit.fIn('males', 'Males', { type: 'number' })}${kit.fIn('females', 'Females', { type: 'number' })}</div>${kit.fIn('registry', 'Registry', { ph: 'AKC, CKC, UKC…', hint: 'Leave it empty if they won’t be registered' })}<p class="f-hint">Added as Puppy ${pups.length + 1}, Puppy ${pups.length + 2} and so on, males first. Name each one later.</p><div class="sa-btns"><button type="button" class="chip" data-sevoff>Cancel</button><button type="button" class="chip go" data-savesev>Add them</button></div>`)
+      ? kit.formCard('Add several at once', `<div class="dates">${kit.fIn('males', 'Males', { type: 'number' })}${kit.fIn('females', 'Females', { type: 'number' })}</div>${kit.note('several')}${kit.fIn('registry', 'Registry', { ph: 'AKC, CKC, UKC…', hint: 'Leave it empty if they won’t be registered' })}<p class="f-hint">Added as Puppy ${pups.length + 1}, Puppy ${pups.length + 2} and so on, males first. Name each one later.</p><div class="sa-btns"><button type="button" class="chip" data-sevoff>Cancel</button><button type="button" class="chip go" data-savesev>Add them</button></div>`)
       : `<button type="button" class="set-link" data-sevon>${icon('plus')}Add several at once</button>`;
     const done = n && !born ? kit.formCard('Is that all of them?', `<div class="dates">${kit.fIn('born', 'Born on', { type: 'date', max: ctx.D.today })}</div>${kit.fChips('delivery', 'Delivery', LITTER_DELIVERY_TYPE.map((x) => [x.value, x.label]), { toggle: true })}
         <button type="button" class="btn-2" data-whelped>${icon('flag')}Done whelping: mark the litter whelped</button><p class="f-hint">You can add a pup you missed afterwards.</p>`, `${n} born · ${alive} alive`) : '';
@@ -174,13 +174,16 @@ export async function mountBirths(ctx) {
     return dog;
   }
   async function savePup() {
-    if (!f.sex) { toast('Pick the sex'); return; }
-    const wt = String(f.wt || '').trim() === '' ? null : Number(f.wt);
-    if (wt != null && !(wt > 0)) { toast('Birth weight is a number of ounces'); return; }
+    const weight = () => (String(f.wt || '').trim() === '' ? null : Number(f.wt));
+    if (kit.missing(() => [
+      ...(f.sex ? [] : [['sex', 'Pick the sex']]),
+      ...(line && f.color === '__new' && !String(f.newColor || '').trim() ? [['newColor', 'Name the new color']] : []),
+      ...(weight() == null || weight() > 0 ? [] : [['wt', 'Birth weight is a number of ounces']])
+    ])) return;
+    const wt = weight();
     let color = null, colorName = String(f.colorText || '').trim();
     if (line && f.color === '__new') {
       const typed = String(f.newColor || '').trim();
-      if (!typed) { toast('Name the new color'); return; }
       const c = await (await import('../data/colorRepo.js')).colorRepo.findOrAdd(typed);
       if (!colors.some((x) => x.id === c.id)) colors = [...colors, c];
       color = c.id; colorName = c.name; f.color = c.id;
@@ -190,8 +193,10 @@ export async function mountBirths(ctx) {
     toast('Pup saved');
   }
   async function saveSeveral() {
-    const m = Number(f.males || 0), w = Number(f.females || 0);
-    if (![m, w].every((x) => Number.isInteger(x) && x >= 0) || m + w < 1 || m + w > 20) { toast('Enter 1 to 20 puppies in all'); return; }
+    const counts = () => [Number(f.males || 0), Number(f.females || 0)];
+    const fits = ([m, w]) => [m, w].every((x) => Number.isInteger(x) && x >= 0) && m + w >= 1 && m + w <= 20;
+    if (kit.missing(() => (fits(counts()) ? [] : [['several', 'Enter 1 to 20 puppies in all']]))) return;
+    const [m, w] = counts();
     let i = ctx.D.pups.length;
     const made = [];
     try {
@@ -199,8 +204,7 @@ export async function mountBirths(ctx) {
     } finally { if (made.length) { f.several = ''; toast(`${made.length} added`); } }
   }
   async function whelped() {
-    if (!f.born) { toast('A date is needed'); return; }
-    if (f.born > ctx.D.today) { toast('That date hasn’t come yet'); return; }
+    if (kit.missing(() => (!f.born ? [['born', 'Add the date']] : f.born > ctx.D.today ? [['born', 'That date hasn’t come yet']] : []))) return;
     await litterRepo.update(ctx.D.litter.id, { status: 'whelped', whelp_date: f.born, estimated_ready_date: addDaysToYMD(f.born, READY_DAYS), ...(f.delivery ? { delivery_type: f.delivery } : {}) });
     // Every pup recorded while it was Expected was born with this litter.
     await P.moveBirthDates(ctx.D.roster.filter((d) => d.status === 'puppy' && d.date_of_birth !== f.born), f.born);
@@ -220,16 +224,16 @@ export async function mountBirths(ctx) {
     const b = e.target.closest('button');
     if (!b || !screen.contains(b)) return;
     if (b.dataset.birth) { birthMenu(b.dataset.birth).catch(fail); return; }
-    if (b.hasAttribute('data-sevon') || b.hasAttribute('data-sevoff')) { f.several = b.hasAttribute('data-sevon') ? 'on' : ''; draw(); return; }
+    if (b.hasAttribute('data-sevon') || b.hasAttribute('data-sevoff')) { if (b.hasAttribute('data-sevoff')) Object.assign(f, { males: '', females: '' }); f.several = b.hasAttribute('data-sevon') ? 'on' : ''; draw(); return; }
     const act = b.hasAttribute('data-savepup') ? savePup : b.hasAttribute('data-savesev') ? saveSeveral : b.hasAttribute('data-whelped') ? whelped : null;
     if (!act || busy || ctx.readOnly()) return;
     busy = true;
     const before = ctx.D.pups.length + ctx.D.births.length;
     try {
-      if (await act()) { shellBack(`litter.html?id=${enc(ctx.D.litter.id)}`); return; }
+      if (await act()) { settleForms(); shellBack(`litter.html?id=${enc(ctx.D.litter.id)}`); return; }
     } catch (err) { fail(err); } finally { busy = false; }
     await ctx.refresh();
-    if (ctx.D.pups.length + ctx.D.births.length !== before) { reset(); draw(); screen.scrollTo?.(0, 0); window.scrollTo(0, 0); }
+    if (ctx.D.pups.length + ctx.D.births.length !== before) { reset(); settleForms({ keep: ['born', 'delivery'] }); draw(); screen.scrollTo?.(0, 0); window.scrollTo(0, 0); }
   });
   draw();
 }

@@ -26,6 +26,7 @@ import {
   newestLitters, newestPairings, litterCard, pairingLine, pairingPill, activeDams, litterFilterDef, pairingFilterDef, exportTable
 } from '../data/breedingTab.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
 import { row, rows, empty, pill, shortDate, fmtDate } from '../assets/forestRows.js';
 import { createFilter } from '../assets/filterSheet.js';
@@ -43,10 +44,7 @@ function showError(msg) {
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
 // The screen's content, after the shell's fixed anchors.
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 let ctx = null;
 let tab = TABS.some(([k]) => k === param('tab')) ? param('tab') : 'litters';

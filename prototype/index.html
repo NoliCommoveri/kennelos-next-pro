@@ -704,6 +704,10 @@ mark { background: var(--p-amber-bg); color: inherit; border-radius: 3px; paddin
 .f-note { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); }
 .f-note i[data-lucide], .f-note svg.lucide { width: 16px; height: 16px; flex: none; margin-top: 1px; }
 .stub-note.warn { background: var(--p-amber-bg); color: var(--p-amber-fg); }
+/* what Save still needs, beside its box until it's answered (Tester Findings N8) */
+[data-need] { font-weight: 400; margin-top: 3px; align-self: stretch; }
+.f-group [data-need], .card > [data-need] { margin-top: 0; }
+.form-stack [aria-invalid="true"], .dates [aria-invalid="true"], .row [aria-invalid="true"], .q-edit [aria-invalid="true"], .fsel-btn[aria-invalid="true"] { border-color: var(--p-amber-fg); box-shadow: 0 0 0 1px var(--p-amber-fg); }
 .stub-note .link { font-size: 13px; }
 .more-link { align-self: flex-start; }
 /* add event: pick what it is first */
@@ -4045,10 +4049,38 @@ S.kennels = () => {
 /* ================= Dogs' screens: add and edit a dog, add an event, log a test, the pedigree, a dog card ================= */
 /* forms keep what she types in ui.form (data-fv inputs), so a chip tap that redraws the
    screen never loses it. One form per screen address. */
-function formFor(spec, init) { if (ui.formSpec !== spec) { ui.formSpec = spec; ui.form = init(); } return ui.form; }
+function formFor(spec, init) { if (ui.formSpec !== spec) { ui.formSpec = spec; ui.form = init(); ui.formWas = null; } return ui.form; }
+/* leaving a form she has typed or chosen something in asks first (Tester Findings N5). Only
+   when an answer differs from how it opened: one put back, or a form only opened, never asks */
+const formText = () => JSON.stringify(Object.entries(ui.form || {}).filter(([k, v]) => k[0] !== '_' && v != null && v !== '' && !(Array.isArray(v) && !v.length)).sort(([a], [b]) => (a < b ? -1 : 1)));
+const formDirty = () => Boolean(ui.formSpec && ui.formWas != null && $('#screen .actions-2 [data-back]') && formText() !== ui.formWas);
+window.addEventListener('click', (e) => {
+  const b = e.target.closest?.('#app [data-back], #app [data-go], #app [data-open]');
+  if (!b || b.closest('.ask-back') || !formDirty()) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  askBox('Leave without saving?', [], 'Leave', () => { ui.formSpec = null; ui.formWas = null; b.click(); }, 'Keep editing');
+}, true);
 const fv = (k) => esc(ui.form[k] ?? '');
-const fIn = (k, label, { type = 'text', ph = '', hint = '', req } = {}) => `<label>${req ? `<span>${label} <span class="req" aria-label="required">*</span></span>` : label}<input data-fv="${k}" type="${type}" value="${fv(k)}"${ph ? ` placeholder="${esc(ph)}"` : ''} autocomplete="off"${type === 'number' ? ' inputmode="decimal" step="any"' : ''}>${hint ? `<small>${hint}</small>` : ''}</label>`;
-const fText = (k, label, ph = '') => `<label>${label}<textarea data-fv="${k}" rows="2"${ph ? ` placeholder="${esc(ph)}"` : ''}>${fv(k)}</textarea></label>`;
+/* what Save still needs (Tester Findings N8): every missing or wrong answer at once, each
+   beside its own box until it's answered. `still(list)` in a save: true when there's one. */
+const needs = () => (ui.need && ui.need.spec === ui.formSpec ? ui.need.list() : []);
+const needNote = (k) => { const n = needs().find(([x]) => x === k); return n ? `<span class="stub-note warn" role="alert" data-need="${esc(k)}">${icon('triangle-alert')}<span>${esc(n[1])}</span></span>` : ''; };
+const needBad = (k) => (needs().some(([x]) => x === k) ? ` aria-invalid="true" data-bad="${esc(k)}"` : '');
+function still(list) {
+  ui.need = { spec: ui.formSpec, list };
+  if (!list().length) { ui.need = null; return false; }
+  render(); $('#screen [data-need]')?.scrollIntoView({ block: 'center' });
+  return true;
+}
+document.addEventListener('input', () => setTimeout(() => {
+  if (!ui.need) return;
+  const left = needs().map(([k]) => k);
+  document.querySelectorAll('#screen [data-need]').forEach((n) => { if (!left.includes(n.dataset.need)) n.remove(); });
+  document.querySelectorAll('#screen [data-bad]').forEach((n) => { if (!left.includes(n.dataset.bad)) { n.removeAttribute('aria-invalid'); delete n.dataset.bad; } });
+}));
+const hasText = (v) => String(v ?? '').trim() !== '';
+const fIn = (k, label, { type = 'text', ph = '', hint = '', req } = {}) => `<label>${req ? `<span>${label} <span class="req" aria-label="required">*</span></span>` : label}<input data-fv="${k}" type="${type}" value="${fv(k)}"${ph ? ` placeholder="${esc(ph)}"` : ''} autocomplete="off"${type === 'number' ? ' inputmode="decimal" step="any"' : ''}${needBad(k)}>${hint ? `<small>${hint}</small>` : ''}${needNote(k)}</label>`;
+const fText = (k, label, ph = '') => `<label>${label}<textarea data-fv="${k}" rows="2"${ph ? ` placeholder="${esc(ph)}"` : ''}${needBad(k)}>${fv(k)}</textarea>${needNote(k)}</label>`;
 /* every dropdown is hers (D31): the choice shows on a button; tapping it opens the list in the
    page, groups as small headings, the current one ticked. Never the phone's own picker. */
 function pickBox(key, label, cur, opts, pickAttr, { add, aria } = {}) {
@@ -4058,7 +4090,7 @@ function pickBox(key, label, cur, opts, pickAttr, { add, aria } = {}) {
   const open = ui.selOpen === key;
   const opt = ([v, t]) => `<button type="button" class="dd-opt one" role="option" ${pickAttr(v)} aria-selected="${String(v) === String(hit[0])}"><span class="dd-box">${icon('check')}</span><span class="dd-t">${esc(t)}</span></button>`;
   const list = opts.map((o) => (o && o.group ? `<div class="fsel-g">${esc(o.group)}</div>${o.opts.map((x) => opt(pair(x))).join('')}` : opt(pair(o)))).join('') + (add ? opt(['__add', `+ ${add}`]) : '');
-  return `<div class="fsel${open ? ' open' : ''}">${label ? `<span class="fsel-l">${label}</span>` : ''}<button type="button" class="fsel-btn" data-fselopen="${esc(key)}" aria-haspopup="listbox" aria-expanded="${open}"${aria || !label ? ` aria-label="${esc(aria || 'Choose')}"` : ''}><span>${esc(hit[1])}</span>${icon(open ? 'chevron-up' : 'chevron-down')}</button>${open ? `<div class="dd-list" role="listbox">${list}</div>` : ''}</div>`;
+  return `<div class="fsel${open ? ' open' : ''}">${label ? `<span class="fsel-l">${label}</span>` : ''}<button type="button" class="fsel-btn" data-fselopen="${esc(key)}" aria-haspopup="listbox" aria-expanded="${open}"${aria || !label ? ` aria-label="${esc(aria || 'Choose')}"` : ''}${needBad(key.replace(/^f:/, ''))}><span>${esc(hit[1])}</span>${icon(open ? 'chevron-up' : 'chevron-down')}</button>${open ? `<div class="dd-list" role="listbox">${list}</div>` : ''}${needNote(key.replace(/^f:/, ''))}</div>`;
 }
 const fSel = (k, label, opts, o = {}) => pickBox('f:' + k, label, ui.form[k], opts, (v) => `data-fsel="${esc(k)}" data-v="${esc(v)}"`, o);
 const OWN_OPTS = {};
@@ -4075,12 +4107,12 @@ const fChips = (k, label, opts, { own, multi, toggle } = {}) => {
     const two = opts.map((o) => (Array.isArray(o) ? o : [o, o]));
     const yes = two.find(([, t]) => /^(yes|on)$/i.test(t)), no = two.find(([, t]) => /^(no|off)$/i.test(t));
     if (yes && no && label) return fSwitch(k, label, yes[0], no[0]);
-    return `<div class="f-group">${label ? `<div class="group-label">${label}</div>` : ''}${fSeg(k, two, label)}</div>`;
+    return `<div class="f-group">${label ? `<div class="group-label">${label}</div>` : ''}${fSeg(k, two, label)}${needNote(k)}</div>`;
   }
   opts = [...opts, ...(OWN_OPTS[k] || []).filter((v) => !opts.some((o) => (Array.isArray(o) ? o[0] : o) === v))];
   const on = (v) => (multi ? (ui.form[k] || []).includes(v) : ui.form[k] === v);
   const list = own && ui.form[k] && !multi && !opts.some((o) => (Array.isArray(o) ? o[0] : o) === ui.form[k]) ? [...opts, ui.form[k]] : opts;
-  return `<div class="f-group">${label ? `<div class="group-label">${label}</div>` : ''}<div class="chips wrap">${list.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<button type="button" class="chip" data-fc="${k}|${esc(v)}${multi ? '|multi' : toggle ? '|toggle' : ''}" aria-pressed="${on(v)}">${esc(t)}</button>`; }).join('')}${own ? (ui.form._own === k ? `<span class="fbar-top own-in"><label><input id="own-${k}" placeholder="Type your own" autocomplete="off" aria-label="${esc(label)}: add your own"></label><button type="button" class="fbtn" data-fown="${k}">Add</button></span>` : `<button type="button" class="chip own" data-fother="${k}" aria-label="Add your own" title="Add your own">${icon('plus')}</button>`) : ''}</div></div>`;
+  return `<div class="f-group">${label ? `<div class="group-label">${label}</div>` : ''}<div class="chips wrap">${list.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<button type="button" class="chip" data-fc="${k}|${esc(v)}${multi ? '|multi' : toggle ? '|toggle' : ''}" aria-pressed="${on(v)}">${esc(t)}</button>`; }).join('')}${own ? (ui.form._own === k ? `<span class="fbar-top own-in"><label><input id="own-${k}" placeholder="Type your own" autocomplete="off" aria-label="${esc(label)}: add your own"></label><button type="button" class="fbtn" data-fown="${k}">Add</button></span>` : `<button type="button" class="chip own" data-fother="${k}" aria-label="Add your own" title="Add your own">${icon('plus')}</button>`) : ''}</div>${needNote(k)}</div>`;
 };
 const formCard = (title, inner, sub = '') => `<section class="card app-card">${title ? `<div class="f-head"><h2>${title}</h2>${sub ? `<span>${sub}</span>` : ''}</div>` : ''}<div class="form-stack">${inner}</div></section>`;
 /* the receipt field (live's receiptCapture, plan §5.5): a photo, or a PDF (D39), read on the
@@ -4195,7 +4227,7 @@ function dogPapers() {
 const KENNEL_OF = { meadow: 'Meadow Ridge Kennels', ruiz: 'Meadow Ridge Kennels', briar: 'Briar Hollow Kennels' };
 const askLike = (typed, names) => { const k = (v) => String(v || '').toLowerCase().replace(/kennels?/g, '').replace(/[^a-z0-9]+/g, ''), t = k(typed); return t.length > 1 && names.find((n) => k(n).startsWith(t) || t.startsWith(k(n))); };
 function dogOwnerFields() {
-  const f = ui.form, note = (w, use, other) => { const q = f._ask?.[w]; return !q ? '' : q.like ? matchNote({ text: `Is that ${esc(q.like)}, already in your ${w === 'owner' ? 'contacts' : 'kennels'}?`, use: `data-whose="use|${w}"`, useLabel: use, other: `data-whose="new|${w}"`, otherLabel: other, ic: w === 'owner' ? 'user-round' : 'building-2' }) : `<div class="stub-note warn">${icon('triangle-alert')}<span>${q.text}</span></div>`; };
+  const f = ui.form, note = (w, use, other) => { const q = f._ask?.[w]; return !q ? '' : q.like ? matchNote({ text: `Is that ${esc(q.like)}, already in your ${w === 'owner' ? 'contacts' : 'kennels'}?`, use: `data-whose="use|${w}"`, useLabel: use, other: `data-whose="new|${w}"`, otherLabel: other, ic: w === 'owner' ? 'user-round' : 'building-2' }) : ''; };
   return `${fSel('owner', 'Owner <span class="req" aria-label="required">*</span>', [['', 'Choose the owner'], ...OTHERS.filter((p) => !p.arch && p.t === 'Network').map((p) => [p.id, p.n])], { add: 'New contact' })}
     ${f.owner === '__add' ? `${fIn('ownName', 'Owner’s name', { req: 1 })}<div class="dates">${fIn('ownPhone', 'Phone', { type: 'tel' })}${fIn('ownEmail', 'Email', { type: 'email' })}</div>` : ''}
     ${note('owner', 'Use this contact', 'Someone new')}
@@ -4206,9 +4238,7 @@ function dogOwnerFields() {
 /* Save's questions about them, kept beside the field: true when there's one to answer */
 function dogOwnerAsks() {
   const f = ui.form, a = {}, name = (f.ownName || '').trim(), ken = (f.kenName || '').trim();
-  if (!f.owner) a.owner = { text: 'Who owns this dog? Pick them, or add a new contact.' };
-  else if (f.owner === '__add' && !name) a.owner = { text: 'Type the owner’s name.' };
-  else if (f.owner === '__add' && f._ownNew !== name) { const like = askLike(name, OTHERS.filter((p) => !p.arch).map((p) => p.n)); if (like) a.owner = { like }; }
+  if (f.owner === '__add' && name && f._ownNew !== name) { const like = askLike(name, OTHERS.filter((p) => !p.arch).map((p) => p.n)); if (like) a.owner = { like }; }
   if (f.kennel === '__add' && ken && f._kenNew !== ken) { const like = askLike(ken, OUTSIDE_KENNELS); if (like && like.toLowerCase() !== ken.toLowerCase()) a.kennel = { like }; }
   f._ask = a;
   return Boolean(a.owner || a.kennel);
@@ -4629,7 +4659,7 @@ const BR_ST = { Planned: ['Planned', 'blue'], Bred: ['Bred', 'violet'], 'Confirm
 S.addbreeding = (pid) => {
   const dg = pid && dogById(pid), mine = (q) => !dg || q.dam === dg.name || q.sire === dg.name;
   const open = PAIRINGS.filter((q) => !hasLitter(q) && !['Failed', 'Cancelled', 'Not pregnant', 'Whelped'].includes(q.status[0]) && mine(q));
-  const f = formFor('addbreeding:' + (pid || ''), () => ({ arrived: '', from: open[0] ? open[0].id : 'none', dam: dg && dg.sex === 'f' ? dg.id : '', sire: dg && dg.sex === 'm' ? dg.id : '', status: 'Planned', d: '', d2: '', method: 'Natural', web: 'no', wd: '', bredOk: 'yes', bred: '', bred2: '', m: '', fem: '', lost: '', delivery: 'Natural', prices: 'usual', wl: 'yes', nick: '', notes: '', ...fosterInit() }));
+  const f = formFor('addbreeding:' + (pid || ''), () => ({ arrived: '', from: !open[0] ? 'none' : dg ? open[0].id : '', dam: dg && dg.sex === 'f' ? dg.id : '', sire: dg && dg.sex === 'm' ? dg.id : '', status: 'Planned', d: '', d2: '', method: 'Natural', web: 'no', wd: '', bredOk: 'yes', bred: '', bred2: '', m: '', fem: '', lost: '', delivery: 'Natural', prices: 'usual', wl: 'yes', nick: '', notes: '', ...fosterInit() }));
   const ask = `<section class="card app-card">${fChips('arrived', 'Has the litter arrived?', [['no', 'Not yet'], ['yes', 'Yes, they’re here']])}</section>`;
   if (!f.arrived) return { bar: bar('Add breeding', { sub: dg ? dg.name : '' }), body: `${ask}<p class="f-hint">Not yet: plan it or record the breeding, and the litter follows. Arrived: record the litter and its breeding at once.</p>` };
   const pr = f.arrived === 'yes' && f.from !== 'none' && open.find((q) => q.id === f.from);
@@ -4652,6 +4682,9 @@ S.addbreeding = (pid) => {
       ${closePair(f.sire, f.dam) ? `<div class="stub-note warn">${icon('triangle-alert')}<span>${relation(f.sire, f.dam).text}. Save anyway?</span></div>` : ''}
       ${saveBar('data-brsave="1"', closePair(f.sire, f.dam) ? 'Save anyway' : 'Save')}`;
   } else {
+    /* hers to pick: only a dog she came from has its pairing picked already (Tester Findings N4) */
+    const fromChips = open.length ? `<section class="card app-card">${fChips('from', 'Pairing', [...open.map((q) => [q.id, `${q.dam} × ${q.sire} · ${q.status[0].toLowerCase()}`]), ['none', 'None on record']])}</section>` : '';
+    if (!f.from) return { bar: bar('Add breeding', { sub: dg ? dg.name : '' }), body: `${ask}${fromChips}<p class="f-hint">Pick the pairing this litter came from, or None on record.</p>` };
     /* the breeding date: the pairing's, if it has one; else worked back from the whelp date, to confirm */
     const known = pr && pr.bred, back63 = f.wd ? addDays(f.wd, -63) : '';
     const gap = known && f.wd ? days(pr.bred, f.wd) : null;
@@ -4660,9 +4693,9 @@ S.addbreeding = (pid) => {
       : `<div class="stub-note">${icon('heart')}<span>Bred about <b>${wday(back63)}</b>, 63 days before. Is that right?</span></div>
          ${fChips('bredOk', '', [['yes', 'Yes'], ['no', 'No, change it']])}
          ${f.bredOk === 'no' ? `<div class="dates">${fIn('bred', 'First breeding', { type: 'date' })}${fIn('bred2', 'Again on', { type: 'date' })}</div>` : ''}`;
-    body = `${open.length ? `<section class="card app-card">${fChips('from', 'Pairing', [...open.map((q) => [q.id, `${q.dam} × ${q.sire} · ${q.status[0].toLowerCase()}`]), ['none', 'None on record']])}</section>` : ''}${who}
+    body = `${fromChips}${who}
       ${formCard('Whelping', `<div class="dates">${fIn('wd', 'Whelp date', { type: 'date' })}</div>${bredCard}
-          <div class="dates">${fIn('m', 'Males (live)', { type: 'number' })}${fIn('fem', 'Females (live)', { type: 'number' })}${fIn('lost', 'Stillborn', { type: 'number' })}</div>
+          <div class="dates">${fIn('m', 'Males (live)', { type: 'number' })}${fIn('fem', 'Females (live)', { type: 'number' })}${fIn('lost', 'Stillborn', { type: 'number' })}</div>${needNote('count')}
           ${fChips('delivery', 'Delivery', ['Natural', 'C-section, planned', 'C-section, emergency'])}`)}
       ${prices}${wl}${fosterCard()}
       ${formCard('', `${fIn('nick', 'Nickname', {})}${fText('notes', 'Notes')}`)}
@@ -4671,7 +4704,11 @@ S.addbreeding = (pid) => {
   return { bar: bar('Add breeding', { sub: dg ? dg.name : '' }), body: ask + body };
 };
 function breedSave() {
-  const f = ui.form;
+  const f = ui.form, fromPair = () => f.from !== 'none' && PAIRINGS.find((q) => q.id === f.from);
+  if (still(() => [
+    ...(fromPair() && f.arrived !== 'no' ? [] : [['dam', 'Pick the dam'], ['sire', 'Pick the sire']].filter(([k]) => !f[k])),
+    ...(f.arrived === 'no' ? [] : [...(f.wd ? [] : [['wd', 'Add the whelp date']]), ...(f.wd && f.bredOk === 'no' && !f.bred && !(fromPair() && fromPair().bred) ? [['bred', 'Add the breeding date']] : []), ...([f.m, f.fem, f.lost].some((n) => Number(n) > 0) ? [] : [['count', 'Add how many were born']])])
+  ])) return;
   if (f.arrived === 'no') {
     const n = PAIRINGS.length;
     pairSave();
@@ -4681,12 +4718,9 @@ function breedSave() {
     LITTERS.push({ id: 'l' + (LITTERS.length + 1), pair: q.id, dam: q.dam, sire: q.sire, fresh: 1, nick: '', status: ['Expected', 'blue'], due, bred: q.bred, prices: {}, note: due ? `Due ${short(due)}${f.wl === 'no' ? ' · not offered to the waitlist' : ''}` : 'Due date not set' });
     return;
   }
-  if (!f.wd) return toast('Whelp date is required');
   const pr = f.from !== 'none' && PAIRINGS.find((q) => q.id === f.from);
   const dam = pr ? pr.dam : pedName(f.dam || ''), sire = pr ? pr.sire : pedName(f.sire || '');
-  if (!dam || !sire) return toast('Dam and sire are required');
   const bred = pr?.bred || (f.bredOk === 'no' ? f.bred : addDays(f.wd, -63));
-  if (!bred) return toast('Breeding date is required');
   /* the litter form's save, as Whelped, then its pairing: the one on record, or a new Whelped one */
   Object.assign(f, { born: 'born', d: f.wd, from: pr ? `${dam}~${sire}` : 'none', fdep: '' });
   litterSave();
@@ -8644,7 +8678,7 @@ function lineLittersec(l, k) {
       <div class="dates"><label>Birth weight (oz)<input id="b-wt" type="number" step="0.1" inputmode="decimal" value="${esc(f.wt || '')}"></label><label>Time<input id="b-time" type="time" value="${esc(f.time || '')}"></label></div>
       <div><div class="group-label">Abnormalities</div><div class="chips" style="flex-wrap:wrap">${['None', 'Cleft palate', 'Umbilical hernia', 'Swimmer puppy syndrome', 'Anasarca (walrus puppy)', 'Other'].map((a) => `<button type="button" class="chip" data-bf="abn|${a}" aria-pressed="${f.abn.includes(a) || (a === 'None' && !f.abn.length)}">${a}</button>`).join('')}</div></div>
       <button type="button" class="primary-btn" data-bf="save|1">${icon('check')}Save pup ${bs.length + 1}</button></section>
-      ${ui.pAct === 'several' ? (formFor('several:' + l.id, () => ({ males: '', females: '' })), formCard('Add several at once', `<div class="dates">${fIn('males', 'Males', { type: 'number' })}${fIn('females', 'Females', { type: 'number' })}</div><p class="f-hint">Added as Puppy ${bs.length + 1}, Puppy ${bs.length + 2} and so on, males first. Name each one later.</p><div class="sa-btns"><button type="button" class="chip" data-pact="several">Cancel</button><button type="button" class="chip go" data-hx="several|${l.id}">Add them</button></div>`))
+      ${ui.pAct === 'several' ? (formFor('several:' + l.id, () => ({ males: '', females: '' })), formCard('Add several at once', `<div class="dates">${fIn('males', 'Males', { type: 'number' })}${fIn('females', 'Females', { type: 'number' })}</div>${needNote('several')}<p class="f-hint">Added as Puppy ${bs.length + 1}, Puppy ${bs.length + 2} and so on, males first. Name each one later.</p><div class="sa-btns"><button type="button" class="chip" data-pact="several">Cancel</button><button type="button" class="chip go" data-hx="several|${l.id}">Add them</button></div>`))
         : `<button type="button" class="set-link" data-pact="several">${icon('plus')}Add several at once</button>`}
       ${bs.length && l.status[0] === 'Expected' ? `<section class="card app-card"><div class="f-head"><h2>Is that all of them?</h2><span>${bs.length} born · ${bs.filter((x) => x.alive).length} alive</span></div>
         <div class="f-group"><div class="group-label">Delivery</div><div class="chips wrap">${['Natural', 'C-section, planned', 'C-section, emergency'].map((v) => `<button type="button" class="chip" data-hx="whelpdel|${l.id}|${v}" aria-pressed="${(f.delivery || 'Natural') === v}">${v}</button>`).join('')}</div></div>
@@ -9992,10 +10026,14 @@ function askBox(title, text, okLabel, onOk, noLabel = 'Cancel') { ui.ask = { onO
 function askClose() { ui.ask = null; $('#ask').innerHTML = ''; }
 function dogSave(spec) {
   const f = ui.form, name = (f.name || '').trim();
-  if (!name) return toast('Call name is required');
-  if (!f.sex) return toast('Sex is required');
-  const [mode, pmode, child, psex] = spec.split('|');
-  if (f.status === 'external_reference' && !dogById(mode)?.ped && dogOwnerAsks()) { render(); document.querySelector('[data-fselopen="f:owner"]')?.scrollIntoView({ block: 'center' }); return; }
+  const [mode, pmode, child, psex] = spec.split('|'), outside = () => f.status === 'external_reference' && !dogById(mode)?.ped;
+  const like = outside() && dogOwnerAsks();
+  if (still(() => [
+    ...(outside() && !f.owner ? [['owner', 'Who owns this dog? Pick them, or add a new contact.']] : outside() && f.owner === '__add' && !hasText(f.ownName) ? [['ownName', 'Type the owner’s name.']] : []),
+    ...(hasText(f.name) ? [] : [['name', 'Add the call name']]), ...(f.sex ? [] : [['sex', 'Pick the sex']]),
+    ...(pmode === 'bringin' && dogById(mode)?.ped ? [['ownership', 'Pick the ownership'], ['status', 'Pick the status']].filter(([k]) => !f[k]) : [])
+  ])) return;
+  if (like) { render(); document.querySelector('[data-fselopen="f:owner"]')?.scrollIntoView({ block: 'center' }); return; }
   const lit = f.status === 'puppy' ? LITTERS.find((l) => l.id === f.litter) : null;
   const litParents = lit ? [DOGS.find((x) => x.name === lit.sire)?.id || null, DOGS.find((x) => x.name === lit.dam)?.id || null] : null;
   if (mode === 'new') {
@@ -10024,7 +10062,6 @@ function dogSave(spec) {
   }
   const dog = dogById(mode);
   /* bringing a pedigree-only ancestor into use: both chosen, then it's one of hers */
-  if (dog.ped && pmode === 'bringin' && (!f.status || !f.ownership)) return toast('Choose an ownership and status');
   /* a sex change on a dog that's someone's sire or dam: say whose, and take it off on Continue */
   if (f.sex !== dog.sex && !f._sexOk) {
     const { kids, lits } = parentOf(dog), role = dog.sex === 'm' ? 'sire' : 'dam', him = dog.sex === 'm' ? 'him' : 'her';
@@ -10058,7 +10095,7 @@ function dogSave(spec) {
 }
 function eventSave(spec) {
   const f = ui.form, t = evType(f.type), [kind, id] = spec.split('|');
-  if (!f.d) return toast('Date is required');
+  if (still(() => (f.d ? [] : [['d', 'Add the date']]))) return;
   const subj = kind === 'pairing' ? pairTitle(id) : kind === 'litter' ? litterName(LITTERS.find((l) => l.id === id)) : dogById(id).name;
   const vals = t[5].map(([k, label, opts]) => [label, opts === 'mate' ? (f[k] ? pedName(f[k]) : '') : f[k]]).filter(([, v]) => v);
   const title = f.type === 'weight_check' && f.weight ? `${f.weight} lb` : f.type === 'breeding_tie' && f.with ? `with ${pedName(f.with)}` : vals[0]?.[1] || t[1];
@@ -10078,7 +10115,7 @@ function eventSave(spec) {
 }
 function pairSave() {
   const f = ui.form;
-  if (!f.dam || !f.sire) return toast('Dam and sire are required');
+  if (still(() => [['dam', 'Pick the dam'], ['sire', 'Pick the sire']].filter(([k]) => !f[k]))) return;
   const dam = pedName(f.dam), sire = pedName(f.sire);
   if (PAIRINGS.some((q) => q.dam === dam && q.sire === sire && !hasLitter(q))) return toast(`${dam} × ${sire} already exists`);
   const due = f.status !== 'Planned' && f.d ? addDays(f.d, 63) : '';
@@ -10161,8 +10198,7 @@ function familySave() {
   let id = fm.pick, f = id && fam(id);
   if (!id) {
     const name = (fm.name || '').trim();
-    if (!name) return toast('Name is required');
-    if (fm.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fm.email.trim())) return toast('Invalid email');
+    if (still(() => [...(hasText(fm.name) ? [] : [['name', 'Add their name']]), ...(hasText(fm.email) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fm.email.trim()) ? [['email', 'That email doesn’t look right']] : [])])) return;
     const m = fm.who === 'new' ? null : knownMatch(fm);
     if (m) return toast(`Possible match: ${m.p.n}`);
     if (fm.who !== 'new' && archMatch(fm)) return toast(`${archMatch(fm).p.n} is archived: Bring back, or Add as new`);
@@ -10189,8 +10225,7 @@ function familySave() {
 
 function testSave(id) {
   const f = ui.form, d = dogById(id);
-  if (!f.name) return toast('Test is required');
-  if (!f.result) return toast('Result is required');
+  if (still(() => [['name', 'Pick or type the test'], ['result', 'Add the result']].filter(([k]) => !f[k]))) return;
   const x = (DOG_X[id] ||= {}), cur = info(d);
   x.tests = [...cur.tests.filter(([n]) => n !== f.name), [f.name, f.result, f.d]];
   x.planned = cur.planned.filter(([n]) => n !== f.name);
@@ -10235,6 +10270,7 @@ function render() {
     TABS().map(([k, l, ic]) => `<button type="button" class="tab" data-go="${k}" ${tab === k ? 'aria-current="page"' : ''}>${icon(ic)}<span>${l}</span>${tabBadge(k, ny) ? `<span class="tab-badge" aria-label="${tabBadge(k, ny)} ${k === 'waitlist' ? 'need you' : 'due'}">${tabBadge(k, ny)}</span>` : ''}</button>`).join('') +
     `<div class="rail-foot"><button type="button" class="tab" data-open="setup">${icon('settings')}<span>Setup</span></button></div>`;
   if (scr.after) scr.after();
+  if (ui.formSpec && ui.formWas == null) ui.formWas = formText();
   renderSheet();
   icons();
 }
@@ -10632,12 +10668,12 @@ function hubDo(v) {
   if (k === 'caresave') return careSave(a, b);
   if (k === 'several') {
     const l = LITTERS.find((x) => x.id === a), m = Number(fm.males || 0), w = Number(fm.females || 0), list = (BIRTHS[a] ||= []);
-    if (m + w < 1 || m + w > 20) return toast('Enter 1 to 20 puppies in all');
+    if (still(() => { const n = Number(fm.males || 0) + Number(fm.females || 0); return n < 1 || n > 20 ? [['several', 'Enter 1 to 20 puppies in all']] : []; })) return;
     for (const sx of [...Array(m).fill('m'), ...Array(w).fill('f')]) { const n = list.length + 1; list.push({ n, time: '—', sex: sx, color: 'Not set', wt: '—', alive: true, abn: [], dog: birthPup(l, { plain: 1, name: `Puppy ${n}`, sex: sx, color: '', abn: [] }) }); }
     return done(`${m + w} added`);
   }
   if (k === 'pcol') { const d = dogById(a); d.collar = b; return done(); }
-  if (k === 'askopen') { const l = LITTERS.find((x) => x.id === a); if (!fm.open) return toast('A date is needed'); l.depOpen = fm.open; ui.litAsk = null; return done('Saved'); }
+  if (k === 'askopen') { const l = LITTERS.find((x) => x.id === a); if (still(() => (fm.open ? [] : [['open', 'Add the date']]))) return; l.depOpen = fm.open; ui.litAsk = null; return done('Saved'); }
   if (k === 'askoff') { const l = LITTERS.find((x) => x.id === a), keep = DOGS.filter((d) => d.litter === a && d.disp === 'keeping' && fm['k_' + d.id] === 'yes').length; l.web = false; ui.litAsk = null; return done(`Off your website at the next update${keep ? ` · ${keep} staying on` : ''}`); }
   if (k === 'asknot') { ui.litAsk = null; return done(); }
   if (k === 'pplan') { const d = dogById(a); d.disp = b; render(); return toast(`${d.name}: ${DISP[b][0].toLowerCase()}`); }
@@ -10655,9 +10691,7 @@ function hubDo(v) {
   }
   if (k === 'whelpat') {
     const when = fm.when, d = when === 'today' ? TODAY : when === 'yest' ? addDays(TODAY, -1) : fm.d;
-    if (!when) return toast('Pick when they were born');
-    if (!d) return toast('Date is required');
-    if (d > TODAY) return toast('That date hasn’t come yet');
+    if (still(() => (!fm.when ? [['when', 'Pick when they were born']] : fm.when !== 'earlier' ? [] : !fm.d ? [['d', 'Add the date']] : fm.d > TODAY ? [['d', 'That date hasn’t come yet']] : []))) return;
     return hubDo(`${a}|${b}|Whelped|${d}`);
   }
   if (k === 'lit') {
@@ -10709,7 +10743,7 @@ function hubDo(v) {
   }
   if (k === 'pairsave') {
     const p = pairById(a), lit = pairLitter(p), dam = lit ? p.dam : pedName(fm.dam || ''), sire = lit ? p.sire : pedName(fm.sire || '');
-    if (!lit && (!fm.dam || !fm.sire)) return toast('Dam and sire are required');
+    if (!lit && still(() => [['dam', 'Pick the dam'], ['sire', 'Pick the sire']].filter(([x]) => !fm[x]))) return;
     Object.assign(p, { dam, sire, plan: fm.plan, bred: fm.bred, bred2: fm.bred2, due: lit ? p.due : fm.due, method: fm.method, web: fm.web === 'yes', notes: fm.notes });
     /* its breeding date goes to the litter too; an expected litter's due date moves with it
        unless she set the due date herself (it isn't 63 days from the old breeding date) */
@@ -10725,10 +10759,9 @@ function hubDo(v) {
   if (k === 'pairdel') { const p = pairById(a); PAIRINGS.splice(PAIRINGS.indexOf(p), 1); ui.formSpec = null; hist.splice(-2, 2); if (!hist.length) hist.push({ s: 'litters' }); render(); return toast(`${p.dam} × ${p.sire} deleted`); }
   if (k === 'litsave') {
     const l = LITTERS.find((x) => x.id === a);
-    if (l.whelp && !fm.whelp) return toast('Whelp date is required');
+    if (still(() => [...[['dam', 'Pick the dam'], ['sire', 'Pick the sire']].filter(([x]) => !fm[x]), ...(l.whelp && !fm.whelp ? [['whelp', 'Add the whelp date']] : [])])) return;
     const fo = FEAT.foster ? fosterOf(fm) : l.foster;
     if (fo?.dir === 'in' && !fo.partner) return toast('Pick the dam’s owner');
-    if (!fm.dam || !fm.sire) return toast('Dam and sire are required');
     litPair(l); /* stamp the link before the parents change */
     Object.assign(l, { dam: pedName(fm.dam), sire: pedName(fm.sire), care: [...(fm.care || [])], nick: fm.nick, delivery: fm.delivery, reg: fm.reg, photos: fm.photos, feed: fm.feed, counts: [fm.cTotal, fm.cAlive, fm.cDead], ...(fm.pair ? { pair: fm.pair } : {}), web: fm.web === 'yes', foster: fo || undefined, notes: fm.notes });
     const moved = syncFostered(l);
@@ -10756,7 +10789,7 @@ function hubDo(v) {
   if (k === 'ptrm') { const d = dogById(a), x = (DOG_X[d.id] ||= {}); x.planned = info(d).planned.filter((_, i) => i !== Number(b)); ui.menu = null; renderSheet(); render(); return toast('Removed from the plan'); }
   if (k === 'ptadd') {
     const d = dogById(a), x = (DOG_X[d.id] ||= {}), n = String(fm.name || '').trim();
-    if (!n) return toast('Pick or type a test');
+    if (still(() => (hasText(fm.name) ? [] : [['name', 'Pick or type a test']]))) return;
     x.planned = [...info(d).planned, [n, fm.when || 'Not done yet']]; ui.formSpec = null; back(); return toast(`${n} added to ${d.name}’s plan`);
   }
   if (k === 'ptcopy') {
@@ -10776,8 +10809,7 @@ function hubDo(v) {
     const [kind, id, i] = v.slice(k.length + 1).split('|'), list = kind === 'pairing' ? PAIR_EVENTS[id] : kind === 'litter' ? litEvents(id) : eventsFor(dogById(id)), e = list[Number(i)];
     if (k === 'evdel') { list.splice(Number(i), 1); ui.formSpec = null; back(); return toast('Event deleted'); }
     if (k === 'evarch') { e.arch = !e.arch; ui.formSpec = null; back(); return toast(e.arch ? 'Event archived' : 'Event back on the timeline'); }
-    if (!fm.d) return toast('Date is required');
-    if (fm.end && fm.end < fm.d) return toast('The end date is before the start');
+    if (still(() => (!fm.d ? [['d', 'Add the date']] : fm.end && fm.end < fm.d ? [['end', 'The end date is before the start']] : []))) return;
     Object.assign(e, { d: fm.d, end: fm.end || '', t: esc(fm.title || e.type[0]), body: esc(fm.body || '') || '—', cost: Number(fm.cost) || 0, contact: fm.contact === '__add' ? '' : fm.contact || '' });
     list.sort((x, y) => y.d.localeCompare(x.d)); ui.formSpec = null; back(); return toast('Saved');
   }
@@ -10848,8 +10880,8 @@ S.litcare = (spec) => {
   const perPup = (label, key, ph, type = 'text', note = () => '') => `<section class="card"><div class="rows">${hp.map((d) => `<label class="row weigh-row" style="cursor:default"><span class="row-main"><span class="row-t">${esc(d.name)}${sex(d.sex)}</span><span class="row-s">${note(d)}</span></span><span class="row-end"><input data-fv="${key}_${d.id}" type="${type}"${type === 'number' ? ' inputmode="decimal" step="0.1" min="0"' : ''} value="${fv(`${key}_${d.id}`)}" placeholder="${ph}" aria-label="${esc(d.name)} ${label}" style="width:${type === 'number' ? 76 : 170}px">${type === 'number' ? '<span>lb</span>' : ''}</span></label>`).join('')}</div></section>`;
   const who = `<section class="card app-card">${fChips('pups', 'Puppies', hp.map((d) => [d.id, d.name]), { multi: 1 })}</section>`;
   let fields = '';
-  if (k === 'weigh') fields = `<p class="lede">Leave a pup's boxes empty to skip it.</p><section class="card"><div class="rows">${hp.map((d) => `<div class="row weigh-row lboz" style="cursor:default"><span class="row-main"><span class="row-t">${esc(d.name)}${sex(d.sex)}</span><span class="row-s">${WEIGHT[d.id] ? `Last ${lbOz(WEIGHT[d.id])}` : 'Not weighed yet'}</span></span><span class="row-end"><label>${ozIn(`wl_${d.id}`)}<span>lb</span></label><label>${ozIn(`wo_${d.id}`)}<span>oz</span></label></span></div>`).join('')}</div></section>`;
-  else if (k === 'chip') fields = `<p class="lede">Scan or type each number. Leave one empty to skip.</p>${perPup('microchip', 'c', '985…', 'text', (d) => (CHIPPED[d.id] ? `Now ${CHIPPED[d.id]}` : 'No microchip yet'))}`;
+  if (k === 'weigh') fields = `<p class="lede">Leave a pup's boxes empty to skip it.</p>${needNote('weigh')}<section class="card"><div class="rows">${hp.map((d) => `<div class="row weigh-row lboz" style="cursor:default"><span class="row-main"><span class="row-t">${esc(d.name)}${sex(d.sex)}</span><span class="row-s">${WEIGHT[d.id] ? `Last ${lbOz(WEIGHT[d.id])}` : 'Not weighed yet'}</span></span><span class="row-end"><label>${ozIn(`wl_${d.id}`)}<span>lb</span></label><label>${ozIn(`wo_${d.id}`)}<span>oz</span></label></span></div>`).join('')}</div></section>`;
+  else if (k === 'chip') fields = `<p class="lede">Scan or type each number. Leave one empty to skip.</p>${needNote('chip')}${perPup('microchip', 'c', '985…', 'text', (d) => (CHIPPED[d.id] ? `Now ${CHIPPED[d.id]}` : 'No microchip yet'))}`;
   else if (k === 'vet') fields = `${who}${formCard('', `${fChips('vet', 'Vet', ['Dr. Ada Okonkwo', 'Hartland Animal Hospital'], { own: 1 })}${fIn('reason', 'Reason')}${fText('findings', 'What they found')}<div class="dates">${fIn('cost', 'Cost per pup ($)', { type: 'number' })}</div>`)}`;
   else if (k === 'shots') fields = `${who}${formCard('', `${fChips('vax', 'Vaccines', ['DHPP', 'Parvo', 'Bordetella', 'Leptospirosis'], { multi: 1, own: 1 })}${fChips('next', 'Next due', ['2 weeks', '3 weeks', '4 weeks', 'Not again'])}${fIn('lot', 'Lot #')}`)}`;
   else if (k === 'deworm') fields = `${who}${formCard('', `${fChips('product', 'Product', ['Pyrantel', 'Fenbendazole (Panacur)', 'Ponazuril', 'Revolution'], { own: 1 })}${fIn('dose', 'Dose', { ph: '1 mL per 10 lb' })}`)}`;
@@ -10863,7 +10895,11 @@ S.litcare = (spec) => {
 };
 function careSave(lid, k) {
   const l = LITTERS.find((x) => x.id === lid), f = ui.form, [, ic, evT, tone] = CARE[k], hp = homePups(l);
-  if (!f.d) return toast('Date is required');
+  const one = { shots: ['vax', 'Pick a vaccine'], deworm: ['product', 'Pick or type the product'], screen: ['test', 'Pick a test'], meds: ['drug', 'Type the drug'], vet: ['vet', 'Pick or type the vet'], other: ['what', 'Say what happened'] }[k];
+  if (still(() => [...(f.d ? [] : [['d', 'Add the date']]),
+    ...(k === 'weigh' ? (hp.some((d) => Number(f[`wl_${d.id}`]) > 0 || Number(f[`wo_${d.id}`]) > 0) ? [] : [['weigh', 'Enter at least one weight']])
+      : k === 'chip' ? (hp.some((d) => hasText(f[`c_${d.id}`])) ? [] : [['chip', 'Enter at least one number']])
+        : [...((f.pups || []).length ? [] : [['pups', 'Pick at least one puppy']]), ...(Array.isArray(f[one[0]]) ? f[one[0]].length : hasText(f[one[0]])) ? [] : [one]])])) return;
   const put = (d, t, body, cost) => { const list = eventsFor(d); list.push({ d: f.d, type: [evT, tone, ic], cat: k === 'other' ? 'Other' : 'Health', t, body, cost }); list.sort((a, b) => b.d.localeCompare(a.d)); };
   let done = [], title = '', body = '', down = [];
   if (k === 'weigh' || k === 'chip') {
@@ -11366,7 +11402,7 @@ document.addEventListener('click', (e) => {
   if (d.acsave) { acSave(d.acsave); return; }
   if (d.titlesave) {
     const [id, i] = d.titlesave.split('|'), fm = ui.form, code = fm.t === 'other' ? (fm.other || '').trim() : fm.t;
-    if (!code) return toast('Title is required');
+    if (still(() => (!fm.t ? [['t', 'Pick a title']] : fm.t === 'other' && !hasText(fm.other) ? [['other', 'Type its letters']] : []))) return;
     const list = (TITLES[id] ||= []), rec = { t: code, n: (titleChoices().find(([v]) => v === code) || [code, code])[1], on: fm.on, where: (fm.where || '').trim() };
     if (i != null && list[Number(i)]) list[Number(i)] = rec; else list.push(rec);
     ui.formSpec = null; back(); toast(i != null ? 'Saved' : 'Title added'); return;
@@ -11392,8 +11428,7 @@ document.addEventListener('click', (e) => {
   if (d.studoffer) {
     const dog = dogById(d.studoffer), fm = ui.form;
     if (fm.on === 'yes') {
-      if (!Number(fm.fee)) return toast('Stud fee is required');
-      if (!fm.how.length) return toast('Pick how he’s available');
+      if (still(() => [...(Number(fm.fee) > 0 ? [] : [['fee', 'Add his stud fee']]), ...(fm.how.length ? [] : [['how', 'Pick how he’s available']])])) return;
       dog.stud = { fee: Number(fm.fee), how: fm.how, who: fm.who };
     } else delete dog.stud;
     ui.formSpec = null; back(); toast(dog.stud ? `${dog.name} is offered at stud` : `${dog.name} is no longer offered`); return;

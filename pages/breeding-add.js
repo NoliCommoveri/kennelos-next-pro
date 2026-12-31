@@ -5,7 +5,8 @@
 //   - Not yet: the dam and sire, where it is (Planned, Bred, Confirmed pregnant), its dates and
 //     method, the due date 63 days on; Confirmed pregnant also adds the expected litter with
 //     its prices and whether it's offered to the waitlist.
-//   - Arrived: the pairing on record (or none), the whelp date, the breeding date worked back
+//   - Arrived: the pairing on record (or none; this kennel's, and hers to pick: only a dog she
+//     came from has its own picked), then the whelp date, the breeding date worked back
 //     63 days for her to confirm or change (a pairing's own is used instead), the puppies,
 //     delivery, prices, waitlist, nickname; saving records the litter and its pairing Whelped.
 // A close-relatives pairing is warned before it saves. What it writes is data/addBreeding.js;
@@ -17,7 +18,7 @@ import { litterRepo } from '../data/litterRepo.js';
 import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
 import { todayYMD } from '../data/dateUtils.js';
 import { editionFlags, enforceLitterCap } from '../data/editionConfig.js';
-import { resolveKennelIdForWrite } from '../data/kennelScope.js';
+import { resolveKennelIdForWrite, inScopeOnly } from '../data/kennelScope.js';
 import { createKinship } from '../data/kinship.js';
 import { pairingWarnings } from '../data/pairingWarnings.js';
 import { suggestedPrices } from '../data/guidedLitter.js';
@@ -25,8 +26,9 @@ import { websiteLinkOffered } from '../data/kennelportApi.js';
 import { PAIRING_METHOD, PAIRING_STATUS, LITTER_DELIVERY_TYPE, descriptor } from '../data/vocab.js';
 import * as B from '../data/addBreeding.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { redrawAppbar, shellBack } from '../nav.js';
 
@@ -41,10 +43,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 let dog = null;
 let dogs = [];
@@ -112,6 +111,8 @@ function draw() {
       ${kit.formCard('', kit.fText('notes', 'Notes'))}
       ${warnHtml}${kit.saveBar(warn.length ? 'Save anyway' : 'Save')}`;
   } else {
+    const fromChips = open.length ? kit.formCard('', kit.fChips('from', 'Pairing', [...open.map((q) => [q.id, `${name(q.dam_id)} × ${name(q.sire_id)} · ${(descriptor(PAIRING_STATUS, q.status)?.label || q.status).toLowerCase()}`]), ['none', 'None on record']])) : '';
+    if (!form.from) { paint(`${ask}${fromChips}<p class="f-hint">Pick the pairing this litter came from, or None on record.</p>`); return; }
     const b = B.arrivedBred(form, p);
     const gap = b.fromPairing ? B.oddGap(b.bred, form.wd) : null;
     const back63 = B.bredBack(form.wd);
@@ -120,10 +121,9 @@ function draw() {
       : `<div class="stub-note">${icon('heart')}<span>Bred about <b>${esc(wday(back63))}</b>, 63 days before. Is that right?</span></div>
         ${kit.fChips('bredOk', '', [['yes', 'Yes'], ['no', 'No, change it']])}
         ${form.bredOk === 'no' ? `<div class="dates">${kit.fIn('bred', 'First breeding', { type: 'date', max: form.wd || todayYMD(), required: true })}${kit.fIn('bred2', 'Again on', { type: 'date', max: form.wd || todayYMD() })}</div>` : ''}`;
-    const fromChips = open.length ? kit.formCard('', kit.fChips('from', 'Pairing', [...open.map((q) => [q.id, `${name(q.dam_id)} × ${name(q.sire_id)} · ${(descriptor(PAIRING_STATUS, q.status)?.label || q.status).toLowerCase()}`]), ['none', 'None on record']])) : '';
     body = `${fromChips}${who}
       ${kit.formCard('Whelping', `<div class="dates">${kit.fIn('wd', 'Whelp date', { type: 'date', max: todayYMD(), required: true })}</div>${bredCard}
-        <div class="dates">${kit.fIn('m', 'Males (live)', { type: 'number' })}${kit.fIn('fem', 'Females (live)', { type: 'number' })}${kit.fIn('lost', 'Stillborn', { type: 'number' })}</div>
+        <div class="dates">${kit.fIn('m', 'Males (live)', { type: 'number' })}${kit.fIn('fem', 'Females (live)', { type: 'number' })}${kit.fIn('lost', 'Stillborn', { type: 'number' })}</div>${kit.note('count')}
         ${kit.fChips('delivery', 'Delivery', LITTER_DELIVERY_TYPE.map((x) => [x.value, x.label]), { toggle: true })}`)}
       ${pricesCard()}${wlCard()}
       ${kit.formCard('', `${kit.fIn('nick', 'Nickname', { ph: 'Optional, like “Snow litter”' })}${kit.fText('notes', 'Notes')}`)}
@@ -135,8 +135,7 @@ function draw() {
 async function save() {
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
   const p = picked();
-  const problem = B.formProblem(form, { pairing: p, today: todayYMD() });
-  if (problem) { toast(problem); return; }
+  if (kit.missing(() => B.formProblems(form, { pairing: picked(), today: todayYMD() }))) return;
   const dam = byId.get(p ? p.dam_id : form.dam), sire = byId.get(p ? p.sire_id : form.sire);
   try {
     const kennel_id = p?.kennel_id || await resolveKennelIdForWrite({ inheritFrom: [dam, sire] });
@@ -146,10 +145,12 @@ async function save() {
       const made = await pairingRepo.create({ ...pairing, kennel_id });
       if (litter) {
         const l = await litterRepo.create({ ...litter, kennel_id, pairing_id: made.id });
+        settleForms();
         toastNext('Expected litter added');
         location.href = dog ? `dog.html?id=${enc(dog.id)}&s=breedings` : `litter.html?id=${enc(l.id)}`;
         return;
       }
+      settleForms();
       toastNext('Pairing added');
       location.href = dog ? `dog.html?id=${enc(dog.id)}&s=breedings` : `pairing.html?id=${enc(made.id)}`;
       return;
@@ -161,6 +162,7 @@ async function save() {
     if (p) await pairingRepo.update(p.id, r.pairingChanges);
     else pairingId = (await pairingRepo.create({ ...r.newPairing, method: form.method || null, kennel_id })).id;
     const l = await litterRepo.create({ ...r.litter, kennel_id, pairing_id: pairingId });
+    settleForms();
     toastNext('Litter added');
     location.href = `litter.html?id=${enc(l.id)}`;
   } catch (e) { toast(e.message || String(e)); }
@@ -195,10 +197,10 @@ async function main() {
   litters = allLitters;
   const id = param('dog');
   dog = id ? byId.get(id) || null : null;
-  open = B.openPairings(pairings, litters, dog?.id || null);
+  open = B.openPairings(dog ? pairings : inScopeOnly(pairings), litters, dog?.id || null);
   web = websiteLinkOffered();
   form = B.emptyForm(dog);
-  if (open[0]) form.from = open[0].id;
+  form.from = B.startFrom(open, dog);
   if (web) form.web = byId.get(form.dam)?.show_on_website ? 'yes' : 'no';
   kit = formKit(form, ui);
   wire();

@@ -11,8 +11,9 @@ import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
 import { todayYMD } from '../data/dateUtils.js';
 import { normalizeTitles, splitTitleInput, titleSuggestions, sameTitle, MAX_ABBR, MAX_ORGANIZATION } from '../data/dogTitles.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms } from '../assets/forestForm.js';
 import { ask } from '../assets/forestAsk.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { redrawAppbar, shellBack } from '../nav.js';
@@ -27,10 +28,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 let dog = null;
 let index = null; // the title being changed, or null to add
@@ -52,9 +50,12 @@ function draw() {
 
 async function save() {
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
-  const abbrs = form.t === 'other' ? splitTitleInput(form.other) : form.t ? [form.t] : [];
-  if (!abbrs.length) { toast('Pick a title'); return; }
-  if (form.on && form.on > todayYMD()) { toast('Earned on can’t be in the future'); return; }
+  const typed = () => (form.t === 'other' ? splitTitleInput(form.other) : form.t ? [form.t] : []);
+  if (kit.missing(() => [
+    ...(typed().length ? [] : [form.t === 'other' ? ['other', 'Type its letters'] : ['t', 'Pick a title']]),
+    ...(form.on && form.on > todayYMD() ? [['on', 'Earned on can’t be in the future']] : [])
+  ])) return;
+  const abbrs = typed();
   const entries = abbrs.map((abbr) => ({ abbr: abbr.slice(0, MAX_ABBR), organization: String(form.org || '').trim(), earned_on: form.on || '' }));
   const list = Array.isArray(dog.titles) ? [...dog.titles] : [];
   if (index != null) list.splice(index, 1, ...entries);
@@ -66,6 +67,7 @@ async function save() {
   try {
     await dogRepo.update(dog.id, { titles: normalizeTitles(list) });
   } catch (e) { toast(e.message || String(e)); return; }
+  settleForms();
   toastNext(index != null ? 'Title saved' : `${abbrs.join(' ')} added`);
   back();
 }
@@ -77,6 +79,7 @@ async function remove() {
   try {
     await dogRepo.update(dog.id, { titles: dog.titles.filter((_, i) => i !== index) });
   } catch (e) { toast(e.message || String(e)); return; }
+  settleForms();
   toastNext(`${t.abbr} removed`);
   back();
 }

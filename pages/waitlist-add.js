@@ -18,9 +18,10 @@ import { WAITLIST_READY_TIMING, WAITLIST_OPEN_STATUSES } from '../data/vocab.js'
 import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
 import { offerEmails } from '../assets/waitlistEmailUI.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
 import { empty } from '../assets/forestRows.js';
-import { formKit, wireForm } from '../assets/forestForm.js';
+import { formKit, wireForm, settleForms, touch } from '../assets/forestForm.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { redrawAppbar, shellBack } from '../nav.js';
 
@@ -32,10 +33,7 @@ let form = W.emptyFamily('');
 const ui = { selOpen: null };
 let kit = formKit(form, ui);
 
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 const contactOf = (id) => ctx.contactsById.get(id) || null;
 const openEntry = (contactId) => ctx.entries.find((e) => !e.is_archived && e.contact_id === contactId && WAITLIST_OPEN_STATUSES.includes(e.status)) || null;
 const typed = () => ({ name: form.name, email: form.email, phone: form.phone });
@@ -83,10 +81,10 @@ function draw() {
       <p class="f-hint">${at ? `Position: #${at}${p?.priority === 'ahead' ? ' (priority)' : ''}` : 'Position assigned on payment'}</p>`)}
     ${kit.formCard('', `${kit.fIn('from', 'Referral source')}${kit.fText('notes', 'Notes')}`)}
     ${kit.saveBar('Add to waitlist')}`;
-  paint(`${who}<div id="who-note" class="stack">${noteHtml()}</div><div id="rest" class="stack">${rest}</div>
+  const note = noteHtml();
+  paint(`${who}<div id="who-note" class="stack"${note ? '' : ' style="display:none"'}>${note}</div><div id="rest" class="stack"${taken() ? ' style="display:none"' : ''}>${rest}</div>
     <button type="button" class="set-link" data-href="waitlist-import.html?kennel=${enc(ctx.kennel.id)}">${icon('sheet')}Bringing a list over? Import a spreadsheet</button>
     <button type="button" class="set-link" data-href="waitlist-entry.html?new=1&kennel=${enc(ctx.kennel.id)}">${icon('file-pen-line')}Type in their whole application</button>`);
-  showParts();
 }
 
 // Someone already on the list has nothing to fill in below; no note takes no room.
@@ -100,8 +98,7 @@ let saving = false;
 async function save() {
   if (saving) return;
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
-  const problem = W.familyProblem(form, { today: ctx.today });
-  if (problem) { toast(problem); return; }
+  if (kit.missing(() => W.familyProblems(form, { today: ctx.today }))) return;
   const m = match();
   if (m) { toast(`Is this ${m.contact.name}? Use them, or Create new.`); document.getElementById('who-note').scrollIntoView({ block: 'center' }); return; }
   saving = true;
@@ -110,6 +107,7 @@ async function save() {
     if (contact?.is_archived) await contactRepo.unarchive(contact.id);
     const fee = feeForEntry(ctx.config, program());
     const saved = await addTypedFamily(W.familyRecord(form, { contact, kennelId: ctx.kennel.id, today: ctx.today }), { paidOn: fee && form.fee === 'paid' ? form.paid || ctx.today : null, date: ctx.today });
+    settleForms();
     const no = saved.status === 'active' ? W.listRows(await loadWaitlistTab(ctx.kennel)).find((r) => r.entry.id === saved.id)?.no : null;
     await offerEmails([{ entryId: saved.id, kind: saved.status === 'active' ? 'on_list' : 'approved', extra: {} }]);
     toastNext(no ? `Added at #${no}` : 'Added; fee requested');
@@ -131,9 +129,9 @@ function wire() {
     const b = e.target.closest('button');
     if (!b || !screen.contains(b)) return;
     if (b.dataset.href) location.href = b.dataset.href;
-    else if (b.dataset.use) { form.pick = b.dataset.use; draw(); }
+    else if (b.dataset.use) { touch(form, 'pick'); form.pick = b.dataset.use; draw(); }
     else if ('new' in b.dataset) { form.who = 'new'; redrawNote(); }
-    else if ('change' in b.dataset) { form.pick = ''; draw(); }
+    else if ('change' in b.dataset) { touch(form, 'pick'); form.pick = ''; draw(); }
     else if (b.hasAttribute('data-save')) save();
     else if (b.hasAttribute('data-cancel')) shellBack(`waitlist.html?kennel=${enc(ctx.kennel.id)}`);
   });

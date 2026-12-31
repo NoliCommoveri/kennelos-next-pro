@@ -1,8 +1,8 @@
 // dogOwner.js — whose dog it is, on Add and Edit dog (Tester Findings plan N3): an outside or
 // leased dog's owner and kennel, picked from what she has or typed in there. The page
 // (pages/dog-edit.js) keeps what she types and draws it; this module:
-//   - ownerQuestions: what Save asks first (no owner picked, a new person or kennel that looks
-//     like one she has). Pure.
+//   - ownerProblems: the owner Save still needs, for the notes beside the boxes. Pure.
+//   - ownerQuestions: a new person or kennel that looks like one she has. Pure.
 //   - kennelOfOwner: the kennel an owner fills in, when their contact names one. Pure.
 //   - saveDogWithOwner: the new kennel, the new contact (a breeder, linked to that kennel) and
 //     the dog, saved together or not at all, so a dog that can't be saved leaves nobody behind.
@@ -25,19 +25,23 @@ export function kennelOfOwner(contact, kennelsById = new Map()) {
   return outside(kennelsById.get(contact?.kennel_id)) ? contact.kennel_id : '';
 }
 
+/** The owner a Save still needs: [] or one [form key, what to say]. */
+export function ownerProblems(draft, typed = {}) {
+  if (draft.owner_contact_id === NEW) return trim(typed.name) ? [] : [['typed.name', 'Type the owner’s name.']];
+  return OWNER_REQUIRED.includes(draft.ownership_type) && !draft.owner_contact_id
+    ? [['owner_contact_id', 'Who owns this dog? Pick them, or add a new contact.']] : [];
+}
+
 /**
- * What Save asks before it saves: { owner?, kennel? }, each { text, match? }; {} when nothing.
+ * What Save asks before it saves: { owner?, kennel? }, each { text, match }; {} when nothing.
  *   draft: the dog's draft; typed: { name, kennel } of a new owner and a new kennel
  *   notSame: { owner, kennel }: the typed names she said aren't the one she has
  */
 export function ownerQuestions(draft, { typed = {}, contacts = [], kennels = [], notSame = {} } = {}) {
   const out = {};
-  if (OWNER_REQUIRED.includes(draft.ownership_type) && !draft.owner_contact_id) {
-    out.owner = { text: 'Who owns this dog? Pick them, or add a new contact.' };
-  } else if (draft.owner_contact_id === NEW) {
+  if (draft.owner_contact_id === NEW) {
     const name = trim(typed.name);
-    if (!name) out.owner = { text: 'Type the owner’s name.' };
-    else if (!same(name, notSame.owner)) {
+    if (name && !same(name, notSame.owner)) {
       const match = similarNamed(contacts.filter((c) => !c.is_archived), name, (c) => c.name);
       if (match) out.owner = { text: `Is that ${match.name}, already in your contacts?`, match };
     }

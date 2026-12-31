@@ -18,7 +18,7 @@ import { SALE_STATUS, descriptor } from '../data/vocab.js';
 import { dogName } from '../data/dogRepo.js';
 import { esc } from './ui.js';
 import { icon } from './icon.js';
-import { formKit, wireForm } from './forestForm.js';
+import { formKit, wireForm, settleForms, guardLeave } from './forestForm.js';
 import { row, rows, pill, empty } from './forestRows.js';
 import { toast } from './forestToast.js';
 
@@ -50,13 +50,13 @@ export async function mountPricing(ctx) {
     const list = [...new Set([...fields.map((x) => last[x]), ...kin.flatMap((l) => fields.map((x) => l[x]))].filter((x) => x != null && x !== '').map((x) => String(Number(x))))].slice(0, 5);
     if (v !== '' && !list.includes(String(Number(v)))) list.unshift(String(Number(v)));
     list.sort((a, b) => a - b);
-    const add = own ? `<div class="fbar-top"><label><input id="own-price" type="number" inputmode="decimal" min="0" step="any" value="${esc(ownText)}" placeholder="${extra(k) ? '750' : k === 'deposit' || k.startsWith('dep') ? '400' : '3800'}" aria-label="${esc(title)}: your amount"></label><button type="button" class="fbtn" data-ownset="${k}">Set</button></div>`
+    const add = own ? `<div class="fbar-top"><label><input id="own-price" type="number" inputmode="decimal" min="0" step="any" value="${esc(ownText)}" placeholder="${extra(k) ? '750' : k === 'deposit' || k.startsWith('dep') ? '400' : '3800'}" aria-label="${esc(title)}: your amount"${kit.bad('own')}></label><button type="button" class="fbtn" data-ownset="${k}">Set</button></div>${kit.note('own')}`
       : `<button type="button" class="chip own" data-own aria-label="Your own amount" title="Your own amount">${icon('plus')}</button>`;
     return `<div class="q-row"><button type="button" class="q-head" data-q="${k}" aria-expanded="${on}"><span class="q">${esc(title)}</span><span class="a">${esc(say(k, v))}</span>${icon(on ? 'chevron-up' : 'chevron-down')}</button>${on ? `<div class="q-edit"><button type="button" class="chip" data-set="${k}|" aria-pressed="${v === ''}">Not set</button>${list.map((x) => `<button type="button" class="chip" data-set="${k}|${esc(x)}" aria-pressed="${v !== '' && Number(v) === Number(x)}">${esc(say(k, x))}</button>`).join('')}${add}</div>` : ''}</div>`;
   }
   function choiceRow(k, title, cur, opts) {
     const on = open === k;
-    return `<div class="q-row"><button type="button" class="q-head" data-q="${k}" aria-expanded="${on}"><span class="q">${esc(title)}</span><span class="a">${esc(cur)}</span>${icon(on ? 'chevron-up' : 'chevron-down')}</button>${on ? `<div class="q-edit">${opts.map(([v, t, p]) => `<button type="button" class="chip" data-set="${k}|${esc(v)}" aria-pressed="${p}">${esc(t)}</button>`).join('')}${k === 'cover' ? `<div class="fbar-top"><label><input id="own-price" type="number" inputmode="decimal" min="0" step="any" value="${esc(ownText)}" placeholder="3" aria-label="Percent or amount"></label><button type="button" class="fbtn" data-ownset="cover|percent">%</button><button type="button" class="fbtn" data-ownset="cover|amount">$</button></div>` : ''}</div>` : ''}</div>`;
+    return `<div class="q-row"><button type="button" class="q-head" data-q="${k}" aria-expanded="${on}"><span class="q">${esc(title)}</span><span class="a">${esc(cur)}</span>${icon(on ? 'chevron-up' : 'chevron-down')}</button>${on ? `<div class="q-edit">${opts.map(([v, t, p]) => `<button type="button" class="chip" data-set="${k}|${esc(v)}" aria-pressed="${p}">${esc(t)}</button>`).join('')}${k === 'cover' ? `<div class="fbar-top"><label><input id="own-price" type="number" inputmode="decimal" min="0" step="any" value="${esc(ownText)}" placeholder="3" aria-label="Percent or amount"${kit.bad('own')}></label><button type="button" class="fbtn" data-ownset="cover|percent">%</button><button type="button" class="fbtn" data-ownset="cover|amount">$</button></div>${kit.note('own')}` : ''}</div>` : ''}</div>`;
   }
   function draw() {
     const sold = ctx.D.sales.filter((s) => !['returned', 'cancelled', 'voided'].includes(s.status)).length;
@@ -74,26 +74,27 @@ export async function mountPricing(ctx) {
       ${sold ? `<p class="f-hint">Existing sales (${sold}) keep their prices.</p>` : ''}`);
   }
   async function save(msg = '') {
-    if (ctx.readOnly()) { Object.assign(d, pricingDraft(ctx.D.litter)); return; }
+    if (ctx.readOnly()) { Object.assign(d, pricingDraft(ctx.D.litter)); settleForms(); return; }
     const { changes, problem } = pricingChanges(d, { cover });
     if (problem) { toast(problem); return; }
-    try { await litterRepo.update(ctx.D.litter.id, changes); await ctx.refresh(); if (msg) toast(msg); } catch (e) { toast(e.message || String(e)); }
+    try { await litterRepo.update(ctx.D.litter.id, changes); await ctx.refresh(); settleForms(); if (msg) toast(msg); } catch (e) { toast(e.message || String(e)); }
     const split = d.split;
     Object.assign(d, pricingDraft(ctx.D.litter), { split });
   }
-  wireForm(screen, kit, { redraw: draw });
-  screen.addEventListener('input', (e) => { if (e.target.id === 'own-price') ownText = e.target.value; });
+  const recheck = wireForm(screen, kit, { redraw: draw });
+  guardLeave(() => (own ? ownText.trim() : ''));
+  screen.addEventListener('input', (e) => { if (e.target.id === 'own-price') { ownText = e.target.value; recheck(); } });
   screen.addEventListener('click', async (e) => {
     const b = e.target.closest('button');
     if (!b || !screen.contains(b)) return;
-    if (b.dataset.q) { open = open === b.dataset.q ? '' : b.dataset.q; own = false; ownText = ''; draw(); return; }
+    if (b.dataset.q) { open = open === b.dataset.q ? '' : b.dataset.q; own = false; ownText = ''; ui.errs = {}; draw(); return; }
     if (b.hasAttribute('data-own')) { own = true; draw(); document.getElementById('own-price')?.focus(); return; }
     if (b.hasAttribute('data-dates')) { await save('Dates saved'); draw(); return; }
     const set = b.dataset.set ?? b.dataset.ownset;
     if (set == null) return;
     let [k, v] = set.split('|');
     if (b.dataset.ownset != null) {
-      if (!(Number(ownText) >= 0) || String(ownText).trim() === '') { toast('Type an amount'); return; }
+      if (kit.missing(() => (Number(ownText) >= 0 && String(ownText).trim() !== '' ? [] : [['own', 'Type an amount']]))) return;
       if (k === 'cover') { d.coverHow = v; d.cover = ownText; } else d[k] = String(Number(ownText));
     } else if (k === 'cover') { d.coverHow = v; d.cover = ''; }
     else if (k === 'split') {

@@ -31,14 +31,16 @@ import { openSoonNotice } from '../assets/waitlistUI.js';
 import { offerEmails } from '../assets/waitlistEmailUI.js';
 import { openPicksPreview, previewParam } from '../assets/picksPreviewModal.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
 import { row, rows, empty, pill } from '../assets/forestRows.js';
 import { createFilter } from '../assets/filterSheet.js';
 import { ask } from '../assets/forestAsk.js';
 import { menu } from '../assets/forestMenu.js';
-import { formSheet } from '../assets/forestSheet.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { redrawAppbar, shellBack } from '../nav.js';
+// The sheet's code loads when one opens.
+const formSheet = async (o) => (await import('../assets/forestSheet.js')).formSheet(o);
 
 const screen = document.getElementById('screen');
 const errorBox = document.getElementById('page-error');
@@ -55,10 +57,7 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 // The band: the tab's own is in the HTML; a part names itself.
 function header(title, sub = '', action = null) {
   const d = screen.dataset;

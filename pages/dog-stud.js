@@ -10,7 +10,9 @@ import { contactRepo } from '../data/contactRepo.js';
 import { studServiceRepo } from '../data/studServiceRepo.js';
 import { STUD_HOW, STUD_OPEN_TO, STUD_PILL } from '../data/dogLists.js';
 import { esc, param } from '../assets/ui.js';
+import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
+import { formKit, guardLeave, settleForms, wireNotes } from '../assets/forestForm.js';
 import { toast, toastNext } from '../assets/forestToast.js';
 import { redrawAppbar, shellBack } from '../nav.js';
 
@@ -25,13 +27,11 @@ function showError(msg) {
   errorBox.hidden = false;
   errorBox.innerHTML = `<div class="stub-note warn">${icon('circle-alert')}<span>${esc(msg)}</span></div>`;
 }
-function paint(html) {
-  [...screen.children].forEach((el) => { if (el.id !== 'app-nav' && el.id !== 'page-error') el.remove(); });
-  screen.insertAdjacentHTML('beforeend', html);
-}
+const paint = (html) => repaint(screen, html);
 
 let dog = null, bookings = [], names = new Map();
 let form = null; // { on, fee, how[], who }
+const kit = formKit({}, {});
 
 const addBooking = () => `stud-service.html?new=1&dog=${encodeURIComponent(dog.id)}`;
 
@@ -39,8 +39,8 @@ function draw() {
   const nb = bookings.filter((b) => LIVE.includes(b.status)).length;
   const sw = `<div class="f-switch"><span>Offered to outside females</span><button type="button" class="switch" role="switch" aria-checked="${form.on}" aria-label="Offered to outside females" data-on></button></div>`;
   const fields = form.on
-    ? `<label>Stud fee<input data-fee type="number" value="${esc(form.fee)}" autocomplete="off" inputmode="decimal" step="any"></label>
-       <div class="f-group"><div class="group-label">How he’s available</div><div class="chips wrap">${STUD_HOW.map((h) => `<button type="button" class="chip" data-how="${h.value}" aria-pressed="${form.how.includes(h.value)}">${esc(h.label)}</button>`).join('')}</div></div>
+    ? `<label>Stud fee<input data-fee type="number" value="${esc(form.fee)}" autocomplete="off" inputmode="decimal" step="any"${kit.bad('fee')}>${kit.note('fee')}</label>
+       <div class="f-group"><div class="group-label">How he’s available</div><div class="chips wrap">${STUD_HOW.map((h) => `<button type="button" class="chip" data-how="${h.value}" aria-pressed="${form.how.includes(h.value)}">${esc(h.label)}</button>`).join('')}</div>${kit.note('how')}</div>
        <div class="f-group"><div class="group-label">Open to</div><span class="seg" role="group" aria-label="Open to">${STUD_OPEN_TO.map((o) => `<button type="button" data-who="${o.value}" aria-pressed="${form.who === o.value}">${esc(o.label)}</button>`).join('')}</span></div>`
     : `<p class="f-hint">${nb ? `His ${plural(nb, 'booking')} carry on. ` : ''}Turn on to share him, list him on your profile and take bookings.</p>`;
   const rows = bookings.map((b) => {
@@ -58,14 +58,13 @@ async function save() {
   const name = dog.call_name || dog.registered_name || 'He';
   let at;
   if (form.on) {
-    const fee = Number(form.fee);
-    if (!fee || fee < 0) { toast('Stud fee is required'); return; }
-    if (!form.how.length) { toast('Pick how he’s available'); return; }
-    at = { offered: true, fee, how: form.how, open_to: form.who };
+    if (kit.missing(() => [...(Number(form.fee) > 0 ? [] : [['fee', 'Add his stud fee']]), ...(form.how.length ? [] : [['how', 'Pick how he’s available']])])) return;
+    at = { offered: true, fee: Number(form.fee), how: form.how, open_to: form.who };
   } else at = { ...(dog.at_stud || {}), offered: false };
   try {
     await dogRepo.update(dog.id, { at_stud: at });
   } catch (e) { toast(e.message || String(e)); return; }
+  settleForms();
   toastNext(form.on ? `${name} is offered at stud` : `${name} is no longer offered`);
   shellBack(`dog.html?id=${encodeURIComponent(dog.id)}`);
 }
@@ -80,7 +79,8 @@ screen.addEventListener('click', (e) => {
   else if (b.hasAttribute('data-cancel')) shellBack(`dog.html?id=${encodeURIComponent(dog.id)}`);
   else if (b.dataset.href) location.href = b.dataset.href;
 });
-screen.addEventListener('input', (e) => { if (e.target.matches('[data-fee]')) form.fee = e.target.value; });
+screen.addEventListener('input', (e) => { if (e.target.matches('[data-fee]')) { form.fee = e.target.value; recheck(); } });
+const recheck = wireNotes(screen, kit, draw);
 
 async function main() {
   const id = param('id');
@@ -95,6 +95,7 @@ async function main() {
   screen.dataset.shellSub = dog.call_name || dog.registered_name || '';
   redrawAppbar();
   draw();
+  guardLeave(() => JSON.stringify({ ...form, how: [...form.how].sort() }));
 }
 
 main().catch((e) => showError(e.message || String(e)));
