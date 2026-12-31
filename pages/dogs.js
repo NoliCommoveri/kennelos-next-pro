@@ -1,16 +1,16 @@
 // dogs.js — the Dogs tab in the forest look (UI Redesign plan Phase 3; the prototype's S.dogs
 // and S.doglist, "The Dogs tab"; the lists' rules are data/dogLists.js):
-//   - no ?list: count cards (Breeding dogs, Next generation, For sale, Co-owns & leases, On
-//     your website, At stud; only those with dogs), then rows (All my dogs, Current puppies,
-//     Past pups, Guardian homes, Outside studs & dams, Family tree, In memory), and More (⋯)
+//   - no ?list: count cards (Breeding dogs, Next generation, Pups, Co-owns & leases, On
+//     your website, At stud; only those with dogs), then rows (All my dogs, Past pups,
+//     Guardian homes, Outside studs & dams, Family tree, In memory), and More (⋯)
 //     with Log events for several dogs;
 //   - ?list=<key>: that list, drawn like People: the filter bar (search, Filter, List / Tiles),
-//     then its sections as rows or fact tiles. All my dogs keeps archived dogs behind "Show
-//     them". A dog opens its page; At stud opens his At stud setting.
+//     then its sections as rows or fact tiles. Pups switches By plan / By litter. All my dogs keeps
+//     archived dogs behind "Show them". A dog opens its page; At stud opens his At stud setting.
 // Live's old addresses still land: ?bucket= and ?disposition=available open the matching
 // list, and ?logEvent= (Home's preventatives nudge) opens "Log events for several dogs".
 // Everything is in the active kennel's scope (an outside dog is scope-transparent).
-import { dogRepo, keepsCollar } from '../data/dogRepo.js';
+import { dogRepo, showsCollar } from '../data/dogRepo.js';
 import { litterRepo } from '../data/litterRepo.js';
 import { pairingRepo } from '../data/pairingRepo.js';
 import { saleRepo } from '../data/saleRepo.js';
@@ -23,7 +23,7 @@ import { isReadOnly } from '../data/demoMode.js';
 import { todayYMD } from '../data/dateUtils.js';
 import { descriptor, SEX, DOG_STATUS, EVENT_TYPES, COLLAR_COLOR } from '../data/vocab.js';
 import { dogModel, dogFilterDef, listFromAddress } from '../data/dogLists.js';
-import { getSharedView, setSharedView } from '../data/listState.js';
+import { getSharedView, setSharedView, getListGroup, setListGroup } from '../data/listState.js';
 import { breedingDogs, homeDogs, preventativeGaps } from '../data/dogCare.js';
 import { esc, param } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
@@ -97,21 +97,22 @@ function drawHub(model) {
 // --- a list ---------------------------------------------------------------------------------
 const VIEW_KEY = 'dogs';
 const view = { get: () => getSharedView(VIEW_KEY), set: (v) => setSharedView(VIEW_KEY, v) };
-// A pup's collar, when she set one: a dot on its badge's corner.
+const byLitter = (model, k) => Boolean(model.LISTS[k]?.litterSwitch) && getListGroup(k) === 'litter';
+// A litter pup's collar, when she set one: a dot on its badge's corner.
 function collarDot(d) {
-  const c = d.status === 'puppy' && keepsCollar(d) && COLLAR_COLOR.find((x) => x.value === d.collar_color);
+  const c = showsCollar(d) && COLLAR_COLOR.find((x) => x.value === d.collar_color);
   return c ? `<span class="collar-dot" style="--collar:${c.hex}" role="img" aria-label="${esc(c.label)} collar"></span>` : '';
 }
 const dav = (d) => `<span class="dav ${d.sex === 'male' ? 'm' : d.sex === 'female' ? 'f' : ''}" aria-hidden="true">${esc((d.call_name || d.registered_name || '?')[0])}${collarDot(d)}</span>`;
 const dogHref = (d, k) => (k === 'stud' ? `dog-stud.html?id=${encodeURIComponent(d.id)}` : `dog.html?id=${encodeURIComponent(d.id)}`);
 
 function dogRow(model, d, k) {
-  const s = model.say(d, k);
+  const s = model.say(d, k, { byLitter: byLitter(model, k) });
   const end = s.end ? `<span class="amt">${esc(s.end)}</span>` : '';
   return `<button type="button" class="row" data-href="${esc(dogHref(d, k))}">${dav(d)}<span class="row-main"><span class="row-t">${esc(model.name(d))}${d.is_archived ? archPill : pill(s.pill)}</span>${s.sub ? `<span class="row-s">${esc(s.sub)}</span>` : ''}</span><span class="row-end">${end}${chev}</span></button>`;
 }
 function dogTile(model, d, k) {
-  const s = model.say(d, k);
+  const s = model.say(d, k, { byLitter: byLitter(model, k) });
   return `<button type="button" class="dtile" data-href="${esc(dogHref(d, k))}"><span class="dtile-h">${dav(d)}<b>${esc(model.name(d))}</b></span>${d.is_archived ? archPill : pill(s.pill)}<dl>${s.facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></button>`;
 }
 
@@ -132,7 +133,7 @@ function drawList(model, k, data) {
   const totalN = L.archived && !shownArch ? base.filter((d) => !d.is_archived).length : base.length;
   const tiles = view.get() === 'tiles';
   const sec = ([label, g]) => `${label ? `<div class="group-label">${esc(label)} · ${g.length}</div>` : ''}${tiles ? `<div class="dtiles">${g.map((d) => dogTile(model, d, k)).join('')}</div>` : `<section class="card"><div class="rows">${g.map((d) => dogRow(model, d, k)).join('')}</div></section>`}`;
-  const groups = model.groupsOf(k, list);
+  const groups = model.groupsOf(k, list, { byLitter: byLitter(model, k) });
   const lede = model.lede(k);
   let extra = '';
   if (L.extra) {
@@ -142,7 +143,8 @@ function drawList(model, k, data) {
   const archLink = !L.archived || filter.archivedAsked() ? ''
     : st.showArchived ? `<button type="button" class="set-link" data-arch="hide">${icon('folder')}Hide archived</button>`
       : archN ? `<button type="button" class="set-link" data-arch="show">${icon('folder')}${archN} archived · Show them</button>` : '';
-  paint(`${lede ? `<p class="lede">${esc(lede)}</p>` : ''}${filter.barHtml({ shown: list.length, total: totalN })}
+  const groupBy = L.litterSwitch ? `<div class="chips">${[['plan', 'By plan'], ['litter', 'By litter']].map(([v, t]) => `<button type="button" class="chip" data-pupby="${v}" aria-pressed="${byLitter(model, k) === (v === 'litter')}">${t}</button>`).join('')}</div>` : '';
+  paint(`${lede ? `<p class="lede">${esc(lede)}</p>` : ''}${groupBy}${filter.barHtml({ shown: list.length, total: totalN })}
       ${groups.map(sec).join('') || (extra ? '' : '<section class="card"><p class="lede pad">No dogs match.</p></section>')}${extra}
       ${archLink}`);
 }
@@ -193,6 +195,8 @@ screen.addEventListener('click', (e) => {
   if (filter?.handle(e)) return;
   const a = e.target.closest('[data-arch]');
   if (a && filter) { filter.state.showArchived = a.dataset.arch === 'show'; filter.save(); redraw(); return; }
+  const by = e.target.closest('[data-pupby]');
+  if (by) { setListGroup('forsale', by.dataset.pupby); redraw(); return; }
   const b = e.target.closest('[data-href]');
   if (b && screen.contains(b)) location.href = b.dataset.href;
 });

@@ -206,6 +206,10 @@ function nullDispositionIfNotPuppy(record) {
 // going to another home (external), sets it to null, here, for every writer. (Kept here
 // rather than imported from collarColor.js, which every page would then load.)
 export const keepsCollar = (record) => record?.status === 'puppy' && record?.ownership_type !== 'external';
+// Shown and offered off the litter's own screens (Add and Edit dog, Details, the dog lists):
+// only on a litter's pup she isn't keeping. A keeper's saved color stays on the record, and
+// Births, Puppies and the weighing still show it.
+export const showsCollar = (record) => keepsCollar(record) && Boolean(record.litter_id) && record.disposition !== 'keeping';
 const isCollar = (v) => COLLAR_COLOR.some((c) => c.value === v);
 function nullCollarIfNotPup(record) {
   return record.collar_color != null && !keepsCollar(record) ? { ...record, collar_color: null } : record;

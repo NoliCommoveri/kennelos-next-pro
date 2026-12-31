@@ -25,7 +25,7 @@
 // asks; joining the breeding program asks about her website; a changed intended
 // registration offers to change an open sale; Keeping offers her planned tests; Deceased
 // offers to tidy what the dog leaves open. A saved form goes to the dog's hub.
-import { dogRepo, ReferenceBlockedError, dogName as nameOf, keepsCollar, pickerGroups } from '../data/dogRepo.js';
+import { dogRepo, ReferenceBlockedError, dogName as nameOf, showsCollar, pickerGroups } from '../data/dogRepo.js';
 import { CapExceededError, blockerList } from '../data/repoBase.js';
 import { contactRepo } from '../data/contactRepo.js';
 import { litterRepo } from '../data/litterRepo.js';
@@ -147,7 +147,7 @@ const kennelChoices = (ownOnly, none) => [['', none], ...ctx.kennels.filter((k) 
 // --- the groups ---------------------------------------------------------------------------
 function whoCard() {
   const req = !isPedigreeOnlyEdit();
-  const collar = keepsCollar(draft) && draft.status === 'puppy';
+  const collar = showsCollar(draft);
   const clash = collar && draft.collar_color ? ctx.mates.find((m) => m.collar_color === draft.collar_color && m.id !== ctx.original?.id && (!draft.litter_id || m.litter_id === draft.litter_id)) : null;
   return formCard('Who', `
     ${fIn('call_name', 'Call name', { required: req, hint: req ? '' : 'Optional for a pedigree-only dog: its registered name shows instead.' })}

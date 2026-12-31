@@ -30,3 +30,11 @@ export function setSharedView(key, view) {
   all[`view:${key}`] = view;
   try { sessionStorage.setItem(KEY, JSON.stringify(all)); } catch { /* not kept */ }
 }
+
+// How a list is grouped, when it offers a switch (Pups: plan or litter).
+export function getListGroup(key) { return readAll()[`group:${key}`] || ''; }
+export function setListGroup(key, group) {
+  const all = readAll();
+  all[`group:${key}`] = group;
+  try { sessionStorage.setItem(KEY, JSON.stringify(all)); } catch { /* not kept */ }
+}

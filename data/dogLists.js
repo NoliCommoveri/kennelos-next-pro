@@ -14,9 +14,9 @@
 //   - next generation: hers, kept (disposition Keeping) and not yet Active breeding; "you bred"
 //     when it's from one of her litters, else from outside lines (an Acquisition event gives
 //     where from and what it cost);
-//   - for sale: her puppies Available, Undecided (or none set) or on Health hold; Placed ones
+//   - pups (key `forsale`): her puppies Available, Undecided (or none set) or on Health hold; Placed ones
 //     show as Sold · going home until delivered;
-//   - current puppies: her puppies from a litter not Closed;
+//     By plan or by litter; the ones she's keeping are in next generation;
 //   - on your website: `show_on_website`, while a site is linked;
 //   - at stud: her Active breeding males; `at_stud.offered` is the owner's At stud setting
 //     (2026-11-25), and bookings are stud services on him Arranged or In progress.
@@ -83,7 +83,8 @@ export function dogModel(data) {
   const bought = new Map();
   acquisitions.filter((e) => !e.is_archived && e.subject_type === 'dog').forEach((e) => { if (!bought.has(e.subject_id)) bought.set(e.subject_id, e); });
   const name = (d) => d?.call_name || d?.registered_name || '';
-  const litterName = (l) => (l ? l.nickname || `${name(byId.get(l.dam_id)) || '?'} × ${name(byId.get(l.sire_id)) || '?'}` : '');
+  const parentsOf = (l) => `${name(byId.get(l.dam_id)) || '?'} × ${name(byId.get(l.sire_id)) || '?'}`;
+  const litterName = (l) => (l ? l.nickname || parentsOf(l) : '');
 
   const isGone = (d) => !d.is_archived && saleOf.get(d.id)?.status === 'delivered' && litterById.has(d.litter_id)
     && (d.status === 'external_reference' || d.ownership_type === 'external');
@@ -97,7 +98,6 @@ export function dogModel(data) {
   const isNextGen = (d) => isHers(d) && d.disposition === 'keeping' && d.status !== 'active_breeding';
   const isForSale = (d) => isHers(d) && d.status === 'puppy' && SELLING.includes(d.disposition || 'undecided');
   const isGoingHome = (d) => isHers(d) && d.status === 'puppy' && d.disposition === 'placed';
-  const isCurrentPup = (d) => isHers(d) && d.status === 'puppy' && litterById.has(d.litter_id) && litterById.get(d.litter_id).status !== 'closed';
   const onSite = (d) => isHers(d) && Boolean(d.show_on_website);
   const canStud = (d) => isHers(d) && d.sex === 'male' && d.status === 'active_breeding';
   const bookingsOf = (d) => studServices.filter((s) => !s.is_archived && s.our_dog_id === d.id && LIVE_BOOKING.includes(s.status)).length;
@@ -124,7 +124,8 @@ export function dogModel(data) {
   const colorOf = (d) => d.color_markings || 'Color not set';
 
   // What a dog's row and tile say in list `k`: { sub, end, pill, facts }.
-  function say(d, k) {
+  // `byLitter`: under a litter's heading, a pup doesn't name its litter again.
+  function say(d, k, { byLitter = false } = {}) {
     const lit = litterById.get(d.litter_id), s = saleOf.get(d.id), acq = bought.get(d.id);
     const a = ageText(d.date_of_birth, today);
     if (isGone(d)) {
@@ -164,9 +165,9 @@ export function dogModel(data) {
     if (d.status === 'puppy') {
       const fam = s ? contactName(s.buyer_contact_id) : '';
       const p = priceOf(d), disp = DISP_PILL[d.disposition || 'undecided'];
-      return { sub: s ? [fam, s.status === 'paid_in_full' ? 'paid in full' : s.status === 'deposit_paid' ? 'deposit paid' : 'deposit pending'].filter(Boolean).join(' · ') : [litterName(lit), d.color_markings].filter(Boolean).join(' · '),
+      return { sub: s ? [fam, s.status === 'paid_in_full' ? 'paid in full' : s.status === 'deposit_paid' ? 'deposit paid' : 'deposit pending'].filter(Boolean).join(' · ') : [byLitter ? '' : litterName(lit), d.color_markings].filter(Boolean).join(' · '),
         end: p != null ? usd(p) : null, pill: disp,
-        facts: [['Sex', sexWord(d)], ['Color', colorOf(d)], ['Price', p != null ? usd(p) : '—'], s ? ['Family', fam || '—'] : ['Litter', litterName(lit) || '—']] };
+        facts: [['Sex', sexWord(d)], ['Color', colorOf(d)], ['Price', p != null ? usd(p) : '—'], ...(s ? [['Family', fam || '—']] : byLitter ? [] : [['Litter', litterName(lit) || '—']])] };
     }
     const nl = ownLitters(d).length;
     return { sub: [d.registered_name, a].filter(Boolean).join(' · '),
@@ -180,13 +181,12 @@ export function dogModel(data) {
   const LISTS = {
     breeding: { title: 'Breeding dogs', icon: 'heart', items: () => dogs.filter((d) => isHers(d) && d.status === 'active_breeding'), groups: [['Sires', (d) => d.sex === 'male'], ['Dams', () => true]] },
     nextgen: { title: 'Next generation', icon: 'sprout', items: () => dogs.filter(isNextGen), groups: [['From your litters', (d) => fromHerLitter(d) && !bought.has(d.id)], ['From outside lines', () => true]] },
-    forsale: { title: 'For sale', icon: 'tag', items: () => dogs.filter((d) => isForSale(d) || isGoingHome(d)), groups: [['Available', (d) => d.disposition === 'available'], ['Undecided', (d) => (d.disposition || 'undecided') === 'undecided'], ['Health hold', (d) => d.disposition === 'health_hold'], ['Sold · going home', () => true]] },
+    forsale: { title: 'Pups', icon: 'tag', litterSwitch: true, items: () => dogs.filter((d) => isForSale(d) || isGoingHome(d)), groups: [['Available', (d) => d.disposition === 'available'], ['Undecided', (d) => (d.disposition || 'undecided') === 'undecided'], ['Health hold', (d) => d.disposition === 'health_hold'], ['Sold · going home', () => true]] },
     coowns: { title: 'Co-owns & leases', icon: 'heart-handshake', items: () => dogs.filter((d) => isHers(d) && coKind(d)), groups: [['Co-owns', (d) => coKind(d) === 'Co-own'], ['Leases', () => true]] },
     website: { title: 'On your website', icon: 'globe', items: () => dogs.filter(onSite), groups: [['Breeding dogs', (d) => d.status === 'active_breeding'], ['Puppies', (d) => d.status === 'puppy'], ['Others', () => true]] },
     stud: { title: 'At stud', icon: 'concierge-bell', items: () => dogs.filter(canStud), groups: [['Offered', (d) => Boolean(studOffer(d))], ['Not offered', () => true]] },
     all: { title: 'All my dogs', icon: 'dog', archived: true, items: () => dogs.filter((d) => d.is_archived ? !d.pedigree_only : isHers(d)),
       groups: [['Co-owns & leases', (d) => Boolean(coKind(d))], ['Sires', (d) => d.status === 'active_breeding' && d.sex === 'male' && !guardianOf(d)], ['Dams', (d) => d.status === 'active_breeding' && !guardianOf(d)], ['Next generation', isNextGen], ['Puppies', (d) => d.status === 'puppy'], ['Retired', (d) => d.status === 'retired_breeding'], ['Pet & guardian homes', () => true]], order: [1, 2, 3, 4, 5, 6, 0] },
-    pups: { title: 'Current puppies', icon: 'paw-print', items: () => dogs.filter(isCurrentPup), byLitter: true },
     pastpups: { title: 'Past pups', icon: 'house', items: () => dogs.filter(isGone), byLitter: true },
     guardian: { title: 'Guardian homes', icon: 'hand-heart', items: () => dogs.filter((d) => isHers(d) && guardianOf(d)), groups: [['', () => true]] },
     outside: { title: 'Outside studs & dams', icon: 'building-2', items: () => dogs.filter(isOut), groups: [['Studs you’ve used', (d) => siresUsed.has(d.id) && d.sex === 'male'], ['In pedigrees only', () => true]], extra: true },
@@ -195,12 +195,13 @@ export function dogModel(data) {
   if (!studServicesOn) delete LISTS.stud;
 
   // A list's sections, in order, empty ones left out: [[label, dogs]].
-  function groupsOf(k, list) {
+  // `byLitter`: Pups by litter instead of by plan (her switch over the list).
+  function groupsOf(k, list, { byLitter = false } = {}) {
     const L = LISTS[k];
-    if (L.byLitter) {
-      const ids = [...new Set(list.map((d) => d.litter_id))];
+    if (L.byLitter || (byLitter && L.litterSwitch)) {
+      const ids = [...new Set(list.map((d) => d.litter_id || ''))];
       ids.sort((a, b) => (litterById.get(b)?.whelp_date || '').localeCompare(litterById.get(a)?.whelp_date || ''));
-      return ids.map((id) => { const l = litterById.get(id); return [l ? [litterName(l), fmtDate(l.whelp_date, { month: 'short', year: 'numeric' })].filter(Boolean).join(' · ') : 'Litter', list.filter((d) => d.litter_id === id)]; }).filter(([, g]) => g.length);
+      return ids.map((id) => { const l = litterById.get(id); return [l ? [l.nickname, parentsOf(l), fmtDate(l.whelp_date, { month: 'short', year: 'numeric' })].filter(Boolean).join(' · ') : 'Not from a litter here', list.filter((d) => (d.litter_id || '') === id)]; }).filter(([, g]) => g.length);
     }
     const left = [...list];
     const out = L.groups.map(([label, test]) => { const g = left.filter(test); g.forEach((d) => left.splice(left.indexOf(d), 1)); return [label, g]; });
@@ -240,16 +241,15 @@ export function dogModel(data) {
     const cards = [
       br.length && { key: 'breeding', icon: 'heart', title: 'Breeding dogs', n: br.length, sub: `${plural(dams, 'dam')} · ${plural(sires, 'sire')}` },
       ng.length && { key: 'nextgen', icon: 'sprout', title: 'Next generation', n: ng.length, sub: [bred && `${bred} you bred`, ng.length - bred && `${ng.length - bred} from outside lines`].filter(Boolean).join(' · ') },
-      (fs.length || gh.length) && { key: 'forsale', icon: 'tag', title: 'For sale', n: fs.length, sub: [...fsBy, gh.length && `${gh.length} going home`].filter(Boolean).join(' · ') },
+      (fs.length || gh.length) && { key: 'forsale', icon: 'tag', title: 'Pups', n: fs.length + gh.length, sub: [...fsBy, gh.length && `${gh.length} going home`].filter(Boolean).join(' · ') },
       co.length && { key: 'coowns', icon: 'heart-handshake', title: 'Co-owns & leases', n: co.length, sub: [co.length - leases && plural(co.length - leases, 'co-own'), leases && plural(leases, 'lease')].filter(Boolean).join(' · ') },
       websiteLinked && web.length && { key: 'website', icon: 'globe', title: 'On your website', n: web.length, sub: webLitters ? `${plural(webLitters, 'litter')} too` : 'Dogs shown on your site' },
       st.length && { key: 'stud', icon: 'concierge-bell', title: 'At stud', n: st.length, sub: `${andList(st.map(name))} · ${plural(st.reduce((n, d) => n + bookingsOf(d), 0), 'booking')}` }
     ].filter(Boolean);
-    const all = LISTS.all.items().filter((d) => !d.is_archived), pups = LISTS.pups.items(), past = LISTS.pastpups.items(), gu = LISTS.guardian.items(), out = LISTS.outside.items(), mem = LISTS.memory.items();
+    const all = LISTS.all.items().filter((d) => !d.is_archived), past = LISTS.pastpups.items(), gu = LISTS.guardian.items(), out = LISTS.outside.items(), mem = LISTS.memory.items();
     const used = outsideStuds().length, damsN = studDams().length;
     const rows = [
       { key: 'all', icon: 'dog', title: 'All my dogs', sub: `${plural(all.length, 'dog')}${co.length ? ' · co-owns and leases kept separate' : ''}` },
-      pups.length && { key: 'pups', icon: 'paw-print', title: 'Current puppies', sub: `${pups.length} in ${andList([...new Set(pups.map((d) => litterName(litterById.get(d.litter_id))))])}` },
       { key: 'pastpups', icon: 'house', title: 'Past pups', sub: past.length ? `${past.length} placed from ${plural(new Set(past.map((d) => d.litter_id)).size, 'litter')}` : 'Pups who’ve gone home land here' },
       gu.length && { key: 'guardian', icon: 'hand-heart', title: 'Guardian homes', sub: gu.map((d) => `${name(d)} with ${guardianOf(d)}`).join(' · ') },
       { key: 'outside', icon: 'building-2', title: 'Outside studs & dams', sub: [used && `${plural(used, 'stud')} used`, damsN && `${plural(damsN, 'female')} bred to yours`, out.length - used && `${out.length - used} in pedigrees`].filter(Boolean).join(' · ') || 'Dogs from other kennels' },
@@ -263,10 +263,10 @@ export function dogModel(data) {
 }
 
 // Live's old Dogs addresses (Kels, the Today page, other pages' links): bucket → list.
-export const BUCKET_LIST = { puppies: 'pups', breeding: 'breeding', not_breeding: 'all', external: 'outside' };
+export const BUCKET_LIST = { puppies: 'forsale', breeding: 'breeding', not_breeding: 'all', external: 'outside' };
 export const listFromAddress = (params) => {
   const l = params.get('list');
-  if (l) return l;
+  if (l) return l === 'pups' ? 'forsale' : l; // the old Current puppies list
   if (params.get('disposition') === 'available') return 'forsale';
   return BUCKET_LIST[params.get('bucket')] || null;
 };

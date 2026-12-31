@@ -22,7 +22,7 @@
 // A dog page reached by id is never scope-filtered (Multi-Kennel Scope Spec §7); another
 // kennel's dog says so above the card. The Demo is read-only: Edit opens but saves nothing,
 // and a move on the hub says why it can't.
-import { dogRepo, dogName as nameOf } from '../data/dogRepo.js';
+import { dogRepo, dogName as nameOf, showsCollar } from '../data/dogRepo.js';
 import { contactRepo } from '../data/contactRepo.js';
 import { litterRepo } from '../data/litterRepo.js';
 import { pairingRepo } from '../data/pairingRepo.js';
@@ -198,7 +198,7 @@ function drawDetails() {
       ['Call name', esc(d.call_name)], ['Registered name', esc(d.registered_name)], ['Sex', esc(label(SEX, d.sex))],
       ['Born', d.date_of_birth ? esc(fmt(d.date_of_birth)) + (d.dob_is_estimated ? ' <small>(estimated)</small>' : '') : ''],
       ['Died', esc(fmt(d.date_of_death))], ['Color', esc(d.color_markings)], ['Breed', esc(d.breed)],
-      ['Collar', isCollar(d.collar_color) ? esc(collarLabel(d.collar_color)) : ''], ['Titles', esc(titles.join(' '))]
+      ['Collar', showsCollar(d) && isCollar(d.collar_color) ? esc(collarLabel(d.collar_color)) : ''], ['Titles', esc(titles.join(' '))]
     ])}
     ${ui.coi ? coiForm() : factCard('Registration', [
       ['Registry', esc(d.registry)], ['Number', esc(d.registration_number)], ['Other registrations', regs],
