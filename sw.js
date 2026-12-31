@@ -6,7 +6,7 @@
 // never re-fetches a stale precached file on its own; only a CACHE_NAME change
 // (which changes these bytes, so the browser detects a new service worker,
 // installs it, and purges the old cache in `activate`) rolls it over.
-const CACHE_NAME = 'kennelos-pro-shell-v197-next-931089f';
+const CACHE_NAME = 'kennelos-pro-shell-v198-next-1237bff';
 
 const PRECACHE_URLS = [
   './',
@@ -338,12 +338,14 @@ const PRECACHE_URLS = [
   'data/breedingTab.js',
   'data/litterHub.js',
   'data/litterPups.js',
+  'data/pupCounts.js',
   'data/litterCare.js',
   'data/waitlistReports.js',
   'data/rosterCount.js',
   'data/saleDefaults.js',
   'data/saleChecks.js',
   'data/pendingSale.js',
+  'data/recordDeposit.js',
   'data/saleRepo.js',
   'data/sampleData.js',
   'data/scopePredicates.js',

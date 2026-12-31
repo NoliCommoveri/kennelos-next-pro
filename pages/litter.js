@@ -30,6 +30,7 @@ import { rosterOf, homePups } from '../data/litterCheckin.js';
 import { readiness, pupSale } from '../data/prepPups.js';
 import { isOpenSale, LITTER_STATUS, LITTER_DELIVERY_TYPE, FOSTER_COMP_MODEL, descriptor } from '../data/vocab.js';
 import { followsWhelp, moveBirthDates } from '../data/litterPups.js';
+import { pupCount } from '../data/pupCounts.js';
 import * as H from '../data/litterHub.js';
 import { esc, param, safeHref } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
@@ -83,7 +84,7 @@ async function load(id) {
   const contactsById = new Map(contacts.map((c) => [c.id, c]));
   const nameOf = (x) => (dogsById.has(x) ? dogName(dogsById.get(x)) : '');
   return {
-    litter, today, dogs, dogsById, contacts, contactsById, kennels, pairing, pups: sorted, roster, sales, events, expenses, overdue, births, pupEvents, damEvents, nameOf,
+    litter, today, dogs, dogsById, contacts, contactsById, kennels, pairing, pups: sorted, roster, sales, events, expenses, overdue, births, counts: pupCount(litter, { births, dogs: sorted, stillborn: editionFlags.lineManagement }), pupEvents, damEvents, nameOf,
     home: homePups(roster, sales),
     kennel: kennels.find((k) => k.id === litter.kennel_id) || null,
     contactName: (x) => contactsById.get(x)?.name || '',
@@ -133,7 +134,7 @@ const more = { ready: [], turnNames: [], received: 0, stillDue: 0 };
 const kit = formKit(new Proxy({}, { get: (_, k) => ui.born?.[k], set: (_, k, v) => { if (ui.born) ui.born[k] = v; return true; } }), ui);
 
 function stageHtml() {
-  const st = H.litterStage(D.litter, { roster: D.roster, sales: D.sales, births: D.births, pairing: D.pairing, today: D.today, wday });
+  const st = H.litterStage(D.litter, { roster: D.roster, sales: D.sales, births: D.births, counts: D.counts, pairing: D.pairing, today: D.today, wday });
   const open = ui.stageOpen;
   const btns = st.btns.length && !open && !ui.born
     ? `<div class="sb-btns">${st.btns.map((b) => `<button type="button" class="sb-btn" ${b.href ? `data-href="${esc(b.href)}"` : `data-to="${esc(b.to)}"`}>${b.icon ? icon(b.icon) : ''}${esc(b.label)}</button>`).join('')}</div>` : '';
@@ -183,7 +184,7 @@ function attention() {
 function drawHub() {
   const l = D.litter;
   const partner = D.contactName(l.foster_partner_contact_id);
-  const head = H.litterHead(l, { nameOf: D.nameOf, pups: D.pups, pairing: D.pairing, partner: editionFlags.fosterArrangement ? partner : '', fmt: say });
+  const head = H.litterHead(l, { nameOf: D.nameOf, pups: D.pups, counts: D.counts, pairing: D.pairing, partner: editionFlags.fosterArrangement ? partner : '', fmt: say });
   const tiles = H.litterTiles(l, {
     ...D, ...more, partner, site: websiteLinkOffered() ? D.onSite : null, flags: editionFlags, fmt: say,
     printed: D.home.filter((d) => d.record_printed_on).length
@@ -210,6 +211,8 @@ async function setStage(to, extra = {}) {
   busy = true;
   try {
     await litterRepo.update(before.id, { status: to, ...extra });
+    // Moved on with no numbers given: they come from the pups added.
+    if (['expected', 'whelped'].includes(before.status)) await litterRepo.settleCounts(before.id);
     // Pups recorded while it was Expected were born with this litter.
     if (extra.whelp_date) await moveBirthDates(D.births.length ? D.roster.filter((d) => d.status === 'puppy' && d.date_of_birth !== extra.whelp_date) : followsWhelp(D.roster, '', extra.whelp_date), extra.whelp_date);
     await refresh();

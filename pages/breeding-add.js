@@ -7,7 +7,7 @@
 //     its prices and whether it's offered to the waitlist.
 //   - Arrived: the pairing on record (or none; this kennel's, and hers to pick: only a dog she
 //     came from has its own picked), then the whelp date, the breeding date worked back
-//     63 days for her to confirm or change (a pairing's own is used instead), the puppies,
+//     63 days for her to confirm or change (a pairing's own is used instead), the puppies (optional),
 //     delivery, prices, waitlist, nickname; saving records the litter and its pairing Whelped.
 // &pups=1 (Add dog's "Need to add pups?"): starts on Arrived, offers the litters she already
 // has first, and saving goes on to the litter's Births to add each pup.
@@ -130,7 +130,7 @@ function draw() {
         ${form.bredOk === 'no' ? `<div class="dates">${kit.fIn('bred', 'First breeding', { type: 'date', max: form.wd || todayYMD(), required: true })}${kit.fIn('bred2', 'Again on', { type: 'date', max: form.wd || todayYMD() })}</div>` : ''}`;
     body = `${fromChips}${who}
       ${kit.formCard('Whelping', `<div class="dates">${kit.fIn('wd', 'Whelp date', { type: 'date', max: todayYMD(), required: true })}</div>${bredCard}
-        <div class="dates">${kit.fIn('m', 'Males (live)', { type: 'number' })}${kit.fIn('fem', 'Females (live)', { type: 'number' })}${kit.fIn('lost', 'Stillborn', { type: 'number' })}</div>${kit.note('count')}
+        <div class="dates">${kit.fIn('m', 'Males (live)', { type: 'number' })}${kit.fIn('fem', 'Females (live)', { type: 'number' })}${kit.fIn('lost', 'Stillborn', { type: 'number' })}</div><p class="f-hint">Leave these empty and they fill in as you add each pup.</p>
         ${kit.fChips('delivery', 'Delivery', LITTER_DELIVERY_TYPE.map((x) => [x.value, x.label]), { toggle: true })}`)}
       ${pricesCard()}${wlCard()}
       ${kit.formCard('', `${kit.fIn('nick', 'Nickname', { ph: 'Optional, like “Snow litter”' })}${kit.fText('notes', 'Notes')}`)}

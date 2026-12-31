@@ -17,6 +17,7 @@ import { addDaysToYMD } from './dateUtils.js';
 import { DUE_DAYS } from './litterPairing.js';
 import { litterPill, picksLine } from './breedingTab.js';
 import { litterCloseDue, daysBetween, lastWeights, lastWeighedDate, homePups, ageDays } from './litterCheckin.js';
+import { addedLine, bornLine } from './pupCounts.js';
 import { ageText, plural, usd } from './dogLists.js';
 import { LITTER_STATUS, LITTER_DELIVERY_TYPE, FOSTER_DIRECTION, FOSTER_SPLIT_BASIS, WHELPED_OR_LATER, descriptor } from './vocab.js';
 
@@ -42,12 +43,13 @@ export function fosterLine(l, partner = '') {
   return [label(FOSTER_DIRECTION, l.foster_direction).split(' — ')[0], partner, terms || 'terms not settled'].filter(Boolean).join(' · ');
 }
 
-/** The header card: pills, who was born, the dates, and the parents when it has a nickname. */
-export function litterHead(l, { nameOf, pups = [], pairing = null, partner = '', fmt = same }) {
+/** The header card: pills, who was born, the dates, and the parents when it has a nickname.
+ *  `counts` (here, and on the stage bar and tiles) is pupCounts.pupCount. */
+export function litterHead(l, { nameOf, pups = [], counts = null, pairing = null, partner = '', fmt = same }) {
   const born = isBorn(l);
   const m = pups.filter((d) => d.sex === 'male').length, f = pups.filter((d) => d.sex === 'female').length;
   const alive = l.puppies_born_alive ?? l.puppies_born_total;
-  const count = m || f ? `${m} M · ${f} F` : pups.length ? plural(pups.length, 'puppy', 'puppies') : blank(alive) ? 'No puppies entered yet' : plural(Number(alive), 'puppy', 'puppies');
+  const count = counts?.state === 'left' ? bornLine(counts) : counts?.state === 'open' && !pups.length ? '' : m || f ? `${m} M · ${f} F` : pups.length ? plural(pups.length, 'puppy', 'puppies') : blank(alive) ? 'No puppies entered yet' : plural(Number(alive), 'puppy', 'puppies');
   const due = dueOf(l, pairing), bred = bredOn(pairing) || (due ? addDaysToYMD(due, -DUE_DAYS) : '');
   return {
     pills: [...(l.is_archived ? [['Archived', 'gray']] : []), ...(l.foster_direction ? [[label(FOSTER_DIRECTION, l.foster_direction).split(' — ')[0], 'amber']] : [])],
@@ -64,7 +66,7 @@ export function litterHead(l, { nameOf, pups = [], pairing = null, partner = '',
  * The stage bar: { tone, label, line, btns, picks, note }. A btn is { label, icon, to (a
  * status) } or { label, icon, href }.
  */
-export function litterStage(l, { roster = [], sales = [], births = [], pairing = null, today, wday = same }) {
+export function litterStage(l, { roster = [], sales = [], births = [], counts = null, pairing = null, today, wday = same }) {
   const st = l.status || 'expected';
   const open = roster.filter(isOpenPup).length;
   const go = (to, text, icon = '') => ({ to, label: text, icon });
@@ -78,7 +80,7 @@ export function litterStage(l, { roster = [], sales = [], births = [], pairing =
     tone = due && daysBetween(today, due) <= 7 ? 'amber' : 'blue';
   } else if (st === 'whelped') {
     line = l.whelp_date ? `Born ${wday(l.whelp_date)} · ${ageText(l.whelp_date, today)}` : 'Whelp date not set';
-    btns = [go('weaning', 'Start weaning')];
+    btns = [...(['left', 'open'].includes(counts?.state) ? [{ label: counts.added.all ? 'Add the next pup' : 'Add the pups', icon: 'plus', href: `litter.html?id=${enc(l.id)}&s=births` }] : []), go('weaning', 'Start weaning')];
   } else if (st === 'weaning') {
     line = [l.whelp_date ? ageText(l.whelp_date, today) : '', `ready ${l.estimated_ready_date ? wday(l.estimated_ready_date) : 'not set'}`].filter(Boolean).join(' · ');
     btns = [go('ready', 'Mark ready', 'check')];
@@ -135,7 +137,7 @@ export function priceLine(l) {
 }
 
 /** The tiles: [{ key, icon, title, sub, href }]. */
-export function litterTiles(l, { roster = [], pups = [], sales = [], births = [], expenses = [], events = [], pupEvents = [], pairing = null, ready = [], turnNames = [], received = 0, stillDue = 0, printed = 0, partner = '', site = null, flags = {}, today, fmt = same }) {
+export function litterTiles(l, { roster = [], pups = [], sales = [], births = [], counts = null, expenses = [], events = [], pupEvents = [], pairing = null, ready = [], turnNames = [], received = 0, stillDue = 0, printed = 0, partner = '', site = null, flags = {}, today, fmt = same }) {
   const born = isBorn(l), closed = l.status === 'closed';
   const out = [];
   const add = (key, icon, title, sub) => out.push({ key, icon, title, sub, href: `litter.html?id=${enc(l.id)}&s=${key}` });
@@ -149,7 +151,7 @@ export function litterTiles(l, { roster = [], pups = [], sales = [], births = []
     const list = roster.length ? roster : pups;
     const gone = new Set(sales.filter((s) => s.status === 'delivered').map((s) => s.dog_id));
     const placed = list.filter((d) => d.disposition === 'placed' || gone.has(d.id)).length;
-    add('puppies', 'paw-print', 'Puppies', !list.length ? 'None entered yet' : placed && placed === list.length ? `${list.length} · all placed` : `${list.length} · ${placed} placed`);
+    add('puppies', 'paw-print', 'Puppies', (counts && addedLine(counts)) || (!list.length ? 'None entered yet' : placed && placed === list.length ? `${list.length} · all placed` : `${list.length} · ${placed} placed`));
     if (!closed && (home.length || ready.length)) add('gohome', 'car', 'Go-home', [l.estimated_ready_date ? `Ready ${fmt(l.estimated_ready_date)}` : 'Ready date not set', ready.length ? `${ready.filter((r) => !r.missing.length).length} of ${ready.length} done` : ''].filter(Boolean).join(' · '));
     if (!closed) {
       const last = lastWeighedDate(lastWeights(pupEvents), home);

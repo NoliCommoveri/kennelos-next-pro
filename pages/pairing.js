@@ -28,6 +28,7 @@ import { rosterOf } from '../data/litterCheckin.js';
 import { litterName, bredOn } from '../data/litterHub.js';
 import { movePairing } from '../data/pairingStage.js';
 import { EVENT_TYPES, LITTER_DELIVERY_TYPE, PAIRING_STATUS, descriptor } from '../data/vocab.js';
+import { pupCount } from '../data/pupCounts.js';
 import * as P from '../data/pairingHub.js';
 import { esc, param } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
@@ -84,8 +85,12 @@ async function load(id) {
   };
 }
 const refresh = async () => { D = await load(D.pairing.id); };
-// How many pups a litter has: on its roster, else the counts typed on it.
-const pupsOf = (l) => rosterOf(l.id, D.dogs.filter((d) => d.litter_id === l.id && !d.pedigree_only)).length || Number(l.puppies_born_alive ?? l.puppies_born_total) || 0;
+// How many pups a litter has: on its roster, or the counts typed on it while more are to be added.
+const pupsOf = (l) => {
+  const dogs = D.dogs.filter((d) => d.litter_id === l.id && !d.pedigree_only);
+  const c = pupCount(l, { dogs });
+  return c.state === 'left' ? c.said.live : rosterOf(l.id, dogs).length || Number(l.puppies_born_alive ?? l.puppies_born_total) || 0;
+};
 const here = (s) => `pairing.html?id=${enc(D.pairing.id)}&s=${s}`;
 const dogLink = (id) => (D.nameOf(id) ? `<a class="link" href="dog.html?id=${enc(id)}">${esc(D.nameOf(id))}</a>` : 'Unknown');
 

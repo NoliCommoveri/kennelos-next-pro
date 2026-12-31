@@ -68,7 +68,7 @@ export function oddGap(bred, wd) {
   return days < 57 || days > 70 ? days : null;
 }
 
-/** What stops the save: every [form key, what to say] (`count` is the three puppy counts). `pairing` is the one picked for an arrived litter. */
+/** What stops the save: every [form key, what to say]. `pairing` is the one picked for an arrived litter. */
 export function formProblems(f, { pairing = null, today = '' } = {}) {
   if (f.arrived !== 'yes' && f.arrived !== 'no') return [['arrived', 'Say whether the litter has arrived']];
   const out = [];
@@ -92,7 +92,6 @@ export function formProblems(f, { pairing = null, today = '' } = {}) {
     if (blank(b.bred)) out.push([at, 'Add the breeding date']);
     else if (b.bred > f.wd) out.push([at, 'The breeding can’t be after the whelp date']);
   }
-  if (count(f.m) + count(f.fem) + count(f.lost) === 0) out.push(['count', 'Add how many puppies were born']);
   return out;
 }
 
@@ -139,7 +138,11 @@ export function arrivedRecords(f, { pairing = null, usual = null } = {}) {
   const litter = {
     dam_id: dam, sire_id: sire, status: 'whelped', whelp_date: f.wd,
     estimated_ready_date: addDaysToYMD(f.wd, READY_DAYS),
-    puppies_born_total: alive + lost, puppies_born_alive: alive, puppies_born_deceased: lost,
+    // No counts yet: left empty, and Births' Done adding fills them in from the pups.
+    ...(alive + lost ? {
+      puppies_born_total: alive + lost, puppies_born_alive: alive, puppies_born_deceased: lost,
+      puppies_born_male: count(f.m), puppies_born_female: count(f.fem)
+    } : {}),
     waitlist_off: f.wl === 'no', ...priceFields(f, usual)
   };
   if (!blank(f.delivery)) litter.delivery_type = f.delivery;

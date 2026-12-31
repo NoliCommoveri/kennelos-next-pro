@@ -7,8 +7,8 @@
 // list), birth_weight (ounces), born_alive, dog_id (once it's a Dog), died_on (YYYY-MM-DD) +
 // death_cause (PUP_DEATH_CAUSE), abnormalities[] (ABNORMALITY_TYPES), notes, is_archived }.
 // A live pup becomes a Dog (its sex and color carried over) linked by dog_id; a stillborn
-// pup never does. Once a litter has birth records, its puppies_born_* counts are written
-// from them (litterCounts), so older builds and every report keep reading the counts.
+// pup never does. The litter's puppies_born_* counts follow its records (data/pupCounts.js),
+// so older builds and every report keep reading the counts.
 import { SEX, PUP_DEATH_CAUSE, ABNORMALITY_TYPES } from './vocab.js';
 import { baseFromLitter } from './puppyDefaults.js';
 
@@ -42,28 +42,6 @@ export function birthRecordProblem(r) {
   if (unknown.length) return `“${unknown[0]}” isn't one of the abnormalities the app knows.`;
   if (!r.born_alive && r.dog_id) return 'A pup born without life isn\'t a dog record.';
   return '';
-}
-
-// Of the litter's birth records (archived left out), the numbers its puppies_born_* fields
-// hold: born in all, born alive, born deceased, and born with an abnormality.
-export function litterCounts(records) {
-  const live = (records || []).filter((r) => !r.is_archived);
-  return {
-    puppies_born_total: live.length,
-    puppies_born_alive: live.filter((r) => r.born_alive !== false).length,
-    puppies_born_deceased: live.filter((r) => r.born_alive === false).length,
-    puppies_born_abnormalities: live.filter((r) => (r.abnormalities || []).length).length
-  };
-}
-
-// The counts to write to a litter, or null when they're what it has already. A litter with
-// no birth records keeps the counts typed on it (Lite, and every litter before Phase 2).
-export function countChanges(litter, records) {
-  const live = (records || []).filter((r) => !r.is_archived);
-  if (!live.length) return null;
-  const next = litterCounts(live);
-  const changed = Object.keys(next).some((k) => Number(litter?.[k] ?? NaN) !== next[k]);
-  return changed ? next : null;
 }
 
 // The next birth order for a litter: one past the highest, 1 for the first.

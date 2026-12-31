@@ -3,7 +3,7 @@
 // (by a dog, a birth record or a waitlist family's preference) can't be hard-deleted, only
 // archived: it then leaves the dropdowns and still names the dogs that have it.
 import { db } from './db.js';
-import { makeRepo } from './repoBase.js';
+import { makeRepo, notFound } from './repoBase.js';
 import { COLOR_REFERENCES } from './referenceRegistry.js';
 import { cleanColor, colorProblem, findColor, sortColors } from './colors.js';
 
@@ -33,7 +33,7 @@ export const colorRepo = {
 
   async update(id, changes) {
     const existing = await db.colors.get(id);
-    if (!existing) throw new Error(`colors: no record with id ${id}`);
+    if (!existing) throw notFound('colors');
     const next = cleanColor({ ...existing, ...changes });
     await check(next, id);
     return base.update(id, next);
@@ -42,7 +42,7 @@ export const colorRepo = {
   // Bringing one back can't make a second of the same name.
   async unarchive(id) {
     const existing = await db.colors.get(id);
-    if (!existing) throw new Error(`colors: no record with id ${id}`);
+    if (!existing) throw notFound('colors');
     await check({ ...existing, is_archived: false }, id);
     return base.unarchive(id);
   },

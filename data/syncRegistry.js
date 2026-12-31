@@ -207,7 +207,9 @@ export const SYNC_REGISTRY = Object.freeze({
       'whelp_date', 'accept_deposits_date', 'estimated_ready_date',
       'picks_open_time', // the time on accept_deposits_date picks are planned to open (Waitlist Timers plan); families see a countdown
       'litter_registration_number', 'puppies_born_total', 'puppies_born_alive',
-      'puppies_born_deceased', 'puppies_born_abnormalities', 'delivery_type', 'foster_direction',
+      'puppies_born_deceased', 'puppies_born_abnormalities',
+      'puppies_born_male', 'puppies_born_female', // the live ones by sex, like the counts beside them
+      'delivery_type', 'foster_direction',
       'csection_reason', 'dam_complications', // how the birth went (Line Management plan §3.4, D6), like delivery_type
       'foster_partner_contact_id',
       'picks_opened_date', // a waitlist date: the auto-offer flow needs it after a restore

@@ -10,6 +10,7 @@
 //   - litterFilterDef, pairingFilterDef: the filter bar's groups (assets/filterSheet.js).
 // Newest first is dogSections' litterWhen and pairingWhen. An expected litter's whelp_date is
 // its due date. Pure: rows in, words out, and `today` is passed in.
+import { pupCount, bornLine } from './pupCounts.js';
 import { addDaysToYMD } from './dateUtils.js';
 import { breedingDogs, livesHere, heatStarts, predictNextHeat, HEAT_NOTICE_DAYS, NURSING_DAYS } from './dogCare.js';
 import { litterWhen, pairingWhen, ENDED_PAIRING } from './dogSections.js';
@@ -53,6 +54,9 @@ function puppiesText(litter, pups) {
   const m = pups.filter((d) => d.sex === 'male').length;
   const f = pups.filter((d) => d.sex === 'female').length;
   const alive = litter.puppies_born_alive ?? litter.puppies_born_total;
+  // Short of her numbers: hers, not the pups added so far (birth records aren't read here).
+  const hers = bornLine(pupCount(litter, { dogs: pups }));
+  if (hers) return hers;
   if (m || f) return `${m} M · ${f} F`;
   if (pups.length) return String(pups.length);
   return alive != null && alive !== '' ? String(alive) : 'Not entered';
