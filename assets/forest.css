@@ -643,6 +643,9 @@ mark { background: var(--p-amber-bg); color: inherit; border-radius: 3px; paddin
 .f-hint { margin: 0; font-size: 12.5px; color: var(--muted); }
 .f-hint .link { font-size: 12.5px; }
 .f-note { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); }
+.new-parent { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+.new-pup { min-height: 60px; font-size: 18px; border-radius: 14px; }
+.new-pup i[data-lucide], .new-pup svg.lucide { width: 24px; height: 24px; }
 .f-note i[data-lucide], .f-note svg.lucide { width: 16px; height: 16px; flex: none; margin-top: 1px; }
 .stub-note.warn { background: var(--p-amber-bg); color: var(--p-amber-fg); }
 /* what Save still needs, beside its box until it's answered (Tester Findings N8) */
