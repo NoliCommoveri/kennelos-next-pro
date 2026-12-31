@@ -11,12 +11,13 @@
 //     Imported; Lives with only on a co-owned dog; a pedigree-only dog's ownership fixed
 //     unless she's bringing it into use);
 //   - formWarnings: what she's told as she types, never a block (a sire recorded as female,
-//     a missing owner, a date of death without Deceased, the litter's whelp date, sire or dam
+//     a date of death without Deceased, the litter's whelp date, sire or dam
 //     disagreeing with the dog's);
-//   - statusChoices / ownershipChoices: what the edition offers.
+//   - kindChoices / statusChoices / ownershipChoices: what the edition offers.
+// A missing owner is asked on Save, beside the Owner field (dogOwner.js).
 // Pure: no repos, no DOM.
 import { breederKennelFor, fosterOwnership } from './puppyDefaults.js';
-import { SEX, DOG_STATUS, DISPOSITION, OWNERSHIP_TYPE, ownershipOffered, REGISTRATION_TYPE, PARENT_TESTS_SHOWN } from './vocab.js';
+import { SEX, DOG_STATUS, DISPOSITION, ownershipOffered, REGISTRATION_TYPE, PARENT_TESTS_SHOWN } from './vocab.js';
 
 export const OWNER_REQUIRED = ['external', 'leased_in'];
 export const CO_OWNED = 'co_owned';
@@ -57,6 +58,8 @@ export const KINDS = [
   { key: 'outside', label: 'Outside dog', status: 'external_reference', ownership_type: 'external' },
   { key: 'other', label: 'Pet / retired', status: 'pet_home', ownership_type: 'owned' }
 ];
+/** The kinds the edition offers: an outside dog only where other people's dogs are kept. */
+export const kindChoices = (flags = {}) => KINDS.filter((k) => k.key !== 'outside' || flags.externalOwnership).map((k) => [k.key, k.label]);
 /** The kind's status, plan and ownership on the draft (only what the kind decides). */
 export function applyKind(draft, key) {
   const k = KINDS.find((x) => x.key === key);
@@ -157,9 +160,6 @@ export function formWarnings(draft, { dogsById = new Map(), littersById = new Ma
   const dam = dogsById.get(draft.dam_id);
   if (sire && sire.sex === 'female') plain.push('The sire is recorded as female.');
   if (dam && dam.sex === 'male') plain.push('The dam is recorded as male.');
-  if (OWNER_REQUIRED.includes(draft.ownership_type) && !draft.owner_contact_id) {
-    plain.push(`Name the owner of a dog that's ${OWNERSHIP_TYPE.find((o) => o.value === draft.ownership_type)?.label.toLowerCase()}.`);
-  }
   if (draft.date_of_death && draft.status !== 'deceased') plain.push('A date of death is set but the status isn’t Deceased.');
   const litter = draft.litter_id ? littersById.get(draft.litter_id) : null;
   const dob = litter && litter.whelp_date && draft.date_of_birth && draft.date_of_birth !== litter.whelp_date ? { litter } : null;

@@ -13,7 +13,8 @@
 //   - ?id=&bringin=1: Bring into use (§5.7 item 1): ownership and status start empty, to be
 //     chosen; saving makes the pedigree-only dog one of hers.
 //   - ?new=1: Add dog: what kind of dog first (it sets the status, plan and ownership), then
-//     Who and Parents (a puppy starts from its litter); "More fields" opens the rest. A dog
+//     Who and Parents (a puppy starts from its litter; an outside dog from whose it is: the
+//     owner, needed, and their kennel, each picked or added there, data/dogOwner.js); "More fields" opens the rest. A dog
 //     she bought asks who from, when and the price (an acquisition event, its price an
 //     expense, as Kels's Add dogs records it). ?pick=<stud service> prefills the pick puppy
 //     (studRules.pickPupDefaults) and marks the pick claimed once saved. Lite's cap shows its
@@ -46,9 +47,10 @@ import { formTitleChips, splitTitleInput, titleSuggestions, MAX_ABBR } from '../
 import { collarLabel } from '../data/collarColor.js';
 import { priceForRegistrationChange, depositForRegistrationChange } from '../data/saleDefaults.js';
 import {
-  blankDog, draftFrom, KINDS, applyKind, kindOf, canAskBought, statusChoices, ownershipChoices, sexChoices,
+  blankDog, draftFrom, kindChoices, applyKind, kindOf, canAskBought, statusChoices, ownershipChoices, sexChoices,
   dispositionChoices, registrationChoices, testsShownChoices, candidateFrom, formWarnings, fromLitter, OWNER_REQUIRED
 } from '../data/dogForm.js';
+import { NEW, kennelOfOwner, ownerQuestions, saveDogWithOwner } from '../data/dogOwner.js';
 import { esc, param, fmtMoney, confirmModal } from '../assets/ui.js';
 import { icon } from '../assets/icon.js';
 import { formKit, wireForm } from '../assets/forestForm.js';
@@ -87,10 +89,13 @@ const ctx = {
   mates: []              // a pup's littermates, for the collar clash
 };
 let draft = blankDog();
-const ui = { selOpen: null, more: false, bought: false, buy: { from: '', date: '', price: '' }, titleAdd: '' };
+const ui = { selOpen: null, more: false, bought: false, buy: { from: '', date: '', price: '' }, titleAdd: '',
+  // A new owner and kennel as she types them; what Save asked; the names she said are new; and
+  // the kennel the owner filled in (hers to change, and to follow the next owner she picks).
+  typed: { name: '', phone: '', email: '', kennel: '' }, asks: {}, notSame: {}, filledKennel: '' };
 const kit = formKit(new Proxy({}, {
-  get: (_, k) => (k === '_kind' ? ui.kind : k.startsWith('buy.') ? ui.buy[k.slice(4)] : draft[k]),
-  set: (_, k, v) => { if (k === '_kind') ui.kind = v; else if (k.startsWith('buy.')) ui.buy[k.slice(4)] = v; else draft[k] = v; return true; }
+  get: (_, k) => (k === '_kind' ? ui.kind : k.startsWith('buy.') ? ui.buy[k.slice(4)] : k.startsWith('typed.') ? ui.typed[k.slice(6)] : draft[k]),
+  set: (_, k, v) => { if (k === '_kind') ui.kind = v; else if (k.startsWith('buy.')) ui.buy[k.slice(4)] = v; else if (k.startsWith('typed.')) ui.typed[k.slice(6)] = v; else draft[k] = v; return true; }
 }), ui, { bools: ['dob_is_estimated', 'imported', 'photos_online', 'show_on_website', 'heats_online', '_bought'] });
 const { fIn, fText, fSel, fChips, fSwitch, formCard } = kit;
 
@@ -214,9 +219,36 @@ function papersCard() {
     ${fIn('country_of_origin', 'Country of origin', { hint: draft.imported ? 'Also the country it was imported from.' : '' })}`);
 }
 
+// Whose dog it is. The two fields stand in one place at a time: the card Add dog opens an
+// outside dog with, or In your program.
+const asksWhoseFirst = () => ctx.mode === 'new' && ui.kind === 'outside' && OWNER_REQUIRED.includes(draft.ownership_type);
+function askNote(which, use, other) {
+  const q = ui.asks[which];
+  if (!q) return '';
+  return `<div class="stub-note${q.match ? '' : ' warn'}" role="alert" data-ask="${which}">${icon(q.match ? (which === 'owner' ? 'user-round' : 'building-2') : 'triangle-alert')}<span>${esc(q.text)}${q.match ? ` <button type="button" class="link" data-ask-use="${which}">${use}</button> · <button type="button" class="link" data-ask-new="${which}">${other}</button>` : ''}</span></div>`;
+}
+function ownerFields() {
+  const needed = OWNER_REQUIRED.includes(draft.ownership_type);
+  const canAdd = needed || draft.ownership_type === 'leased_out';
+  if (!canAdd && !draft.owner_contact_id) return '';
+  const opts = contactChoices(draft.owner_contact_id, needed ? 'Choose the owner' : 'None');
+  return `${fSel('owner_contact_id', 'Owner', canAdd ? [...opts, [NEW, '+ New contact']] : opts, { required: needed })}
+    ${draft.owner_contact_id === NEW ? `${fIn('typed.name', 'Owner’s name', { required: true })}<div class="dates">${fIn('typed.phone', 'Phone', { type: 'tel' })}${fIn('typed.email', 'Email', { type: 'email' })}</div>` : ''}
+    ${askNote('owner', 'Use this contact', 'Someone new')}`;
+}
+function kennelFields() {
+  if (!editionFlags.multiKennel || !draft.ownership_type) return '';
+  if (SCOPED_OWNERSHIP.has(draft.ownership_type)) return fSel('kennel_id', 'Kennel', kennelChoices(true, 'Choose your kennel'), { required: true });
+  // An outside dog's is the owner's, never one of hers (one already on the dog still shows).
+  const opts = kennelChoices(false, 'None').filter(([id]) => draft.ownership_type !== 'external' || id === draft.kennel_id || !ctx.kennelsById.get(id)?.is_own_kennel);
+  return `${fSel('kennel_id', 'Kennel', [...opts, [NEW, '+ New kennel']])}
+    ${draft.kennel_id === NEW ? fIn('typed.kennel', 'Kennel name') : ''}
+    ${askNote('kennel', 'Use this kennel', 'A different one')}`;
+}
+const whoseCard = () => (asksWhoseFirst() ? formCard('Whose dog is this?', `${ownerFields()}${kennelFields()}`) : '');
+
 function programCard() {
   if (isPedigreeOnlyEdit()) return '';
-  const own = SCOPED_OWNERSHIP.has(draft.ownership_type);
   const puppy = draft.status === 'puppy';
   const co = draft.ownership_type === 'co_owned';
   const coChips = (draft.co_owner_contact_ids || []).map((id) => `<button type="button" class="chip" data-co-remove="${esc(id)}" aria-pressed="true">${esc(ctx.contactsById.get(id)?.name || 'A contact')} ${icon('x')}</button>`).join('');
@@ -227,10 +259,10 @@ function programCard() {
     ${puppy && draft.disposition !== 'keeping' ? fChips('intended_registration', 'Intended registration', registrationChoices().slice(1), { toggle: true }) : ''}
     ${fChips('ownership_type', 'Ownership', ownershipChoices(editionFlags, draft.ownership_type))}
     ${draft.ownership_type === 'fostered' ? `<p class="f-note">${icon('info')}<span>A pup from a foster litter, yours to sell. It goes on this litter’s kennel, its waitlist and its website. The foster partner is the owner.</span></p>` : ''}
-    ${OWNER_REQUIRED.includes(draft.ownership_type) || draft.ownership_type === 'leased_out' || draft.owner_contact_id ? fSel('owner_contact_id', 'Owner', contactChoices(draft.owner_contact_id), { required: OWNER_REQUIRED.includes(draft.ownership_type) }) : ''}
+    ${asksWhoseFirst() ? '' : ownerFields()}
     ${co || draft.ownership_type?.startsWith('leased') || offered.length ? `<div class="f-group"><div class="group-label">Co-owners</div>${coChips ? `<div class="chips wrap">${coChips}</div>` : ''}${fSel('_coadd', '', contactChoices('', 'Add a co-owner').filter(([id]) => !offered.includes(id)), { aria: 'Add a co-owner' })}</div>` : ''}
     ${co ? fSel('lives_with_contact_id', 'Lives with', [['', 'You'], ...offered.map((id) => [id, ctx.contactsById.get(id)?.name || 'A co-owner'])]) : ''}
-    ${editionFlags.multiKennel && draft.ownership_type ? fSel('kennel_id', 'Kennel', kennelChoices(own, own ? 'Choose your kennel' : 'None'), { required: own }) : ''}`);
+    ${asksWhoseFirst() ? '' : kennelFields()}`);
 }
 
 function onlineCard() {
@@ -273,10 +305,10 @@ function draw() {
   let body = '';
   if (isNew && ctx.cap) body += `<div class="stub-note">${icon('dog')}<span>${esc(`${ctx.cap.current} of ${ctx.cap.cap} dogs in your plan`)}</span></div>`;
   if (ctx.bringIn) body += `<div class="stub-note">${icon('house-plus')}<span>Choose an ownership and status to make ${esc(nameOf(ctx.original))} one of your dogs.</span></div>`;
-  if (isNew) body += `<section class="card app-card">${fChips('_kind', 'Type', KINDS.map((k) => [k.key, k.label]))}</section>`;
+  if (isNew) body += `<section class="card app-card">${fChips('_kind', 'Type', kindChoices(editionFlags))}</section>`;
   if (!isNew || ui.kind) {
     const puppy = draft.status === 'puppy' && ui.kind !== 'young';
-    body += isNew && puppy ? parentsCard() + whoCard() : boughtCard() + whoCard() + parentsCard();
+    body += isNew && puppy ? parentsCard() + whoCard() : whoseCard() + boughtCard() + whoCard() + parentsCard();
     body += warningsHtml();
     if (!isNew || ui.more) body += papersCard() + (editionFlags.shows ? '' : titlesCard()) + programCard() + onlineCard();
     else body += `<button type="button" class="set-link more-link" data-more>${icon('plus')}More fields</button>`;
@@ -290,6 +322,11 @@ function draw() {
 function onChange(k, { typing } = {}) {
   if (k === '_kind') {
     applyKind(draft, ui.kind);
+    ui.asks = {};
+    dropNew();
+    // Her kennel doesn't stay on somebody else's dog, nor their kennel or name on hers.
+    if (draft.kennel_id && SCOPED_OWNERSHIP.has(draft.ownership_type) !== Boolean(ctx.kennelsById.get(draft.kennel_id)?.is_own_kennel)) draft.kennel_id = '';
+    if (!OWNER_REQUIRED.includes(draft.ownership_type)) draft.owner_contact_id = '';
     if (SCOPED_OWNERSHIP.has(draft.ownership_type) && !draft.kennel_id) draft.kennel_id = preferredOwnKennelId() || '';
     return;
   }
@@ -301,11 +338,18 @@ function onChange(k, { typing } = {}) {
     return;
   }
   if (typing) {
+    // Answering what Save asked takes the question away.
+    const asked = { 'typed.name': 'owner', 'typed.kennel': 'kennel' }[k];
+    if (asked && ui.asks[asked]) { delete ui.asks[asked]; screen.querySelector(`[data-ask="${asked}"]`)?.remove(); }
     // The warnings follow the dates as she types, without redrawing the inputs.
     if (['date_of_birth', 'date_of_death'].includes(k)) redrawWarnings();
     return;
   }
+  if (k === 'owner_contact_id') { delete ui.asks.owner; fillOwnersKennel(); if (draft.owner_contact_id === NEW) focusSoon('typed.name'); }
+  if (k === 'kennel_id') { delete ui.asks.kennel; ui.filledKennel = ''; if (draft.kennel_id === NEW) focusSoon('typed.kennel'); }
   if (k === 'ownership_type') {
+    ui.asks = {};
+    dropNew();
     const v = draft.ownership_type;
     // Owned: her own contact as the owner, if none is chosen (or it was the foster
     // partner). Fostered: the litter's foster partner, if none is chosen (or it was her).
@@ -316,14 +360,37 @@ function onChange(k, { typing } = {}) {
     }
     if (v === 'fostered' && partner && (!draft.owner_contact_id || draft.owner_contact_id === me)) draft.owner_contact_id = partner;
     // A dog she owns goes in one of her kennels: never an outside one.
+    if (ctx.mode === 'new' && v === 'external' && ctx.kennelsById.get(draft.kennel_id)?.is_own_kennel) draft.kennel_id = '';
     if (SCOPED_OWNERSHIP.has(v) && (!draft.kennel_id || !ctx.kennelsById.get(draft.kennel_id)?.is_own_kennel)) draft.kennel_id = preferredOwnKennelId() || '';
   }
   if (k === 'litter_id') fromLitter(draft, ctx.littersById.get(draft.litter_id), ctx.dogsById, getMyContactId());
   if (k === 'status' && draft.status === 'puppy' && !draft.disposition) draft.disposition = 'undecided';
 }
+// The owner's kennel fills in, never over one she chose; another owner takes it off again.
+function fillOwnersKennel() {
+  if (!editionFlags.multiKennel || draft.ownership_type !== 'external') return;
+  if (draft.kennel_id && draft.kennel_id !== ui.filledKennel) return;
+  ui.filledKennel = kennelOfOwner(ctx.contactsById.get(draft.owner_contact_id), ctx.kennelsById);
+  draft.kennel_id = ui.filledKennel;
+}
+// A new owner or kennel is only offered on somebody else's dog, or one leased out.
+function dropNew() {
+  if (draft.owner_contact_id === NEW && !OWNER_REQUIRED.includes(draft.ownership_type) && draft.ownership_type !== 'leased_out') draft.owner_contact_id = '';
+  if (draft.kennel_id === NEW && SCOPED_OWNERSHIP.has(draft.ownership_type)) draft.kennel_id = '';
+}
+// After the redraw, the cursor in the box she just opened.
+const focusSoon = (key) => setTimeout(() => screen.querySelector(`[data-fv="${key}"]`)?.focus(), 0);
+function answerAsk(which, isSame) {
+  const { match } = ui.asks[which] || {};
+  delete ui.asks[which];
+  if (match && isSame) {
+    if (which === 'owner') { draft.owner_contact_id = match.id; fillOwnersKennel(); } else { draft.kennel_id = match.id; ui.filledKennel = ''; }
+  } else if (match) ui.notSame[which] = which === 'owner' ? ui.typed.name : ui.typed.kennel;
+  draw();
+}
 function redrawWarnings() {
   // Re-draw only the warnings, between Parents and the next card.
-  screen.querySelectorAll('.stub-note.warn').forEach((n) => n.remove());
+  screen.querySelectorAll('.stub-note.warn:not([data-ask])').forEach((n) => n.remove());
   const html = warningsHtml();
   if (!html) return;
   const anchor = [...screen.querySelectorAll('.app-card')].find((c) => c.querySelector('.f-head h2')?.textContent === 'Parents');
@@ -367,7 +434,9 @@ screen.addEventListener('click', async (e) => {
     draft.co_owner_contact_ids = draft.co_owner_contact_ids.filter((id) => id !== ds.coRemove);
     if (draft.lives_with_contact_id === ds.coRemove) draft.lives_with_contact_id = '';
     draw();
-  } else if (ds.dob) dobFix(ds.dob);
+  } else if (ds.askUse) answerAsk(ds.askUse, true);
+  else if (ds.askNew) answerAsk(ds.askNew, false);
+  else if (ds.dob) dobFix(ds.dob);
   else if (ds.parLitter) { const f = `${ds.parLitter}_id`; draft[f] = ctx.littersById.get(draft.litter_id)[f]; draw(); }
   else if (ds.parDog) parentFix(ds.parDog);
   else if ((b.hasAttribute('data-archive') || b.hasAttribute('data-depart') || b.hasAttribute('data-delete')) && isReadOnly()) toast(`${readOnlyWhy()}: nothing is changed`);
@@ -422,6 +491,13 @@ async function doSave() {
   const candidate = candidateFrom(rest, { original: ctx.original, pedigreeOnlyEdit: isPedigreeOnlyEdit() });
   if (ctx.bringIn && (!candidate.ownership_type || !candidate.status)) { toast('Choose an ownership and status'); return; }
   if (!candidate.sex) { toast('Sex is required'); return; }
+  // Whose dog it is, asked beside the field and kept there until it's answered.
+  ui.asks = isPedigreeOnlyEdit() ? {} : ownerQuestions(draft, { typed: ui.typed, contacts: ctx.contacts, kennels: ctx.kennels, notSame: ui.notSame });
+  if (ui.asks.owner || ui.asks.kennel) {
+    draw();
+    screen.querySelector('[data-ask]')?.scrollIntoView({ block: 'center' });
+    return;
+  }
   // Bought: the day goes on their history and the price in her expenses, so it's hers to
   // give, never filled in with today.
   const bought = ctx.mode === 'new' && ui.bought && canAskBought(ui.kind)
@@ -460,7 +536,7 @@ async function doSave() {
         return;
       }
       if (SCOPED_OWNERSHIP.has(candidate.ownership_type) && !candidate.kennel_id) candidate.kennel_id = await resolveKennelIdForWrite();
-      const saved = await dogRepo.create(candidate);
+      const saved = await saveDogWithOwner(candidate, ui.typed);
       if (ctx.pickServiceId) await studServiceRepo.update(ctx.pickServiceId, { pick_status: 'claimed' });
       if (bought) {
         const { saveAcquisitions } = await import('../data/guidedDogs.js');
@@ -482,7 +558,7 @@ async function doSave() {
       && await ask({ title: `Show ${candidate.call_name || 'this dog'} on your website?`, text: 'Your website gets a page for this dog at your next Update website.', ok: 'Show on website', no: 'Not now' })) {
       candidate.show_on_website = true;
     }
-    let saved = await dogRepo.update(prev.id, candidate);
+    let saved = await saveDogWithOwner(candidate, ui.typed, prev.id);
     if (saved.status === 'puppy' && saved.intended_registration && saved.intended_registration !== (prev.intended_registration || null)) await promptSaleRegistration(saved);
     if (becameKeeper) {
       const { offerKeeperTests } = await import('../assets/keeperTests.js');
@@ -639,6 +715,8 @@ async function main() {
     ctx.original = dog;
     ctx.bringIn = Boolean(param('bringin')) && dog.pedigree_only && !dog.is_archived;
     draft = draftFrom(dog, { bringIn: ctx.bringIn });
+    // A kennel that's its owner's follows the next owner she picks.
+    if (draft.kennel_id && draft.kennel_id === kennelOfOwner(ctx.contactsById.get(draft.owner_contact_id), ctx.kennelsById)) ui.filledKennel = draft.kennel_id;
     Object.assign(screen.dataset, { shellTitle: ctx.bringIn ? 'Bring into use' : 'Edit', shellSub: nameOf(dog) });
     try { ctx.titleEvents = (await eventRepo.getForSubject('dog', dog.id)).filter((e) => e.event_type === 'title_earned' && !e.is_archived); } catch { /* none shown */ }
     if (dog.litter_id) ctx.mates = (await dogRepo.getByLitter(dog.litter_id)).filter((x) => !x.is_archived);
