@@ -16,7 +16,8 @@
 import { addDaysToYMD } from './dateUtils.js';
 import { DUE_DAYS } from './litterPairing.js';
 import { litterPill, picksLine } from './breedingTab.js';
-import { litterCloseDue, daysBetween, lastWeights, lastWeighedDate, homePups, ageDays } from './litterCheckin.js';
+import { litterCloseDue, daysBetween, lastWeights, homePups, ageDays } from './litterCheckin.js';
+import { weighedLine } from './homeStages.js';
 import { addedLine, bornLine } from './pupCounts.js';
 import { ageText, plural, usd } from './dogLists.js';
 import { LITTER_STATUS, LITTER_DELIVERY_TYPE, FOSTER_DIRECTION, FOSTER_SPLIT_BASIS, WHELPED_OR_LATER, descriptor } from './vocab.js';
@@ -154,8 +155,9 @@ export function litterTiles(l, { roster = [], pups = [], sales = [], births = []
     add('puppies', 'paw-print', 'Puppies', (counts && addedLine(counts)) || (!list.length ? 'None entered yet' : placed && placed === list.length ? `${list.length} · all placed` : `${list.length} · ${placed} placed`));
     if (!closed && (home.length || ready.length)) add('gohome', 'car', 'Go-home', [l.estimated_ready_date ? `Ready ${fmt(l.estimated_ready_date)}` : 'Ready date not set', ready.length ? `${ready.filter((r) => !r.missing.length).length} of ${ready.length} done` : ''].filter(Boolean).join(' · '));
     if (!closed) {
-      const last = lastWeighedDate(lastWeights(pupEvents), home);
-      add('care', 'stethoscope', 'Puppy care', `Weights, shots, deworming${home.length ? ` · ${last ? `last weighed ${last === today ? 'today' : fmt(last)}` : 'not weighed yet'}` : ''}`);
+      const weights = lastWeights(pupEvents);
+      const weighed = weighedLine(home.map((d) => weights.get(d.id)?.date || ''), today, fmt);
+      add('care', 'stethoscope', 'Puppy care', `Weights, shots, deworming${home.length ? ` · ${weighed ? weighed.replace(/^L/, 'l') : 'not weighed yet'}` : ''}`);
     }
   }
   if (flags.waitlist && !closed) add('picks', 'list-ordered', born ? 'Picks' : 'Waitlist', picksLine(l, turnNames) || (born ? 'Not open yet' : 'Preview picks'));

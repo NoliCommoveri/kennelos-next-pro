@@ -63,6 +63,9 @@ export const eventFact = (id) => `event:${id}`;
 export const stayFact = (id) => `stay:${id}`;
 const isVaccination = (e) => e.event_type === 'vaccination' && e.subject_type === 'dog' && !e.is_archived;
 const vaccineName = (e) => String(e.details?.vaccine || '').toLowerCase().replace(/#?\s*\d+(st|nd|rd|th)?\b|\bbooster\b|[^a-z]+/g, ' ').trim();
+// The next one's name: the vaccine without which dose the last one was ("Parvo", never "Parvo first shot").
+const DOSE = /#\s*\d+|\b(first|second|third|fourth|fifth|final|1st|2nd|3rd|[4-9]th)\b|\b(shots?|doses?|boosters?|vaccinations?|vaccines?)\b/gi;
+export const vaccineLabel = (e) => String(e.details?.vaccine || '').replace(DOSE, ' ').replace(/\s+/g, ' ').replace(/^[\s,·:()-]+|[\s,·:()-]+$/g, '') || 'vaccination';
 
 // The steps of a sale's extras still to pay on their own dates (Family Requests plan §3.1).
 // On a sale with a payment schedule, only an extra on its own dates (`own_due_dates`) keeps
@@ -171,7 +174,7 @@ export function recordDates({
       const later = shots.get(d.id).some((x) => x.id !== e.id && (x.event_date > e.event_date || (x.event_date === e.event_date && String(x.created_at || '') > String(e.created_at || '')))
         && (vaccineName(x) && name ? vaccineName(x) === name : x.event_date >= addDaysToYMD(due, -SHOT_EARLY_DAYS)));
       if (later) continue;
-      add('shot', due, { key: `shot:${e.id}`, subject: nameOf(d.id) || 'Unnamed', subjectId: d.id, what: `${String(e.details.vaccine || '').trim() || e.title || 'vaccination'} due`, href: `dog.html?id=${enc(d.id)}`, facts: [`shot:${e.id}`], act: true });
+      add('shot', due, { key: `shot:${e.id}`, subject: nameOf(d.id) || 'Unnamed', subjectId: d.id, what: `${vaccineLabel(e)} due`, href: `dog.html?id=${enc(d.id)}`, facts: [`shot:${e.id}`], act: true });
     }
   }
 

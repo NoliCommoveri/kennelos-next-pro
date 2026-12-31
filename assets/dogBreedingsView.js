@@ -12,7 +12,8 @@ import { dogRepo, dogName as nameOf } from '../data/dogRepo.js';
 import { editionFlags } from '../data/editionConfig.js';
 import { createKinship } from '../data/kinship.js';
 import { pairingWarnings } from '../data/pairingWarnings.js';
-import { breedingGroups, pctText } from '../data/dogSections.js';
+import { breedingGroups, pairCoi } from '../data/dogSections.js';
+import { pairingLine } from '../data/breedingTab.js';
 import { plural } from '../data/dogLists.js';
 import { PAIRING_STATUS, LITTER_STATUS, STUD_SERVICE_STATUS, STUD_SERVICE_TYPE, descriptor } from '../data/vocab.js';
 import { row, group, empty, primary, pill, fmtDate } from './forestRows.js';
@@ -40,13 +41,12 @@ export async function mountBreedings({ screen, paint, dog }) {
 
   const pairingRow = (p) => {
     const w = kin && p.status === 'planned' ? pairingWarnings(kin, p.sire_id, p.dam_id, { recordedCoi: p.recorded_coi, nameOf: name }) : [];
-    const when = p.last_observed_date ? `bred ${fmtDate(p.last_observed_date)}` : p.planned_date ? `planned for ${fmtDate(p.planned_date)}` : '';
-    const coi = kin && kin.has(p.sire_id) && kin.has(p.dam_id) ? `COI ${pctText(kin.litterCoi(p.sire_id, p.dam_id, { recordedCoi: p.recorded_coi }).value)}` : '';
+    const coi = kin && p.status === 'planned' ? pairCoi(kin, p.sire_id, p.dam_id, p.recorded_coi)?.text : '';
     return row({
       icon: w.length ? 'triangle-alert' : 'heart-handshake', tone: w.length ? 'red' : '',
       title: `${name(p.dam_id)} × ${name(p.sire_id)}`,
       extra: pill([label(PAIRING_STATUS, p.status), PAIR_TONE[p.status]]),
-      sub: w.length ? w.map((x) => x.text).join(' · ') : [when, p.expected_due_date && !['not_pregnant', 'failed', 'cancelled'].includes(p.status) ? `due ${fmtDate(p.expected_due_date)}` : '', coi].filter(Boolean).join(' · '),
+      sub: w.length ? w.map((x) => x.text).join(' · ') : [pairingLine(p, { fmt: fmtDate }), coi].filter(Boolean).join(' · '),
       href: `pairing.html?id=${enc(p.id)}`
     });
   };

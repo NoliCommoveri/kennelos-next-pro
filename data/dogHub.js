@@ -16,6 +16,7 @@
 //            dog (§5.7 items 14–20, batch C).
 // Pure: the page reads the records and passes them in. A tile's `href` is where it opens.
 // The section rules themselves are data/dogSections.js.
+import { goHomeText } from './goHome.js';
 import { ageText, plural, usd, STATUS_PILL, DISP_PILL } from './dogLists.js';
 import { breedingGroups, breedingsLine, contractGroups, saleParts, dogCardLine, showParts, showsLine } from './dogSections.js';
 
@@ -80,7 +81,7 @@ export function hubHead(dog, { dogsById = new Map(), today }) {
 }
 
 /** A puppy's plan as a stage bar; Deceased as a gray one; null for every other dog. */
-export function hubStage(dog, { sales = [], buyerName = () => '' } = {}) {
+export function hubStage(dog, { sales = [], buyerName = () => '', events = [], litter = null, today = '' } = {}) {
   if (dog.pedigree_only) return null;
   if (dog.status === 'deceased') return { tone: 'gray', label: 'Deceased', line: dog.date_of_death ? fmt(dog.date_of_death) : '', btns: [], picks: [] };
   if (dog.status !== 'puppy') return null;
@@ -89,7 +90,7 @@ export function hubStage(dog, { sales = [], buyerName = () => '' } = {}) {
     || sales.find((s) => s.dog_id === dog.id && s.status === 'delivered');
   const who = sale ? buyerName(sale.buyer_contact_id) : '';
   const line = sale
-    ? [who, sale.status === 'delivered' ? 'went home' : sale.pickup_date ? `goes home ${short(sale.pickup_date)}` : 'go-home not set'].filter(Boolean).join(' · ')
+    ? [who, goHomeText({ sale, events, litter, today, fmt: short })].filter(Boolean).join(' · ')
     : DISP_LINE[disp] || '';
   const btns = disp === 'undecided' ? [{ label: 'Available', disp: 'available' }, { label: 'Keeping', disp: 'keeping' }]
     : disp === 'available' && !sale ? [{ label: 'Add sale', icon: 'plus', href: `sale.html?new=1&dog=${enc(dog.id)}` }] : [];
@@ -164,7 +165,7 @@ export function hubTiles(dog, data) {
   }
   const bg = breedingGroups(dog, { litters, pairings, studServices });
   const breeding = isBreeding(dog) && isOwned(dog);
-  if (bg.count || breeding) out.push(tile('breedings', 'paw-print', 'Breedings', breedingsLine(bg, { plural }) || 'None yet'));
+  if (bg.count || breeding) out.push(tile('breedings', 'paw-print', 'Breedings', breedingsLine(bg, { plural, short }) || 'None yet'));
   // Contracts on every dog she owns (§5.7 item 14), and any dog a contract names.
   const cg = contractGroups(dog, { contracts, sales, studServices });
   const co = CO_OWNERSHIP.has(dog.ownership_type);

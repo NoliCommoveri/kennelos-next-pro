@@ -59,8 +59,10 @@ export const KINDS = [
   { key: 'young', label: 'Young/future breeding', status: 'puppy', disposition: 'keeping', ownership_type: 'owned' },
   { key: 'breeding', label: 'Current breeding age', status: 'active_breeding', ownership_type: 'owned' },
   { key: 'outside', label: 'Outside dog', status: 'external_reference', ownership_type: 'external' },
-  { key: 'other', label: 'Pet / retired', status: 'pet_home', ownership_type: 'owned' }
+  { key: 'other', label: 'Pet / retired', status: '', ownership_type: 'owned' }
 ];
+/** Pet / retired asks which: nothing is picked for her. */
+export const OTHER_STATUSES = [['pet_home', 'Pet home'], ['retired_breeding', 'Retired']];
 /** The kinds the edition offers: an outside dog only where other people's dogs are kept. */
 export const kindChoices = (flags = {}) => KINDS.filter((k) => k.key !== 'outside' || flags.externalOwnership).map((k) => [k.key, k.label]);
 /** The kind's status, plan and ownership on the draft (only what the kind decides). */

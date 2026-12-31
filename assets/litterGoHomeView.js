@@ -5,6 +5,7 @@
 // drop-off date, payments, contract, registration, and the optional ones she ticked there);
 // a missing one opens where it's done. Her own editable checklist comes with Setup (Phase 7).
 // In Pro her pickup times for the litter are under the cards (assets/pickupTimesPanel.js).
+import { goHomeText } from '../data/goHome.js';
 import { litterRepo } from '../data/litterRepo.js';
 import { editionFlags } from '../data/editionConfig.js';
 import { doneText } from '../data/prepPups.js';
@@ -46,7 +47,7 @@ export async function mountGoHome(ctx) {
     const dog = enc(r.pup.id), lit = enc(ctx.D.litter.id);
     return { shots: `dog-event.html?dog=${dog}&type=vaccination`, deworm: `dog-event.html?dog=${dog}&type=preventative`, pickup: `dog-event.html?dog=${dog}&type=placement`, balance: `sale.html?id=${enc(r.sale.id)}`, contract: r.contracts[0] ? `contract.html?id=${enc(r.contracts[0].id)}` : `sale.html?id=${enc(r.sale.id)}`, registration: `sale.html?id=${enc(r.sale.id)}`, chip: `dog-edit.html?id=${dog}`, pup_reg: `dog-edit.html?id=${dog}`, litter_reg: `litter-edit.html?id=${lit}`, feeding: `litter-edit.html?id=${lit}` }[x.key];
   };
-  const card = (r, i) => `<section class="card"><div class="section-h"><h2><button type="button" class="link" data-href="sale.html?id=${enc(r.sale.id)}">${esc(dogName(r.pup))}</button><span class="hub-line" style="font-family:var(--font-body);font-weight:500">${esc([ctx.D.contactName(r.sale.buyer_contact_id), r.pickupDate ? ctx.wday(r.pickupDate) : 'no date yet'].filter(Boolean).join(' · '))}</span></h2><span class="fcount">${esc(doneText(r).replace(' done', ''))}</span></div>
+  const card = (r, i) => `<section class="card"><div class="section-h"><h2><button type="button" class="link" data-href="sale.html?id=${enc(r.sale.id)}">${esc(dogName(r.pup))}</button><span class="hub-line" style="font-family:var(--font-body);font-weight:500">${esc([ctx.D.contactName(r.sale.buyer_contact_id), goHomeText({ sale: r.sale, events: ctx.D.pupEvents.filter((e) => e.subject_id === r.pup.id), today: ctx.D.today, fmt: ctx.wday })].filter(Boolean).join(' · '))}</span></h2><span class="fcount">${esc(doneText(r).replace(' done', ''))}</span></div>
     <div class="rows">${r.items.map((x) => `<button type="button" class="row gh-row${x.done ? ' done' : ''}" ${x.key === 'pickup' && editionFlags.waitlist ? `data-pickup="${i}"` : x.done ? 'disabled' : `data-href="${esc(goTo(x, r))}"`}><span class="row-ic ${x.done ? 'green' : 'gray'}">${icon(x.done ? 'circle-check' : 'circle')}</span><span class="row-main"><span class="row-t">${esc(x.label)}</span><span class="row-s">${esc(note(x, r))}</span></span><span class="row-end">${x.done ? '' : chev}</span></button>`).join('')}</div></section>`;
   let panel = null;
   function draw() {

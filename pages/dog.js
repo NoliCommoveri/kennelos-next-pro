@@ -32,7 +32,7 @@ import { eventRepo } from '../data/eventRepo.js';
 import { expenseRepo } from '../data/expenseRepo.js';
 import { editionFlags } from '../data/editionConfig.js';
 import { isReadOnly } from '../data/demoMode.js';
-import { todayYMD } from '../data/dateUtils.js';
+import { todayYMD, formatYMD } from '../data/dateUtils.js';
 import { createKinship } from '../data/kinship.js';
 import { pairingWarnings } from '../data/pairingWarnings.js';
 import { titlesOf } from '../data/dogTitles.js';
@@ -102,6 +102,8 @@ async function load(id) {
     kennelsById: new Map(kennels.map((k) => [k.id, k]))
   };
 }
+// The day a record was made, here: a status dated that day says when she typed it, not since when.
+const localDay = (iso) => (iso ? formatYMD(new Date(iso)) : '');
 const contactName = (id) => D.contactsById.get(id)?.name || '';
 
 // --- the hub ------------------------------------------------------------------------------
@@ -122,7 +124,7 @@ function drawHub() {
   const { dog, today, dogsById } = D;
   const head = hubHead(dog, { dogsById, today });
   const ro = isReadOnly();
-  const st = hubStage(dog, { sales: D.sales, buyerName: contactName });
+  const st = hubStage(dog, { sales: D.sales, buyerName: contactName, events: D.events, litter: D.littersById.get(dog.litter_id) || null, today });
   const kin = D.pairings.some((p) => p.status === 'planned' && (p.sire_id === dog.id || p.dam_id === dog.id)) ? createKinship(D.dogs) : null;
   const cg = editionFlags.contracts ? contractGroups(dog, { contracts: D.contracts, sales: D.sales, studServices: D.studServices }) : { toSign: [] };
   const signer = (c) => contactName(c.related_contact_id) || contactName(D.sales.find((x) => x.id === c.related_sale_id)?.buyer_contact_id) || contactName(D.studServices.find((x) => x.id === c.related_stud_service_id)?.partner_contact_id);
@@ -206,7 +208,7 @@ function drawDetails() {
     ], coiChange)}
     ${factCard('Family', [['Sire', dogLink(d.sire_id)], ['Dam', dogLink(d.dam_id)], ['Litter', litterText(d.litter_id)], ['Breeder kennel', esc(D.kennelsById.get(d.breeder_kennel_id)?.kennel_name || '')]])}
     ${mine ? factCard('In your program', [
-      ['Status', esc(label(DOG_STATUS, d.status)) + (d.status_date ? ` <small>since ${esc(fmt(d.status_date))}</small>` : '')],
+      ['Status', esc(label(DOG_STATUS, d.status)) + (d.status_date && d.status_date !== localDay(d.created_at) ? ` <small>since ${esc(fmt(d.status_date))}</small>` : '')],
       ['Plan', d.status === 'puppy' ? esc(label(DISPOSITION, d.disposition || 'undecided')) : ''],
       ['Intended registration', d.status === 'puppy' ? esc(label(REGISTRATION_TYPE, d.intended_registration)) : ''],
       ['Ownership', esc(label(OWNERSHIP_TYPE, d.ownership_type))], ['Owner', esc(contactName(d.owner_contact_id))], ['Co-owners', esc(coOwners)],

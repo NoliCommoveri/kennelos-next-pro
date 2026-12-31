@@ -143,6 +143,17 @@ export function createKinship(dogs, { useRecorded = true } = {}) {
     return { generations, complete, deepest: generations.length };
   }
 
+  // How many different dogs stand behind a pair (the two themselves left out).
+  function ancestorCount(sireId, damId) {
+    const seen = new Set();
+    const next = [sireId, damId];
+    while (next.length) {
+      const id = next.pop();
+      for (const p of [sireOf(id), damOf(id)]) if (known(p) && !seen.has(p)) { seen.add(p); next.push(p); }
+    }
+    return seen.size;
+  }
+
   // Ancestors of `id` by generation with their paths ('sire.dam'), the dog itself
   // at '' first. `stopAt` ids aren't expanded past. Paths per ancestor are capped
   // (nearest kept) so heavy inbreeding can't blow up the walk.
@@ -317,6 +328,8 @@ export function createKinship(dogs, { useRecorded = true } = {}) {
     relatedness,
     relationship,
     sharedAncestors,
+    hasParents: (id) => known(sireOf(id)) || known(damOf(id)),
+    ancestorCount,
     pedigreeDepth: (id) => depthFrom(sireOf(id), damOf(id)),
     siblings,
     has: known

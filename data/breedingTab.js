@@ -146,6 +146,12 @@ export function pairingLine(p, { litter = null, pups = 0, fmt = (d) => d } = {})
   ].filter(Boolean).join(' · ');
 }
 
+/** "Juniper × Ranger is bred, due Feb 4": a pairing whose litter isn't on her list yet. */
+export function comingLine(p, { name, fmt = (d) => d }) {
+  if (!p.status || p.status === 'planned') return `${name} is planned${p.planned_date ? ` for ${fmt(p.planned_date)}` : ''}`;
+  return `${name} is ${p.status === 'bred' ? 'bred' : 'confirmed pregnant'}${p.expected_due_date ? `, due ${fmt(p.expected_due_date)}` : ''}`;
+}
+
 const STATES = {
   heat: ['In heat', 'amber', 'flame', 'amber'],
   watching: ['Watching', 'amber', 'flame', 'amber'],

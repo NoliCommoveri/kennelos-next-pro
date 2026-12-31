@@ -41,7 +41,10 @@ export const USE = { pet: 'Pet', performance: 'Performance', show: 'Show', breed
 const uses = (e) => (Array.isArray(e.pref_purposes) ? e.pref_purposes : []).map((p) => USE[p]).filter(Boolean);
 export function wantsLine(ctx, e) {
   const several = kennelBreeds(ctx.kennel, ctx.dogs).length > 1;
-  return [`Wants ${(WANTS[e.pref_sex] || 'Either').toLowerCase()}`, several && e.pref_breed, uses(e).join(', '), (e.pref_colors || []).join(', ')].filter(Boolean).join(' · ');
+  // Neither purpose nor timing: a family she typed in and hasn't asked .
+  const unasked = !uses(e).length && !e.ready_timing;
+  const sex = WANTS[e.pref_sex] || 'Either';
+  return [unasked && sex === 'Either' ? '' : `Wants ${sex.toLowerCase()}`, several && e.pref_breed, unasked ? 'Not asked yet' : uses(e).join(', '), (e.pref_colors || []).join(', ')].filter(Boolean).join(' · ');
 }
 
 // --- turns -------------------------------------------------------------------------------------
@@ -246,6 +249,13 @@ export function listRows(ctx) {
     return { entry, group: n ? 'active' : entry.status, no: n, joined: anchorDate(entry) || entry.applied_date || '', name: nameOf(ctx, entry), pills: rowPills(ctx, entry), line: rowLine(ctx, entry, n) };
   });
 }
+/** "Only from Willow", "Not from Ash": who a family is listening for, by name. */
+export function listeningLine(ctx, e) {
+  const names = [...new Set([...(e.listen_dam_ids || []), ...(e.listen_sire_ids || [])].map((id) => dogOf(ctx, id)?.call_name).filter(Boolean))];
+  const except = e.listen_mode === 'except';
+  if (!names.length) return except ? 'Skips some litters' : 'Listening only';
+  return `${except ? 'Not from' : 'Only from'} ${names.join(' or ')}`;
+}
 function rowPills(ctx, e) {
   const out = [];
   const p = ctx.programs.get(e.waitlist_program_id);
@@ -254,7 +264,7 @@ function rowPills(ctx, e) {
   if (e.status === 'active') {
     if (isManuallyPaused(e, ctx.today)) out.push([`Paused to ${say(e.paused_until)}`, 'amber']);
     if (isReadyHeld(e, ctx.today, ctx.config)) out.push([ctx.today < readyFromDate(e) ? `Ready from ${say(readyFromDate(e))}` : 'Ready now? no answer', 'amber']);
-    if (isListenOnly(e)) out.push([e.listen_mode === 'except' ? 'Skips some litters' : 'Listening only', 'blue']);
+    if (isListenOnly(e)) out.push([listeningLine(ctx, e), 'blue']);
     if (e.pref_breed && resolveBreed(e.pref_breed, kennelBreeds(ctx.kennel, ctx.dogs)) === null) out.push(['Breed matches no pup', 'red']);
     const used = passesUsed(e, ctx.offers);
     if (used) out.push([`${used} of ${maxPassesFor(ctx.config, p)} passes`, 'gray']);
@@ -332,7 +342,7 @@ export function programLine(p) {
 }
 
 // --- Add family ----------------------------------------------------------------------------------
-export const emptyFamily = (today) => ({ name: '', email: '', phone: '', address: '', pick: '', who: '', sex: 'any', breed: '', use: ['pet'], ready: 'asap', listen: 'all', dam: '', sire: '', program: '', fee: 'paid', paid: today, from: '', notes: '' });
+export const emptyFamily = (today) => ({ name: '', email: '', phone: '', address: '', pick: '', who: '', sex: 'any', breed: '', use: [], ready: '', listen: 'all', dam: '', sire: '', program: '', fee: 'paid', paid: today, from: '', notes: '' });
 export function familyProblems(f, { today }) {
   const out = [];
   if (!f.pick && !f.name.trim()) out.push(['name', 'Add their name']);
@@ -350,7 +360,7 @@ export function familyRecord(f, { contact = null, kennelId, today }) {
     application: contact
       ? { name: contact.name || '', email: contact.email || '', phone: contact.phone || '', location: contact.address || '', heard_from: v(f.from) }
       : { name: v(f.name), email: v(f.email), phone: v(f.phone), location: v(f.address), heard_from: v(f.from) },
-    waitlist_program_id: f.program || null, pref_sex: f.sex, pref_breed: f.breed || '', pref_purposes: f.use, ready_timing: f.ready,
+    waitlist_program_id: f.program || null, pref_sex: f.sex, pref_breed: f.breed || '', pref_purposes: f.use, ready_timing: f.ready || null,
     ...(f.listen === 'some' ? { listen_mode: 'selected', listen_dam_ids: f.dam ? [f.dam] : [], listen_sire_ids: f.sire ? [f.sire] : [] } : {}),
     notes: v(f.notes)
   };

@@ -52,14 +52,14 @@ export function breedingGroups(dog, { litters = [], pairings = [], studServices 
   return { coming, litters: ls, whelped, outside, ended, count: ls.length + ps.length + outside.length };
 }
 
-/** The Breedings tile's line: "2 litters · 13 puppies · bred, planned · 1 outside stud". */
-export function breedingsLine(g, { plural }) {
+/** The Breedings tile's line: "2 litters · 13 puppies · bred, due Feb 4 · 1 outside stud". */
+export function breedingsLine(g, { plural, short = (d) => d }) {
   const pups = g.litters.reduce((n, l) => n + (Number(l.puppies_born_alive ?? l.puppies_born_total) || 0), 0);
   return [
     g.litters.length && `${plural(g.litters.length, 'litter')}${pups ? ` · ${plural(pups, 'puppy', 'puppies')}` : ''}`,
-    g.coming.length && g.coming.map((p) => String(p.status || 'planned').replace(/_/g, ' ')).join(', '),
+    g.coming.length && g.coming.map((p) => [String(p.status || 'planned').replace(/_/g, ' '), (p.status || 'planned') === 'planned' ? p.planned_date && `for ${short(p.planned_date)}` : p.expected_due_date && `due ${short(p.expected_due_date)}`].filter(Boolean).join(p.status && p.status !== 'planned' ? ', ' : ' ')).join(' · '),
     g.outside.length && plural(g.outside.length, 'outside stud')
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' · ').replace(/^[a-z]/, (c) => c.toUpperCase());
 }
 
 // The kinds a dog's Contracts screen shows, in order (§5.7 item 14). A reservation is about a
@@ -159,6 +159,20 @@ export function showsLine(parts, { short }) {
 export const pctText = (v) => { const r = Math.round(v * 1000) / 10; return `${r.toFixed(r % 1 ? 1 : 0)}%`; };
 
 /**
+ * A pairing's COI in words, never an all-clear with nothing behind it: a calculated 0% while
+ * either dog has no parents entered is "Not enough pedigree yet".
+ * → null (a parent missing) | { known, value, text: "COI 3.1%", from: "from 14 ancestors" }
+ */
+export function pairCoi(kin, sireId, damId, recordedCoi = null) {
+  if (!kin.has(sireId) || !kin.has(damId)) return null;
+  const c = kin.litterCoi(sireId, damId, { recordedCoi });
+  if (c.source !== 'recorded' && !c.value && !(kin.hasParents(sireId) && kin.hasParents(damId))) return { known: false, value: 0, text: NO_PEDIGREE, from: '' };
+  const n = kin.ancestorCount(sireId, damId);
+  return { known: true, value: c.value, text: `COI ${pctText(c.value)}`, from: c.source === 'recorded' ? 'recorded' : `from ${n} ${n === 1 ? 'ancestor' : 'ancestors'}` };
+}
+export const NO_PEDIGREE = 'Not enough pedigree yet';
+
+/**
  * A dog's Relatives (Line Management plan; the prototype's lineDogsec "relatives"): every
  * other dog in her program, closest first, with how they're related and, for an adult of the
  * other sex, what a litter of the two would be.
@@ -181,6 +195,6 @@ export function relativesOf(dog, dogs, kin) {
   }
   related.sort((a, b) => b.value - a.value);
   const name = (d) => d.call_name || d.registered_name || 'Unnamed dog';
-  const line = related.length ? `${related.length} in your program · closest ${name(related[0].dog)} (${String(related[0].role).toLowerCase()})` : 'None recorded';
+  const line = related.length ? `${related.length} in your program · closest ${name(related[0].dog)} (${String(related[0].role).toLowerCase()})` : dog.sire_id || dog.dam_id ? 'None in your program' : 'Add parents to see them';
   return { related, none, line };
 }

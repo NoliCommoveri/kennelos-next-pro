@@ -130,13 +130,15 @@ function sellingHtml() {
   return `<div class="group-label">Selling now</div>${turnHtml}${startHtml}${cards.map(sellHtml).join('')}`;
 }
 function tilesHtml() {
-  const all = W.listRows(ctx), n = (g) => all.filter((r) => r.group === g).length;
+  const all = W.listRows(ctx);
+  // A placed family keeps their number until the pup goes home; here they count as placed.
+  const waiting = all.filter((r) => r.group === 'active' && r.entry.status !== 'placed').length;
   const placed = ctx.entries.filter((e) => e.status === 'placed' && !e.off_list && !e.is_archived).length;
   const next = W.nextExpected(ctx);
   const programs = [...ctx.programs.values()].filter((p) => !p.is_archived).map((p) => p.name);
   const c = ctx.config;
   const list = [
-    [part('list'), 'users', 'The list', `${n('active')} waiting · ${placed} placed`],
+    [part('list'), 'users', 'The list', `${waiting} waiting · ${placed} placed`],
     ...(next ? [[`litter.html?id=${enc(next.id)}&s=picks`, 'eye', `Next: ${W.litterName(ctx, next)}`, next.whelp_date ? `Due ${W.say(next.whelp_date)} · who’s in line` : 'Who’s in line']] : []),
     ['sale.html?new=1', 'tag', 'Add sale', 'Any pup, any buyer'],
     [url('waitlist-programs.html'), 'award', 'Programs', programs.length ? programs.slice(0, 2).join(' · ') + (programs.length > 2 ? ` and ${programs.length - 2} more` : '') : 'Military, returning families'],

@@ -617,7 +617,7 @@ async function sendForSignature(c) {
     if (!forms.length) {
       await alertModal({
         title: 'No contract forms yet',
-        message: `${esignOffered() ? 'To send your own contracts for e-signature, upload them on Contracts → Contract templates. To send a form link instead: ' : ''}On the Accounts page (Storage → Accounts), add your form service as an account of type Form service, add your contract forms' links to it (for example your pet home and breeding rights contracts), then come back here to send one.`
+        message: `${esignOffered() ? 'To send your own contracts for e-signature, upload them on Contracts → Contract templates. To send a form link instead: ' : ''}On the Accounts page (Business → Accounts), add your form service as an account of type Form service, add your contract forms' links to it (for example your pet home and breeding rights contracts), then come back here to send one.`
       });
       return;
     }

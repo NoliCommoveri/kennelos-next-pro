@@ -72,17 +72,16 @@ export function pairingStage(p, { litter = null, pups = 0, ourStud = false, toda
   };
 }
 
-/** The hub's tiles: [{ icon, title, sub, href }]. `coi`: "3.1%", when no warning shows above them. */
+/** The hub's tiles: [{ icon, title, sub, href }]. `coi`: the Pairing check's line, when no warning shows above them.
+ *  The breeding dates are on the stage bar, so no tile says them again. */
 export function pairingTiles(p, { litters = [], pupsOf = () => 0, events = [], expenses = [], services = [], roleOf = () => '', coi = '', fmt = same }) {
   const here = (s) => `pairing.html?id=${enc(p.id)}&s=${s}`;
-  const bred = bredOn(p);
-  const when = isPlanned(p) ? (p.planned_date ? `about ${fmt(p.planned_date)}` : 'date not set') : bred ? `bred ${fmt(bred)}` : '';
   const spent = expenses.filter((x) => !x.is_archived);
   const last = events[0];
   return [
-    { icon: 'id-card', title: 'Details', sub: [methodLabel(p.method), when].filter(Boolean).join(' · ') || 'Dates, method and notes', href: here('details') },
-    ...(coi ? [{ icon: 'git-compare', title: 'Pairing check', sub: `COI ${coi} · no warnings`, href: here('check') }] : []),
-    { icon: 'heart', title: 'Breeding', sub: events.length ? `${plural(events.length, 'event')}${last.event_date ? ` · last ${fmt(last.event_date)}` : ''}` : 'Nothing logged yet', href: here('breeding') },
+    { icon: 'id-card', title: 'Details', sub: methodLabel(p.method) || 'Dates, method and notes', href: here('details') },
+    ...(coi ? [{ icon: 'git-compare', title: 'Pairing check', sub: coi, href: here('check') }] : []),
+    { icon: 'heart', title: 'Breeding', sub: events.length ? `${plural(events.length, 'event')}${last.event_date ? ` · last ${fmt(last.event_date)}` : ''}` : isPlanned(p) ? 'Nothing logged yet' : 'No tests or other events yet', href: here('breeding') },
     ...litters.map((l) => {
       const n = pupsOf(l);
       return { icon: 'paw-print', title: 'Litter', sub: [label(LITTER_STATUS, l.status), l.is_archived ? 'archived' : isBorn(l) ? (n ? plural(n, 'puppy', 'puppies') : '') : l.whelp_date ? `due ${fmt(l.whelp_date)}` : ''].filter(Boolean).join(' · '), href: `litter.html?id=${enc(l.id)}` };

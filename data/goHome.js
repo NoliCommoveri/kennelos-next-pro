@@ -71,6 +71,18 @@ export function expectedPickupDate({ sale, events, litter, today }) {
   return dates.find((d) => d >= today) || dates[dates.length - 1] || readyDateOf(litter) || '';
 }
 
+// A sold pup's go-home in words: "goes home Feb 20", or, with no pickup on the calendar,
+// "ready Feb 15 · pickup not set" (the ready date is never shown as a pickup).
+export function goHomeText({ sale, events, litter, today, fmt = (d) => d }) {
+  const dates = (events || []).filter(pickupFor(sale)).map((e) => e.event_date).sort();
+  if (sale.status === 'delivered') return dates.length ? `went home ${fmt(dates[dates.length - 1])}` : 'went home';
+  const next = dates.find((d) => d >= today);
+  if (next) return `goes home ${fmt(next)}`;
+  if (dates.length) return `pickup was ${fmt(dates[dates.length - 1])}`;
+  const ready = readyDateOf(litter);
+  return ready ? `ready ${fmt(ready)} · pickup not set` : 'pickup not set';
+}
+
 // What's missing on this puppy's way home, or null. `pup`: the dog; `litter`:
 // its litter; `sales`: its sales; `events`: its events (any types).
 // → null | { kind: 'boarding' | 'schedule' | 'overdue', sale, readyDate, pickupDate? }

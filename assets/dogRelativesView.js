@@ -10,7 +10,7 @@ import { dogRepo } from '../data/dogRepo.js';
 import { createKinship } from '../data/kinship.js';
 import { isOwned } from '../data/dogHub.js';
 import { relativesOf, pctText } from '../data/dogSections.js';
-import { row, pill } from './forestRows.js';
+import { row, pill, empty } from './forestRows.js';
 
 const enc = encodeURIComponent;
 const cap = (s) => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
@@ -21,6 +21,10 @@ export async function mountRelatives({ paint, dog }) {
   const program = dogs.filter((d) => isOwned(d) && !d.is_archived);
   const kin = createKinship(dogs);
   const { related, none } = relativesOf(dog, program, kin);
+  if (!related.length && !kin.hasParents(dog.id)) {
+    paint(empty('users', `Add ${name(dog)}’s parents to see who’s related.`, { btn: 'Add parents', href: `dog.html?id=${enc(dog.id)}&s=pedigree` }));
+    return;
+  }
   const href = (d) => `dog.html?id=${enc(d.id)}`;
   paint(`<p class="lede">Every dog in your program, closest first. Related % is the share of genes they’re expected to have in common.</p>
     ${related.length ? `<section class="card"><div class="rows">${related.map((r) => row({

@@ -74,7 +74,7 @@ const openText = (o) => STUD_OPEN_TO.find((x) => x.value === o.open_to).label;
 // acquisitions (acquisition events), testedIds (dogs with a genetic, breed-specific or
 // screening test logged), contacts, today, websiteLinked, studServicesOn }.
 export function dogModel(data) {
-  const { dogs = [], litters = [], pairings = [], sales = [], studServices = [], acquisitions = [], testedIds = new Set(), contacts = [], today, websiteLinked = false, studServicesOn = true } = data;
+  const { dogs = [], litters = [], pairings = [], sales = [], studServices = [], acquisitions = [], testedIds = new Set(), contacts = [], kennels = [], today, websiteLinked = false, studServicesOn = true } = data;
   const byId = new Map(dogs.map((d) => [d.id, d]));
   const litterById = new Map(litters.filter((l) => !l.is_archived).map((l) => [l.id, l]));
   const contactName = (id) => contacts.find((c) => c.id === id)?.name || '';
@@ -95,6 +95,15 @@ export function dogModel(data) {
   const coWith = (d) => contactName((d.co_owner_contact_ids || [])[0]) || contactName(d.owner_contact_id);
   const guardianOf = (d) => (d.lives_with_contact_id ? contactName(d.lives_with_contact_id) || 'a guardian home' : '');
   const fromHerLitter = (d) => litterById.has(d.litter_id);
+  // Where a dog she's keeping came from, only when something on record says so: bought, bred by
+  // another kennel or leased in ('outside'); her litter or her kennel ('mine'); else ''.
+  const kennelById = new Map(kennels.map((k) => [k.id, k]));
+  const originOf = (d) => {
+    const k = kennelById.get(d.breeder_kennel_id);
+    if (bought.has(d.id)) return 'outside';
+    if (fromHerLitter(d) || k?.is_own_kennel) return 'mine';
+    return k || d.ownership_type === 'leased_in' ? 'outside' : '';
+  };
   const isNextGen = (d) => isHers(d) && d.disposition === 'keeping' && d.status !== 'active_breeding';
   const isForSale = (d) => isHers(d) && d.status === 'puppy' && SELLING.includes(d.disposition || 'undecided');
   const isGoingHome = (d) => isHers(d) && d.status === 'puppy' && d.disposition === 'placed';
@@ -156,10 +165,10 @@ export function dogModel(data) {
       return { sub: [`With ${g}`, a].filter(Boolean).join(' · '), end: null, pill: ['Guardian home', 'amber'], facts: [['Lives with', g], ['Age', a || '—']] };
     }
     if (isNextGen(d)) {
-      const mine = fromHerLitter(d) && !acq;
-      const from = acq ? kShort(acq.details?.source || '') : mine ? litterName(lit) : kShort(contactName(d.owner_contact_id));
+      const origin = originOf(d);
+      const from = acq ? kShort(acq.details?.source || '') : origin === 'mine' ? litterName(lit) : origin ? kShort(kennelById.get(d.breeder_kennel_id)?.kennel_name || contactName(d.owner_contact_id)) : '';
       const cost = acq && num(acq.cost) != null ? num(acq.cost) : null;
-      return { sub: [from && `From ${from}`, a].filter(Boolean).join(' · '), end: cost != null ? usd(cost) : null, pill: mine ? ['You bred', 'blue'] : ['Brought in', 'violet'],
+      return { sub: [from && `From ${from}`, a].filter(Boolean).join(' · '), end: cost != null ? usd(cost) : null, pill: origin === 'mine' ? ['You bred', 'blue'] : origin ? ['Brought in', 'violet'] : null,
         facts: [['Age', a || '—'], ['From', from || '—'], cost != null ? ['Cost', usd(cost)] : ['Color', colorOf(d)], ['Litters', String(ownLitters(d).length)]] };
     }
     if (d.status === 'puppy') {
@@ -180,7 +189,7 @@ export function dogModel(data) {
   // takes it), and where Add dog starts.
   const LISTS = {
     breeding: { title: 'Breeding dogs', icon: 'heart', items: () => dogs.filter((d) => isHers(d) && d.status === 'active_breeding'), groups: [['Sires', (d) => d.sex === 'male'], ['Dams', () => true]] },
-    nextgen: { title: 'Next generation', icon: 'sprout', items: () => dogs.filter(isNextGen), groups: [['From your litters', (d) => fromHerLitter(d) && !bought.has(d.id)], ['From outside lines', () => true]] },
+    nextgen: { title: 'Next generation', icon: 'sprout', items: () => dogs.filter(isNextGen), groups: [['You bred', (d) => originOf(d) === 'mine'], ['From outside lines', (d) => originOf(d) === 'outside'], ['No breeder entered', () => true]] },
     forsale: { title: 'Pups', icon: 'tag', litterSwitch: true, items: () => dogs.filter((d) => isForSale(d) || isGoingHome(d)), groups: [['Available', (d) => d.disposition === 'available'], ['Undecided', (d) => (d.disposition || 'undecided') === 'undecided'], ['Health hold', (d) => d.disposition === 'health_hold'], ['Sold · going home', () => true]] },
     coowns: { title: 'Co-owns & leases', icon: 'heart-handshake', items: () => dogs.filter((d) => isHers(d) && coKind(d)), groups: [['Co-owns', (d) => coKind(d) === 'Co-own'], ['Leases', () => true]] },
     website: { title: 'On your website', icon: 'globe', items: () => dogs.filter(onSite), groups: [['Breeding dogs', (d) => d.status === 'active_breeding'], ['Puppies', (d) => d.status === 'puppy'], ['Others', () => true]] },
@@ -234,13 +243,13 @@ export function dogModel(data) {
     const br = LISTS.breeding.items(), ng = LISTS.nextgen.items(), fs = dogs.filter(isForSale), gh = dogs.filter(isGoingHome), co = LISTS.coowns.items(), web = LISTS.website.items();
     const st = LISTS.stud ? LISTS.stud.items().filter((d) => studOffer(d)) : [];
     const dams = br.filter((d) => d.sex === 'female').length, sires = br.length - dams;
-    const bred = ng.filter((d) => fromHerLitter(d) && !bought.has(d.id)).length;
+    const bred = ng.filter((d) => originOf(d) === 'mine').length, outside = ng.filter((d) => originOf(d) === 'outside').length;
     const fsBy = SELLING.map((v) => [fs.filter((d) => (d.disposition || 'undecided') === v).length, { available: 'available', undecided: 'undecided', health_hold: 'on hold' }[v]]).filter(([n]) => n).map(([n, l]) => `${n} ${l}`);
     const leases = co.filter((d) => coKind(d) === 'Lease').length;
     const webLitters = [...litterById.values()].filter((l) => ['expected', 'whelped', 'weaning', 'ready'].includes(l.status)).length;
     const cards = [
       br.length && { key: 'breeding', icon: 'heart', title: 'Breeding dogs', n: br.length, sub: `${plural(dams, 'dam')} · ${plural(sires, 'sire')}` },
-      ng.length && { key: 'nextgen', icon: 'sprout', title: 'Next generation', n: ng.length, sub: [bred && `${bred} you bred`, ng.length - bred && `${ng.length - bred} from outside lines`].filter(Boolean).join(' · ') },
+      ng.length && { key: 'nextgen', icon: 'sprout', title: 'Next generation', n: ng.length, sub: [bred && `${bred} you bred`, outside && `${outside} from outside lines`, ng.length - bred - outside && `${ng.length - bred - outside} with no breeder entered`].filter(Boolean).join(' · ') },
       (fs.length || gh.length) && { key: 'forsale', icon: 'tag', title: 'Pups', n: fs.length + gh.length, sub: [...fsBy, gh.length && `${gh.length} going home`].filter(Boolean).join(' · ') },
       co.length && { key: 'coowns', icon: 'heart-handshake', title: 'Co-owns & leases', n: co.length, sub: [co.length - leases && plural(co.length - leases, 'co-own'), leases && plural(leases, 'lease')].filter(Boolean).join(' · ') },
       websiteLinked && web.length && { key: 'website', icon: 'globe', title: 'On your website', n: web.length, sub: webLitters ? `${plural(webLitters, 'litter')} too` : 'Dogs shown on your site' },
@@ -261,6 +270,14 @@ export function dogModel(data) {
 
   return { LISTS, groupsOf, say, lede, hub, damsBredToHers, name, isArchived: (d) => Boolean(d.is_archived), litterName: (id) => litterName(litterById.get(id)) };
 }
+
+// What an empty list says.
+export const EMPTY_LIST = {
+  breeding: 'Your sires and dams show here.', nextgen: 'Dogs you’re keeping to breed show here.', forsale: 'Pups you’re placing show here.',
+  coowns: 'Dogs you co-own or lease show here.', website: 'Dogs on your website show here.', stud: 'Males you offer at stud show here.',
+  all: 'Your dogs show here.', pastpups: 'Pups who’ve gone home show here.', guardian: 'Dogs in guardian homes show here.',
+  outside: 'Studs and dams from other kennels show here.', memory: 'Dogs you’ve lost are remembered here.'
+};
 
 // Live's old Dogs addresses (Kels, the Today page, other pages' links): bucket → list.
 export const BUCKET_LIST = { puppies: 'forsale', breeding: 'breeding', not_breeding: 'all', external: 'outside' };

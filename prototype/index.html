@@ -391,6 +391,7 @@ dialog.drawer::backdrop { background: rgba(10, 20, 14, .45); }
   .tab[aria-current="page"]::after { left: 0; right: auto; top: 9px; bottom: 9px; width: 3px; height: auto; }
   .appbar { padding: 14px 24px; }
   .appbar .brand { display: none; }
+  .appbar .head-icons { margin-left: auto; }
   .screen { padding: 20px 24px 28px; gap: 16px; }
   .screen > * { width: 100%; max-width: 1000px; }
   .tiles { grid-template-columns: repeat(6, 1fr); }
@@ -2488,7 +2489,7 @@ S.wllist = () => {
     if (!g.length) return '';
     return `<section class="card"><div class="section-h"><h2>${WL_ST[st][0]}</h2><span class="fcount">${g.length}</span></div><div class="rows">${g.map((f) => row({
       t: `${f.pos ? `#${f.pos} ` : ''}${f.n}`,
-      extra: [f.program && pill([f.program, 'violet'], 'award'), f.paused && pill([`Paused to ${f.paused}`, 'amber']), f.listen && pill(['Listening only', 'blue']), f.passes ? pill([`${f.passes} pass`, 'gray']) : '', OFFER.open && OFFER.fam === f.id && pill(['Has an offer', 'amber']), heldOf(f.id) && pill([`${dogById(heldOf(f.id).pup).name} held`, 'violet'])].filter(Boolean).join(''),
+      extra: [f.program && pill([f.program, 'violet'], 'award'), f.paused && pill([`Paused to ${f.paused}`, 'amber']), f.listen && pill([`Only from ${f.listen}`, 'blue']), f.passes ? pill([`${f.passes} pass`, 'gray']) : '', OFFER.open && OFFER.fam === f.id && pill(['Has an offer', 'amber']), heldOf(f.id) && pill([`${dogById(heldOf(f.id).pup).name} held`, 'violet'])].filter(Boolean).join(''),
       s: `${f.pup ? `Took ${f.pup} · ` : ''}Wants ${WANTS[f.wants].toLowerCase()} · ${f.use} · joined ${short(f.joined)}`,
       go: `person:${f.id}`,
     })).join('')}</div></section>`;
@@ -2528,7 +2529,7 @@ S.person = (id) => {
   if (FEAT.invoicing && ((f && !['applied', 'declined'].includes(f.st)) || sale)) t.push([`personsec:${id}|docs`, 'receipt', 'Invoices & receipts', sale ? `${sale.pup} · fee, deposit, payments` : 'The application fee']);
   { const n = taggedTo('person', id).length; t.push([`tagdocs:person|${id}`, 'file-text', 'Documents', n ? `${n} · contracts, applications, proof of payment` : 'None yet']); }
   t.push([`personsec:${id}|history`, 'history', 'History', 'Everything with them, newest first']);
-  const pills = f ? [pill(WL_ST[f.st]), f.program ? pill([f.program, 'violet'], 'award') : '', f.paused ? pill([`Paused to ${f.paused}`, 'amber']) : '', f.listen ? pill([`Listening: ${f.listen}`, 'blue']) : ''].join('')
+  const pills = f ? [pill(WL_ST[f.st]), f.program ? pill([f.program, 'violet'], 'award') : '', f.paused ? pill([`Paused to ${f.paused}`, 'amber']) : '', f.listen ? pill([`Only from ${f.listen}`, 'blue']) : ''].join('')
     : pill([p.t, p.t === 'Care team' ? 'violet' : 'gray']);
   const line = (ic, v) => (v ? `<div class="hub-line">${icon(ic)}${esc(v)}</div>` : '');
   return {
@@ -3018,7 +3019,7 @@ function dogTile(d, k) {
 /* the lists: title, icon, what's in it, and its sections in order (each dog in one) */
 const DOG_LISTS = {
   breeding: { t: 'Breeding dogs', ic: 'heart', items: () => DOGS.filter((d) => isHers(d) && d.status === 'active_breeding'), groups: [['Sires', (d) => d.sex === 'm'], ['Dams', () => true]] },
-  nextgen: { t: 'Next generation', ic: 'sprout', items: () => DOGS.filter(isNextGen), groups: [['From your litters', (d) => !d.bought], ['From outside lines', () => true]] },
+  nextgen: { t: 'Next generation', ic: 'sprout', items: () => DOGS.filter(isNextGen), groups: [['You bred', (d) => !d.bought], ['From outside lines', () => true]] },
   forsale: { t: 'Pups', ic: 'tag', litterSwitch: 1, items: () => DOGS.filter((d) => isForSale(d) || isGoingHome(d)), groups: [['Available', (d) => d.disp === 'available'], ['Undecided', (d) => d.disp === 'undecided'], ['Health hold', (d) => d.disp === 'health_hold'], ['Sold · going home', () => true]] },
   coowns: { t: 'Co-owns & leases', ic: 'heart-handshake', items: () => DOGS.filter((d) => isHers(d) && coOf(d)), groups: [['Co-owns', (d) => coOf(d).kind === 'Co-own'], ['Leases', () => true]] },
   website: { t: 'On your website', ic: 'globe', items: () => DOGS.filter(onSite), groups: [['Breeding dogs', (d) => d.status === 'active_breeding'], ['Puppies', () => true]] },
@@ -3030,6 +3031,8 @@ const DOG_LISTS = {
   outside: { t: 'Outside studs & dams', ic: 'building-2', items: () => DOGS.filter(isOut), groups: [['Studs you’ve used', (d) => outsideStuds().includes(d)], ['In pedigrees only', () => true]], extra: true },
   memory: { t: 'In memory', ic: 'flower-2', items: () => DOGS.filter(isMemory), groups: [['', () => true]] },
 };
+/* what an empty list says; "No dogs match" is only for a search or filter */
+const EMPTY_LIST = { breeding: 'Your sires and dams show here.', nextgen: 'Dogs you’re keeping to breed show here.', forsale: 'Pups you’re placing show here.', coowns: 'Dogs you co-own or lease show here.', website: 'Dogs on your website show here.', stud: 'Males you offer at stud show here.', pastpups: 'Pups who’ve gone home show here.', guardian: 'Dogs in guardian homes show here.', outside: 'Studs and dams from other kennels show here.', memory: 'Dogs you’ve lost are remembered here.' };
 const dogView = () => ui.dogView || 'list';
 /* Pups: by plan, or by litter newest first; the litter then isn't said again on each pup */
 const pupsByLitter = (k) => Boolean(DOG_LISTS[k]?.litterSwitch && ui.pupBy === 'litter');
@@ -3057,7 +3060,7 @@ S.doglist = (k) => {
   return {
     bar: bar(L.t, { action: addBtn('Add dog', add) }),
     body: `${lead}${L.litterSwitch ? `<div class="chips">${[['plan', 'By plan'], ['litter', 'By litter']].map(([v, t]) => `<button type="button" class="chip" data-pupby="${v}" aria-pressed="${(ui.pupBy || 'plan') === v}">${t}</button>`).join('')}</div>` : ''}${filterBar('dogs', { placeholder: 'Search', shown: list.length, total: base.length, view: true })}
-      ${groups.map(sec).join('') || (extra ? '' : '<section class="card"><p class="lede pad">No dogs match.</p></section>')}${extra}
+      ${groups.map(sec).join('') || (extra ? '' : `<section class="card"><p class="lede pad">${base.length ? 'No dogs match.' : EMPTY_LIST[k] || 'Your dogs show here.'}</p></section>`)}${extra}
       ${L.arch ? archLink('dogs', archN) : ''}`,
     filterItems: base,
   };
@@ -4169,7 +4172,7 @@ function saleDogOpts({ avail = false, skip = () => false } = {}) {
 }
 const WHELPED = () => LITTERS.filter((l) => l.whelp);
 const KINDS = [['young', 'Young/future breeding'], ['breeding', 'Current breeding age'], ['outside', 'External dog'], ['other', 'Pet / retired']];
-const KIND_STATUS = { young: 'puppy', breeding: 'active_breeding', outside: 'external_reference', other: 'pet_home' };
+const KIND_STATUS = { young: 'puppy', breeding: 'active_breeding', outside: 'external_reference', other: '' };
 const ADD_PRESET = { bought: { kind: 'young', status: 'puppy', disp: 'keeping', bought: 'yes' }, coown: { kind: 'breeding', status: 'active_breeding', ownership: 'Co-owned', more: 1 }, outside: { kind: 'outside', status: 'external_reference' } };
 /* a birth date on the wrong side of the kennel's breeding age for that sex asks which kind it is */
 const BREED_AGE = { m: 14, f: 11 };
@@ -4206,7 +4209,7 @@ function dogWho(d) {
     ${fIn('name', 'Call name', { req: 1 })}
     ${fIn('reg', 'Registered name')}
     ${fChips('sex', 'Sex', [['f', 'Female'], ['m', 'Male']])}
-    <div class="dates">${fIn('born', 'Date of birth', { type: 'date' })}${d ? fIn('died', 'Date of death', { type: 'date' }) : ''}</div>
+    <div class="dates">${fIn('born', 'Date of birth', { type: 'date' })}</div>
     ${fChips('estimated', '', [['1', 'Birth date estimated']], { toggle: 1 })}
     ${fSel('color', 'Color', ['', ...COLORS.filter((c) => c.kind === 'color').map((c) => c.n)].map((c) => [c, c || 'Not set']), { add: 'Add a color' })}
     ${f.color === '__add' ? `<div class="fbar-top"><label><input id="d-newcolor" placeholder="New color name" autocomplete="off"></label><button type="button" class="fbtn" data-dcolor>Add</button></div>` : ''}
@@ -4270,6 +4273,7 @@ function dogProgram(d) {
   const f = ui.form, own = f.status !== 'external_reference';
   return formCard('In your program', `
     ${d ? fChips('status', 'Status', Object.entries(STATUS).map(([k, [l]]) => [k, l])) : ''}
+    ${d && (f.status === 'deceased' || f.died) ? `<div class="dates">${fIn('died', 'Date of death', { type: 'date' })}</div>` : ''}
     ${f.status === 'puppy' ? fChips('disp', 'Disposition', Object.entries(DISP).map(([k, [l]]) => [k, l])) : ''}
     ${f.status === 'puppy' && !['keeping', 'placed'].includes(f.disp) ? fChips('intreg', 'Intended registration', [['', 'Not set'], ['limited', 'Limited'], ['full', 'Full']]) : ''}
     ${own ? fChips('ownership', 'Ownership', ['Owned', 'Co-owned', ...(FEAT.foster || f.ownership === 'Fostered' ? ['Fostered'] : []), 'Leased', 'Guardian home']) : d ? dogOwnerFields() : ''}
@@ -4301,7 +4305,7 @@ S.adddog = (p) => {
   const f = formFor('adddog:' + (p || ''), () => dogInit(null, mode === 'parent' ? { kind: 'outside', status: 'external_reference', sex: psex } : ADD_PRESET[mode] || {}));
   let body = '';
   if (mode === 'parent') body += `<div class="stub-note">${icon('git-fork')}<span>${psex === 'm' ? 'Sire' : 'Dam'} of ${pedName(child)}</span></div>`;
-  else body += `<section class="card app-card">${fChips('kind', 'Type', KINDS)}<button type="button" class="set-link" data-open="addbreeding:pups">${icon('baby')}Need to add pups?</button></section>`;
+  else body += `<section class="card app-card">${fChips('kind', 'Type', KINDS)}${f.kind === 'other' ? fChips('status', 'Which?', [['pet_home', 'Pet home'], ['retired_breeding', 'Retired']]) : ''}<button type="button" class="set-link" data-open="addbreeding:pups">${icon('baby')}Need to add pups?</button></section>`;
   if (f.kind) {
     body += (f.kind === 'outside' ? formCard('Whose dog is this?', dogOwnerFields()) : dogBought()) + dogWho(null) + dogFamily(null);
     body += f.more ? dogPapers() + (f.kind === 'outside' ? '' : dogProgram(null)) : `<button type="button" class="set-link more-link" data-fc="more|1">${icon('plus')}More fields</button>`;
@@ -5331,7 +5335,7 @@ function wlImpAct(spec) {
 
 S.addfamily = (again) => {
   const prev = again && fam(again);
-  const fm = formFor('addfamily' + (again ? ':' + again : ''), () => ({ who: '', wants: prev?.wants || 'any', use: prev ? prev.use.split(', ') : ['Pet'], ready: READY[0], listen: 'all', fee: 'paid', paid: TODAY, prog: PROGRAMS.find((x) => x.n === prev?.program)?.id || '', ...(again ? { pick: again } : {}) }));
+  const fm = formFor('addfamily' + (again ? ':' + again : ''), () => ({ who: '', wants: prev?.wants || 'any', use: prev ? prev.use.split(', ') : [], ready: '', listen: 'all', fee: 'paid', paid: TODAY, prog: PROGRAMS.find((x) => x.n === prev?.program)?.id || '', ...(again ? { pick: again } : {}) }));
   const m = fm.who === 'new' ? null : fm.pick ? { p: personOf(fm.pick), d: DETAILS[fm.pick] || {} } : knownMatch(fm);
   const mf = m && fam(m.p.id), onList = mf && ['active', 'approved', 'applied'].includes(mf.st);
   const prog = PROGRAMS.find((x) => x.id === fm.prog);
@@ -7017,7 +7021,7 @@ function saleScreen(s, d) {
   ];
   return `<section class="card hub-head">
       <div><button type="button" class="link sale-who" data-open="person:${s.fam}">${esc(f.n)}${icon('chevron-right')}</button></div>
-      <div class="hub-line">${icon('car')}${s.gohomeIso ? `Goes home ${pickupLine(s)}` : 'No go-home date yet'}${pOpen ? '' : ` <button type="button" class="link" data-pact="pickup">${s.gohomeIso ? 'Change' : 'Set'}</button>`}</div>${pForm}</section>
+      <div class="hub-line">${icon('car')}${s.gohomeIso ? `Goes home ${pickupLine(s)}` : noPickup(d)}${pOpen ? '' : ` <button type="button" class="link" data-pact="pickup">${s.gohomeIso ? 'Change' : 'Set'}</button>`}</div>${pForm}</section>
     ${saleStage(s, d)}${tiles(tl)}`;
 }
 
@@ -8616,7 +8620,7 @@ function lineSections(d) {
   const base = `dogsec:${d.id}|`, out = [];
   const others = DOGS.filter((x) => x.id !== d.id);
   const rel = others.map((x) => ({ x, v: relCoef(d.id, x.id), r: relation(x.id, d.id) })).filter((y) => y.v > 0).sort((a, b) => b.v - a.v);
-  out.push([base + 'relatives', 'users', 'Relatives', rel.length ? `${rel.length} in your program · closest ${rel[0].x.name} (${rel[0].r.role.toLowerCase()})` : 'None recorded']);
+  out.push([base + 'relatives', 'users', 'Relatives', rel.length ? `${rel.length} in your program · closest ${rel[0].x.name} (${rel[0].r.role.toLowerCase()})` : PARENTS[d.id] ? 'None in your program' : 'Add parents to see them']);
   const c = carries(d.id), dn = Object.entries(DNA[d.id] || {}).filter(([, v]) => v === 'Carrier').map(([k]) => k);
   out.push([base + 'genetics', 'dna', 'Genetics', [COLOR_OF[d.id] || 'Color not set', c.length ? `carries ${c.join(', ')}` : '', dn.length ? `${dn.join(', ')} carrier` : ''].filter(Boolean).join(' · ')]);
   if (FEAT.lineTools) {
@@ -8939,9 +8943,9 @@ function typeSetupBody() {
 /* ================= D28: Home follows the kennel's stage ================= */
 /* the prototype bar's Stage, Connected and Website controls; the app reads all three from her records */
 const DEMO = { stage: 'picks', conn: 'cloud', site: 1, turns: 0 };
-const HOME_STAGES = { between: ['Between litters', 'gray'], planning: ['Planning', 'blue'], expecting: ['Expecting', 'blue'], newborns: ['Newborns', 'green'], picks: ['Picks open', 'amber'], gohome: ['Going home', 'amber'], after: ['After go-home', 'gray'] };
-const STAGE_RANK = ['gohome', 'picks', 'newborns', 'expecting', 'planning', 'between', 'after'];
-const STAGE_WHO = { between: '', planning: 'Juniper × Gunnar', expecting: 'Clover × Titan', newborns: 'Willow × Ash', picks: 'Willow × Ash', gohome: 'Willow × Ash', after: 'Willow × Ash' };
+const HOME_STAGES = { between: ['Between litters', 'gray'], planning: ['Planning', 'blue'], bred: ['Bred', 'violet'], expecting: ['Expecting', 'blue'], newborns: ['Newborns', 'green'], picks: ['Picks open', 'amber'], gohome: ['Going home', 'amber'], after: ['After go-home', 'gray'] };
+const STAGE_RANK = ['gohome', 'picks', 'newborns', 'expecting', 'bred', 'planning', 'between', 'after'];
+const STAGE_WHO = { between: '', planning: 'Juniper × Gunnar', bred: 'Juniper × Gunnar', expecting: 'Clover × Titan', newborns: 'Willow × Ash', picks: 'Willow × Ash', gohome: 'Willow × Ash', after: 'Willow × Ash' };
 /* each open litter or planned pairing is at one stage, read from its dates and its pups */
 function homeStage(l) {
   if (l.status[0] === 'Closed') return null;
@@ -8954,7 +8958,7 @@ function homeStage(l) {
 function kennelStages() {
   if (DEMO.stage !== 'all') return [{ k: DEMO.stage, who: STAGE_WHO[DEMO.stage] }];
   const out = LITTERS.map((l) => ({ k: homeStage(l), who: litterName(l) })).filter((x) => x.k);
-  PAIRINGS.filter((p) => p.status[0] === 'Planned').forEach((p) => out.push({ k: 'planning', who: `${p.dam} × ${p.sire}` }));
+  PAIRINGS.filter((p) => ['Planned', 'Bred'].includes(p.status[0])).forEach((p) => out.push({ k: p.status[0] === 'Bred' ? 'bred' : 'planning', who: `${p.dam} × ${p.sire}` }));
   return (out.length ? out : [{ k: 'between', who: '' }]).sort((a, b) => STAGE_RANK.indexOf(a.k) - STAGE_RANK.indexOf(b.k));
 }
 const stageLine = () => kennelStages().map((x) => `${x.who ? esc(x.who) + ' · ' : ''}${HOME_STAGES[x.k][0].toLowerCase()}`).join(' · ');
@@ -8965,8 +8969,9 @@ function stageTiles(k) {
   const T = {
     between: [['flame', 'Heat watch', 'Juniper is next', 'dog:juniper'], ['git-fork', 'Pair check', 'Juniper × Gunnar', 'lines'], ['stethoscope', 'Health tests', '2 due this month', 'dogs']],
     planning: [['git-fork', 'Pair check', 'Juniper × Gunnar', 'lines'], ['flame', 'Heat log', 'Juniper is next', 'dog:juniper']],
+    bred: [['baby', `Day ${days('2026-11-12', TODAY)} of 63`, 'Juniper', 'pairing:jg']],
     expecting: ct ? [['baby', `Day ${days(ct.bred, TODAY)} of 63`, 'Clover', 'litter:ct'], ['clipboard-list', 'Whelping prep', 'Box set-up Dec 1', 'litter:ct']] : [],
-    newborns: [['scale', 'Weigh puppies', `Last weighed ${weighedOn}`, 'littersec:wa|care'], ['baby', 'Births', '6 alive · 1 lost', 'littersec:wa|puppies']],
+    newborns: [['scale', 'Weigh puppies', `Last weighed ${weighedOn}`, 'litcare:wa|weigh'], ['baby', 'Births', '6 alive · 1 lost', 'littersec:wa|births']],
     picks: [FEAT.waitlist && ['list-ordered', 'Picks', OFFER.open ? `${fam(OFFER.fam).n.replace(' family', '')}’s turn` : HELDS.length ? `${dogById(HELDS[0].pup).name} held · no open turn` : 'No open turn', 'wlpicks:wa'], FEAT.waitlistOnline ? ['clock', 'Offers', '1 waiting on an answer', 'wloffer'] : ['send', 'Picks update', 'Send to families', 'sharing'], ['wallet', 'Deposits', `${SALES.length} of 6 in`, 'sales']],
     gohome: [['car', 'Go-home', '3 pups', 'littersec:wa|gohome'], due.length && ['wallet', 'Balances due', `${money(sum(due.map((s) => saleTotal(s) - s.paid)))} · ${due.length} families`, 'sales'], FEAT.contracts && ['file-pen-line', 'Contracts', '1 to sign', 'contracts']],
     after: [FEAT.portal ? ['globe', 'Puppy portal', 'Send the 2-week update', 'website'] : ['heart', 'Furever', 'Send the 2-week update', 'stub:furever'], ['coins', 'Litter P&L', 'Willow × Ash', 'stub:Litter P&L']],
@@ -9491,6 +9496,7 @@ S.profile = () => {
    the sample over, so edits made in one scene don't carry into the next. */
 const PUP_STAGES = ['newborns', 'picks', 'gohome', 'after'];
 const WA = { in: PUP_STAGES };
+const JG_BRED = { status: ['Bred', 'violet'], s: 'Bred Nov 12 · due about Jan 14', bred: '2026-11-12', due: '2027-01-14' };
 const SCENE_TAGS = [
   [DOGS, (r) => r.id, {
     fern: { in: PUP_STAGES, by: { newborns: { disp: 'undecided' }, picks: { disp: 'available' } } },
@@ -9506,7 +9512,7 @@ const SCENE_TAGS = [
     ct: { in: ['expecting'] },
     dg: { feat: 'foster' },
   }],
-  [PAIRINGS, (r) => r.id, { jg: { in: ['planning', 'between', 'expecting'], by: { expecting: { status: ['Bred', 'violet'], s: 'Bred Nov 12 · due about Jan 14', bred: '2026-11-12', due: '2027-01-14' } } }, ct: { in: ['expecting'] }, wa: WA }],
+  [PAIRINGS, (r) => r.id, { jg: { in: ['planning', 'between', 'bred', 'expecting'], by: { bred: JG_BRED, expecting: JG_BRED } }, ct: { in: ['expecting'] }, wa: WA }],
   [SALES, (r) => r.pup, {
     Hazel: { in: ['picks', 'gohome', 'after'], by: { after: (r) => ({ paid: saleTotal(r) }) } },
     Poppy: { in: ['picks', 'gohome', 'after'] },
@@ -10060,7 +10066,7 @@ function dogSave(spec) {
   const like = outside() && dogOwnerAsks();
   if (still(() => [
     ...(outside() && !f.owner ? [['owner', 'Who owns this dog? Pick them, or add a new contact.']] : outside() && f.owner === '__add' && !hasText(f.ownName) ? [['ownName', 'Type the owner’s name.']] : []),
-    ...(hasText(f.name) ? [] : [['name', 'Add the call name']]), ...(f.sex ? [] : [['sex', 'Pick the sex']]),
+    ...(hasText(f.name) ? [] : [['name', 'Add the call name']]), ...(f.sex ? [] : [['sex', 'Pick the sex']]), ...(mode === 'new' && f.kind === 'other' && !f.status ? [['status', 'Pick pet home or retired']] : []),
     ...(pmode === 'bringin' && dogById(mode)?.ped ? [['ownership', 'Pick the ownership'], ['status', 'Pick the status']].filter(([k]) => !f[k]) : [])
   ])) return;
   if (like) { render(); document.querySelector('[data-fselopen="f:owner"]')?.scrollIntoView({ block: 'center' }); return; }
@@ -10242,7 +10248,7 @@ function familySave() {
   const entry = f || { id, n };
   if (f && f.pup) entry.before = `Took ${f.pup}`;
   if (f) (f.runs ||= []).push({ on: TODAY, before: f.pup ? `Took ${f.pup}` : WL_ST[f.st][0] });
-  Object.assign(entry, { st: paid ? 'active' : 'approved', joined: TODAY, wants: fm.wants, use: (fm.use || []).join(', ') || 'Pet', passes: 0, from: fm.from || '' });
+  Object.assign(entry, { st: paid ? 'active' : 'approved', joined: TODAY, wants: fm.wants, use: (fm.use || []).join(', ') || 'Not asked yet', passes: 0, from: fm.from || '' });
   delete entry.paused;
   if (prog) entry.program = prog.n; else delete entry.program;
   const ld = fm.listen === 'some' ? [fm.ldam && pedName(fm.ldam), fm.lsire && pedName(fm.lsire)].filter(Boolean).join(' or ') : '';
@@ -10323,11 +10329,13 @@ const dangerRow = (attr, t, s = '') => `<section class="card big-rows danger"><d
 
 /* ---------- a dog: a puppy's plan is its stage ---------- */
 const DISP_TONE = { undecided: 'amber', available: 'blue', keeping: 'green', placed: 'green', health_hold: 'amber' };
+/* no pickup booked: the litter's ready date, never shown as the pickup */
+const noPickup = (d) => { const r = LITTERS.find((l) => l.id === d.litter)?.ready; return r ? `Ready ${short(r)} · pickup not set` : 'Pickup not set'; };
 function dogStage(d) {
   if (d.status === 'deceased') return stageBar({ key: 'dog', tone: 'gray', label: 'Deceased', line: d.died ? fmt(d.died) : '' });
   if (d.status !== 'puppy') return '';
   const disp = d.disp || 'undecided', sale = SALES.find((s) => s.pup === d.name);
-  const line = sale ? `${esc(fam(sale.fam).n)} · ${sale.gohomeIso ? `goes home ${wday(sale.gohomeIso)}` : 'go-home not set'}`
+  const line = sale ? `${esc(fam(sale.fam).n)} · ${sale.gohomeIso ? `goes home ${wday(sale.gohomeIso)}` : noPickup(d).replace(/^R/, 'r')}`
     : { available: 'The waitlist can offer this puppy', keeping: 'Staying in your program', health_hold: 'Not offered until you change it', undecided: 'Not offered yet' }[disp] || '';
   const btns = disp === 'undecided' ? [['Available', `data-hx="disp|${d.id}|available"`], ['Keeping', `data-hx="disp|${d.id}|keeping"`]]
     : disp === 'available' && !sale ? [['Add sale', `data-open="addsale:${d.id}"`, 'plus']] : [];
@@ -10434,9 +10442,9 @@ S.pairing = (id) => {
   hubSeed();
   const p = pairById(id) || PAIRINGS[0], [sid, did] = pairIds(p), l = pairLitter(p), w = sid && did ? pairWarnings(sid, did) : [], be = breedEvents(p);
   const t = [
-    [`pairingsec:${p.id}|details`, 'id-card', 'Details', `${esc(p.method || 'Natural')}${p.status[0] === 'Planned' ? (p.plan ? ` · about ${short(p.plan)}` : ' · date not set') : p.bred ? ` · bred ${short(p.bred)}` : ''}`],
-    ...(sid && did && !w.length ? [[`pair:${sid}|${did}`, 'git-compare', 'Pairing check', `COI ${pct(kin(sid, did))} · no warnings`]] : []),
-    [`pairingsec:${p.id}|breeding`, 'heart', 'Breeding', be.length ? `${be.length} event${be.length > 1 ? 's' : ''} · last ${short(be[0].d)}` : 'Nothing logged yet'],
+    [`pairingsec:${p.id}|details`, 'id-card', 'Details', esc(p.method || 'Natural')],
+    ...(sid && did && !w.length ? [[`pair:${sid}|${did}`, 'git-compare', 'Pairing check', kin(sid, did) || (PARENTS[sid] && PARENTS[did]) ? `COI ${pct(kin(sid, did))} · no warnings` : 'Not enough pedigree yet']] : []),
+    [`pairingsec:${p.id}|breeding`, 'heart', 'Breeding', be.length ? `${be.length} event${be.length > 1 ? 's' : ''} · last ${short(be[0].d)}` : p.status[0] === 'Planned' ? 'Nothing logged yet' : 'No tests or other events yet'],
     ...(l ? [[`litter:${l.id}`, 'paw-print', 'Litter', `${l.status[0]}${l.whelp ? litPupN(l) : l.due ? ` · due ${short(l.due)}` : ''}`]] : []),
     ...(FEAT.studServices ? pairStud(p).map(([k, b]) => [`studbook:${k}`, 'concierge-bell', 'Stud service', `${studRole(b) === 'dam' ? 'Your dam' : 'Your stud'} · ${STUD_ST[b.st][0].toLowerCase()}`]) : []),
     [`pairingsec:${p.id}|expenses`, 'receipt', 'Expenses', pairSpent(p).length ? `${money(sum(pairSpent(p).map((e) => e.amt)))} so far` : 'None yet'],
@@ -10453,7 +10461,7 @@ S.pairingsec = (q) => {
     const mine = PAIR_EVENTS[id] || [], gone = mine.filter((e) => e.arch).length, evs = breedEvents(p, ui.pAct === 'pairarch'), more = gone ? `<button type="button" class="set-link" data-pact="pairarch">${icon('folder')}${ui.pAct === 'pairarch' ? 'Hide archived events' : `Show ${plural(gone, 'archived event')}`}</button>` : '';
     return { bar: bar('Breeding', { sub, action: addBtn('Add', `addevent:pairing|${id}`) }),
       body: `${evs.length ? `<p class="lede">This pairing’s events, and ${esc(p.dam)}’s heat, progesterone, breedings and ultrasounds around it. Tap one to change it.</p>${timeline(evs, (e) => (mine.includes(e) ? `editevent:pairing|${id}|${mine.indexOf(e)}` : `editevent:dog|${did}|${EVENTS[did].indexOf(e)}`))}`
-        : empty('heart', `Nothing logged yet. ${esc(p.dam)}’s heat, progesterone tests and breedings show here.`, 'Add event', `addevent:pairing|${id}`)}${more}` };
+        : empty('heart', `${p.status[0] === 'Planned' ? 'Nothing logged yet' : 'No tests or other events yet'}. ${esc(p.dam)}’s heat, progesterone tests and breedings show here.`, 'Add event', `addevent:pairing|${id}`)}${more}` };
   }
   if (k === 'expenses') {
     const ex = pairSpent(p);
@@ -10523,7 +10531,7 @@ function saleStage(s, d) {
     line = `${money(stm.remaining)} to go${stm.next?.date ? ` · due ${short(stm.next.date)}` : ''}`; btns = [pay('Record a payment')];
     if (s.gohomeIso && s.gohomeIso <= TODAY) btns.push(deliver);
     tone = ['Overdue', 'Due soon'].includes(stm.next?.state[0]) ? 'amber' : 'blue';
-  } else if (st === 'paid_in_full') { line = s.gohomeIso ? `Goes home ${wday(s.gohomeIso)}` : 'Go-home not set'; btns = [deliver]; }
+  } else if (st === 'paid_in_full') { line = s.gohomeIso ? `Goes home ${wday(s.gohomeIso)}` : noPickup(d); btns = [deliver]; }
   else if (st === 'delivered') line = s.delivered ? `Went home ${wday(s.delivered)}` : 'Went home';
   else line = s.endNote ? esc(s.endNote) : 'Ended';
   const picks = SALE_STAGES.slice(0, 4).map(([v, t]) => [v, t, v === st, v === 'delivered' ? 'data-pact="deliver"' : `data-hx="salest|${esc(s.pup)}|${v}"`]);

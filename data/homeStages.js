@@ -8,17 +8,20 @@
 // built (D37); a stage tile with nowhere to go yet isn't drawn, and its slot falls back to a
 // steady tile. Tiles never repeat a tab (tabs carry their own counts).
 
-// The prototype's HOME_STAGES: [label, pill tone], and STAGE_RANK: most urgent first.
+import { readyDateOf } from './goHome.js';
+
+// The prototype's HOME_STAGES, with Bred until she's confirmed pregnant: [label, pill tone], and STAGE_RANK: most urgent first.
 export const HOME_STAGES = {
   between: ['Between litters', 'gray'],
   planning: ['Planning', 'blue'],
+  bred: ['Bred', 'violet'],
   expecting: ['Expecting', 'blue'],
   newborns: ['Newborns', 'green'],
   picks: ['Picks open', 'amber'],
   gohome: ['Going home', 'amber'],
   after: ['After go-home', 'gray'],
 };
-export const STAGE_RANK = ['gohome', 'picks', 'newborns', 'expecting', 'planning', 'between', 'after'];
+export const STAGE_RANK = ['gohome', 'picks', 'newborns', 'expecting', 'bred', 'planning', 'between', 'after'];
 
 // Pups are newborns for their first three weeks (D28's table).
 export const NEWBORN_DAYS = 21;
@@ -53,16 +56,21 @@ export function pairName(rec, dogsById) {
  *   pickups   go-home (placement) events dated today or later, for any dog
  *   waitlist  whether the waitlist is on: with it, picks open on `picks_opened_date`;
  *             without it, pups past three weeks are simply for sale (the prototype's default)
+ *   pairing   its pairing: an expected litter reads Bred until she's confirmed pregnant
+ * Pups with every plan settled stay Newborns until they're old enough to go home.
  */
-export function litterStage(litter, { pups = [], pickups = [], today, waitlist = true }) {
+export function litterStage(litter, { pups = [], pickups = [], today, waitlist = true, pairing = null }) {
   if (!litter || litter.is_archived || litter.status === 'closed') return null;
   const whelp = ymd(litter.whelp_date);
-  if (litter.status === 'expected' || !whelp || whelp > today) return 'expecting';
+  if (litter.status === 'expected' || !whelp || whelp > today) return pairing?.status === 'bred' ? 'bred' : 'expecting';
   const ids = new Set(pups.map((p) => p.id));
   if (pickups.some((e) => e.subject_type === 'dog' && ids.has(e.subject_id))) return 'gohome';
   if (daysBetween(whelp, today) > STAGE_MAX_DAYS) return null;
   const settled = pups.length && pups.every((p) => p.status !== 'puppy' || ['placed', 'keeping'].includes(p.disposition));
-  if (settled || litter.status === 'sold') return 'after';
+  if (settled || litter.status === 'sold') {
+    const here = pups.some((p) => p.status === 'puppy');
+    return here && today < readyDateOf(litter) ? 'newborns' : 'after';
+  }
   if (daysBetween(whelp, today) < NEWBORN_DAYS) return 'newborns';
   if (!waitlist || ymd(litter.picks_opened_date)) return 'picks';
   return 'newborns';
@@ -76,16 +84,18 @@ export function kennelStages({ litters = [], pairings = [], dogs = [], pickups =
   const dogsById = new Map(dogs.map((d) => [d.id, d]));
   const out = [];
   const withLitter = new Set();
+  const pairingById = new Map(pairings.map((p) => [p.id, p]));
   for (const l of litters) {
     if (l.pairing_id) withLitter.add(l.pairing_id);
     const pups = dogs.filter((d) => d.litter_id === l.id && !d.is_archived);
-    const k = litterStage(l, { pups, pickups, today, waitlist });
-    if (k) out.push({ k, who: pairName(l, dogsById), litter: l });
+    const pairing = pairingById.get(l.pairing_id) || null;
+    const k = litterStage(l, { pups, pickups, today, waitlist, pairing });
+    if (k) out.push({ k, who: pairName(l, dogsById), litter: l, ...(pairing ? { pairing } : {}) });
   }
   for (const p of pairings) {
     if (p.is_archived || withLitter.has(p.id)) continue;
     if (p.status === 'planned') out.push({ k: 'planning', who: pairName(p, dogsById), pairing: p });
-    else if (['bred', 'confirmed_pregnant'].includes(p.status)) out.push({ k: 'expecting', who: pairName(p, dogsById), pairing: p });
+    else if (['bred', 'confirmed_pregnant'].includes(p.status)) out.push({ k: p.status === 'bred' ? 'bred' : 'expecting', who: pairName(p, dogsById), pairing: p });
   }
   if (!out.length) return [{ k: 'between', who: '' }];
   return out.sort((a, b) => STAGE_RANK.indexOf(a.k) - STAGE_RANK.indexOf(b.k));
@@ -93,6 +103,17 @@ export function kennelStages({ litters = [], pairings = [], dogs = [], pickups =
 
 /** The pills under Today: "Willow × Ash · Picks open". → [{ label, tone }] */
 export const stagePills = (stages) => stages.map((s) => ({ label: `${s.who ? `${s.who} · ` : ''}${HOME_STAGES[s.k][0]}`, tone: HOME_STAGES[s.k][1] }));
+
+/**
+ * When a litter's pups were last weighed, from each pup's latest weighing ('' for none):
+ * "Last weighed Nov 25" when all were that day, else "1 of 4 weighed today"; '' with none.
+ */
+export function weighedLine(dates, today, say = shortDate) {
+  const last = dates.filter(Boolean).sort().pop();
+  if (!last) return '';
+  const n = dates.filter((d) => d === last).length, when = last === today ? 'today' : say(last);
+  return n < dates.length ? `${n} of ${dates.length} weighed ${when}` : `Last weighed ${when}`;
+}
 
 // --- the tiles ---------------------------------------------------------------------------
 // A tile: { key, icon, title, sub, href } (href relative to pages/).
@@ -126,7 +147,8 @@ export function stageTiles(k, entries, ctx) {
     } else {
       out.push({ key: 'heat', icon: 'flame', title: 'Heat log', sub: plural(entries.length, 'pairing') + ' planned', href: 'breeding.html?tab=active' });
     }
-  } else if (k === 'expecting') {
+  } else if (k === 'expecting' || k === 'bred') {
+    const word = HOME_STAGES[k][0];
     const e = one;
     if (e) {
       const rec = e.litter || e.pairing;
@@ -137,18 +159,25 @@ export function stageTiles(k, entries, ctx) {
       const dam = dogsById.get(rec.dam_id)?.call_name || '—';
       out.push({
         key: 'countdown', icon: 'baby',
-        title: day != null && day >= 0 && day <= GESTATION_DAYS + 7 ? `Day ${day} of ${GESTATION_DAYS}` : 'Expecting',
+        title: day != null && day >= 0 && day <= GESTATION_DAYS + 7 ? `Day ${day} of ${GESTATION_DAYS}` : word,
         sub: `${dam}${due && !told(`due:${e.litter?.id}`, `due:${pairing?.id}`) ? ` · due ${shortDate(due)}` : ''}`,
         href: e.litter ? litterHref(e.litter) : `pairing.html?id=${encodeURIComponent(pairing.id)}`,
       });
     } else {
-      out.push({ key: 'countdown', icon: 'baby', title: 'Expecting', sub: plural(entries.length, 'litter'), href: 'breeding.html' });
+      out.push({ key: 'countdown', icon: 'baby', title: word, sub: plural(entries.length, 'litter'), href: 'breeding.html' });
     }
   } else if (k === 'newborns') {
-    const weighed = events.filter((ev) => ev.event_type === 'weight_check' && ev.subject_type === 'dog' && pupIds.has(ev.subject_id) && ymd(ev.event_date) && ev.event_date <= today)
-      .map((ev) => ev.event_date).sort().pop();
-    out.push({ key: 'weigh', icon: 'scale', title: one ? 'Weigh puppies' : many('Weigh puppies'), sub: weighed ? `Last weighed ${shortDate(weighed)}` : 'No weights yet', href: one ? litterHref(one.litter) : 'breeding.html?tab=litters' });
-    if (one) out.push({ key: 'births', icon: 'baby', title: 'Births', sub: `${plural(pups.length, 'pup')} on record`, href: litterHref(one.litter) });
+    const last = new Map();
+    for (const ev of events) {
+      if (ev.event_type !== 'weight_check' || ev.subject_type !== 'dog' || !pupIds.has(ev.subject_id) || !ymd(ev.event_date) || ev.event_date > today) continue;
+      if (!(last.get(ev.subject_id) >= ev.event_date)) last.set(ev.subject_id, ev.event_date);
+    }
+    const here = pups.filter((p) => p.status === 'puppy').map((p) => p.id);
+    const weighed = weighedLine(here.map((id) => last.get(id) || ''), today, shortDate);
+    const at = (s) => (one ? `${litterHref(one.litter)}&s=${s}` : 'breeding.html?tab=litters');
+    out.push({ key: 'weigh', icon: 'scale', title: one ? 'Weigh puppies' : many('Weigh puppies'), sub: weighed || 'No weights yet', href: at('care&k=weigh') });
+    const bornN = Number(one?.litter.puppies_born_total ?? one?.litter.puppies_born_alive) || 0;
+    if (one) out.push({ key: 'births', icon: 'baby', title: 'Births', sub: bornN > pups.length ? `${bornN} born · ${pups.length} added` : `${plural(pups.length, 'pup')} on record`, href: at('births') });
   } else if (k === 'picks') {
     if (flags.waitlist && lits.some((l) => ymd(l.picks_opened_date))) {
       const opened = lits.map((l) => ymd(l.picks_opened_date)).filter(Boolean).sort()[0];

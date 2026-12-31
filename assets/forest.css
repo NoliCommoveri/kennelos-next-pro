@@ -348,6 +348,7 @@ svg.chart .hit:hover, svg.chart .hit.on { fill: var(--surface-2); }
   .tab[aria-current="page"]::after { left: 0; right: auto; top: 9px; bottom: 9px; width: 3px; height: auto; }
   .appbar { padding: 14px 24px; }
   .appbar .brand { display: none; }
+  .appbar .head-icons { margin-left: auto; }
   .screen { padding: 20px 24px 28px; gap: 16px; }
   .screen > * { width: 100%; max-width: 1000px; }
   .tiles { grid-template-columns: repeat(6, 1fr); }

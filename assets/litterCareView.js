@@ -7,7 +7,8 @@
 import { eventRepo } from '../data/eventRepo.js';
 import { expenseRepo } from '../data/expenseRepo.js';
 import { dogRepo, dogName } from '../data/dogRepo.js';
-import { lastWeights, lastWeighedDate, eventOz } from '../data/litterCheckin.js';
+import { lastWeights, eventOz } from '../data/litterCheckin.js';
+import { weighedLine } from '../data/homeStages.js';
 import { CARE_TILES, careWrites, careProblems, careLog, notGaining, fmtOz } from '../data/litterCare.js';
 import { lookOf } from '../data/eventKinds.js';
 import { VACCINE_CHOICES, VACCINE_NEXT_DUE, SCREENING_TESTS, SCREENING_RESULTS } from '../data/vocab.js';
@@ -30,8 +31,9 @@ export async function mountCare(ctx) {
 
 function drawTiles(ctx) {
   const { home, pups, pupEvents, litter: l, today } = ctx.D;
-  const last = lastWeighedDate(lastWeights(pupEvents), home);
-  const sub = (k, t) => (k === 'weigh' ? `Last weighed ${last ? (last === today ? 'today' : ctx.say(last)) : 'not yet'}` : k === 'chip' ? `${home.filter((d) => d.microchip_id).length} of ${home.length} chipped` : t.sub);
+  const weights = lastWeights(pupEvents);
+  const weighed = weighedLine(home.map((d) => weights.get(d.id)?.date || ''), today, ctx.say);
+  const sub = (k, t) => (k === 'weigh' ? weighed || 'Not weighed yet' : k === 'chip' ? `${home.filter((d) => d.microchip_id).length} of ${home.length} chipped` : t.sub);
   const log = careLog(pupEvents).slice(0, 30);
   const who = (g) => { const ids = [...new Set(g.events.map((e) => e.subject_id))]; return ids.length >= pups.length ? `All ${ids.length}` : ids.map((id) => ctx.D.nameOf(id)).join(', '); };
   const more = (g) => {

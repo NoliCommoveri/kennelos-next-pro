@@ -20,7 +20,7 @@ import { CapExceededError } from '../data/repoBase.js';
 import { todayYMD, addDaysToYMD } from '../data/dateUtils.js';
 import { createKinship } from '../data/kinship.js';
 import { pairingWarnings } from '../data/pairingWarnings.js';
-import { pctText } from '../data/dogSections.js';
+import { pctText, pairCoi, NO_PEDIGREE } from '../data/dogSections.js';
 import { plural } from '../data/dogLists.js';
 import { ourRole, ourStudPairingIds } from '../data/studRules.js';
 import { lookOf, summary, whenText } from '../data/eventKinds.js';
@@ -124,10 +124,10 @@ function attention() {
   ];
 }
 function drawHub() {
-  const p = D.pairing;
+  const p = D.pairing, pair = pairCoi(D.kin, p.sire_id, p.dam_id, p.recorded_coi);
   const tiles = P.pairingTiles(p, {
     litters: D.litters, pupsOf, events: D.events, expenses: D.expenses, services: D.services, roleOf: (s) => ourRole(s, D.dogsById),
-    coi: D.coi && !D.warnings.length ? pctText(D.coi.value) : '', fmt: say
+    coi: !pair || D.warnings.length ? '' : pair.known ? `${pair.text} ${pair.from} · no warnings` : pair.text, fmt: say
   });
   paint(`<div id="scope-notice"></div>
     <section class="card hub-head"><div class="hub-line">${dogLink(p.dam_id)} × ${dogLink(p.sire_id)}</div></section>
@@ -197,12 +197,18 @@ function drawDetails() {
 function drawCheck() {
   const p = D.pairing, c = D.coi;
   if (!c) { paint(empty('git-compare', 'Pick both parents to see what a litter of theirs would be.')); return; }
+  const pair = pairCoi(D.kin, p.sire_id, p.dam_id, p.recorded_coi);
+  if (!pair.known) {
+    const bare = [p.dam_id, p.sire_id].filter((id) => !D.kin.hasParents(id));
+    paint(empty('git-compare', `${NO_PEDIGREE}. Add ${bare.map((id) => `${D.nameOf(id) || 'their'}’s`).join(' and ')} parents to see this litter’s COI.`, { btn: 'Add parents', href: `dog.html?id=${enc(bare[0])}&s=pedigree` }));
+    return;
+  }
   const r = D.kin.relationship(p.sire_id, p.dam_id);
   const sire = D.nameOf(p.sire_id), dam = D.nameOf(p.dam_id);
   const rel = r.kind === 'none' ? 'No shared ancestors on record' : r.role ? `${sire} is ${dam}’s ${String(r.role).toLowerCase()}` : `${sire} and ${dam} are related`;
   const pro = editionFlags.lineManagement;
   const gens = c.depth?.complete || 0;
-  const source = c.source === 'recorded' ? `Recorded${p.recorded_coi?.method ? ` (${p.recorded_coi.method})` : ''} · calculated ${pctText(c.calculated)}` : gens > 1 ? `Calculated from ${gens} full generations of pedigree` : 'Calculated from the pedigree on record';
+  const source = c.source === 'recorded' ? `Recorded${p.recorded_coi?.method ? ` (${p.recorded_coi.method})` : ''} · calculated ${pctText(c.calculated)}` : gens > 1 ? `Calculated ${pair.from}, ${gens} full generations` : `Calculated ${pair.from}`;
   const paths = (list) => list.map((x) => (x ? x.split('.').join('’s ') : 'itself')).join(', ');
   const shared = pro ? D.kin.sharedAncestors(p.sire_id, p.dam_id) : [];
   const related = D.kin.relatedness(p.sire_id, p.dam_id);
@@ -227,8 +233,10 @@ function drawBreeding() {
     const n = cost.get(e.id);
     return `<div class="tl-item"><div class="tl-date">${esc(whenText(e))}</div><button type="button" class="card tl-card" data-href="${esc(href)}"><div class="tl-top"><span class="pill ${esc(tone)}">${icon(ic)}${esc(type)}</span><b>${esc(e.title || type)}</b>${e.is_archived ? pill(['Archived', 'gray']) : ''}${pill(DUE[eventDueState(e, D.today)])}${n ? `<span class="cost">$${esc(n.toLocaleString('en-US'))}</span>` : ''}</div>${line ? `<div class="tl-body">${esc(line)}</div>` : ''}</button></div>`;
   };
-  paint(`${list.length ? `<p class="lede">This pairing’s events, and ${esc(dam)}’s heat, progesterone, breedings and ultrasounds around it. Tap one to change it.</p><div class="timeline">${list.map(card).join('')}</div>`
-    : empty('heart', `Nothing logged yet. ${dam}’s heat, progesterone tests and breedings show here.`, { btn: 'Add event', href: `dog-event.html?pairing=${enc(p.id)}` })}
+  const bred = bredOn(p), again = P.againOn(p);
+  const when = !P.isPlanned(p) && bred ? `<section class="card hub-head"><div class="hub-reg">Bred ${esc(say(bred))}${again ? ` and ${esc(say(again))}` : ''}</div></section>` : '';
+  paint(`${when}${list.length ? `<p class="lede">This pairing’s events, and ${esc(dam)}’s heat, progesterone, breedings and ultrasounds around it. Tap one to change it.</p><div class="timeline">${list.map(card).join('')}</div>`
+    : empty('heart', `${when ? 'No tests or other events yet' : 'Nothing logged yet'}. ${dam}’s heat, progesterone tests and breedings show here.`, { btn: 'Add event', href: `dog-event.html?pairing=${enc(p.id)}` })}
     ${gone.length ? `<button type="button" class="set-link" data-archived aria-pressed="${ui.archived}">${icon('folder')}${ui.archived ? 'Hide archived events' : `Show ${plural(gone.length, 'archived event')}`}</button>` : ''}`);
 }
 

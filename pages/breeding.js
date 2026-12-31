@@ -21,9 +21,9 @@ import { todayYMD } from '../data/dateUtils.js';
 import { breedingDogs } from '../data/dogCare.js';
 import { createKinship } from '../data/kinship.js';
 import { pairingWarnings } from '../data/pairingWarnings.js';
-import { pctText, ENDED_PAIRING } from '../data/dogSections.js';
+import { pairCoi, ENDED_PAIRING } from '../data/dogSections.js';
 import {
-  newestLitters, newestPairings, litterCard, pairingLine, pairingPill, activeDams, litterFilterDef, pairingFilterDef, exportTable
+  newestLitters, newestPairings, litterCard, comingLine, pairingLine, pairingPill, activeDams, litterFilterDef, pairingFilterDef, exportTable
 } from '../data/breedingTab.js';
 import { esc, param } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
@@ -131,6 +131,13 @@ function litterHtml(l) {
   return `<button type="button" class="litter" data-href="litter.html?id=${enc(l.id)}"><span class="litter-top"><b>${esc(title)}</b>${l.is_archived ? archPill : pill(c.pill)}${chev}</span><span class="litter-meta">${c.facts.map(([a, b]) => `<div>${esc(a)}<strong>${esc(b)}</strong></div>`).join('')}</span>${c.pct == null || l.is_archived ? '' : `<span class="progress" aria-hidden="true"><span style="width:${c.pct}%"></span></span>`}${c.line ? `<span class="row-s">${esc(c.line)}</span>` : ''}</button>`;
 }
 function drawLitters() {
+  if (!ctx.litters.length) {
+    // A pairing on the way is her next litter: it shows here, not "No litters yet".
+    const coming = newestPairings(ctx.pairings).filter((p) => !p.is_archived && !ENDED_PAIRING.has(p.status) && p.status !== 'whelped');
+    if (coming.length) {
+      return `${rows(coming.map((p) => row({ icon: 'heart-handshake', title: comingLine(p, { name: cross(p), fmt: say }), sub: 'Its litter shows here once it’s added', href: `pairing.html?id=${enc(p.id)}` })))}<button type="button" class="primary-btn" data-href="${ADD}">${icon('plus')}Add breeding</button>`;
+    }
+  }
   if (!ctx.litters.length) return empty('paw-print', 'No litters yet.', { btn: 'Add breeding', href: ADD });
   const { list, link, bar } = listed('litters', newestLitters(ctx.litters));
   return `${bar}<div class="litters-grid">${list.map(litterHtml).join('') || '<p class="lede">No litters match.</p>'}</div>${link}`;
@@ -142,7 +149,7 @@ function pairingHtml(p) {
   const planned = p.status === 'planned' && !p.is_archived;
   if (planned) kin ||= createKinship(ctx.dogs);
   const warns = planned ? pairingWarnings(kin, p.sire_id, p.dam_id, { recordedCoi: p.recorded_coi, nameOf: (id) => ctx.nameOf(id) || 'Unknown' }) : [];
-  const coi = planned && kin.has(p.sire_id) && kin.has(p.dam_id) ? `COI ${pctText(kin.litterCoi(p.sire_id, p.dam_id, { recordedCoi: p.recorded_coi }).value)}` : '';
+  const coi = planned ? pairCoi(kin, p.sire_id, p.dam_id, p.recorded_coi)?.text || '' : '';
   const litter = ctx.litterOf.get(p.id) || null;
   const pups = litter ? Number(litter.puppies_born_alive ?? litter.puppies_born_total) || (ctx.pupsOf.get(litter.id) || []).length : 0;
   return row({

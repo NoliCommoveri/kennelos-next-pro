@@ -1752,7 +1752,7 @@ function renderEdit() {
 
       ${canListen ? `<div class="field field-wide"><h3 style="margin:8px 0 0;">Which litters</h3></div>
       <div class="field"><label>Listening for</label><select id="f-listen_mode">${options(WAITLIST_LISTEN_MODE, e.listen_mode || 'all')}</select>
-        <span class="field-hint">Listen-only families are only offered litters by a sire or out of a dam they picked (or, with "All except", every litter but those). That never costs them their place or counts as a pass.</span></div>
+        <span class="field-hint">Listening only: these families are only offered litters by a sire or out of a dam they picked (or, with "All except", every litter but those). That never costs them their place or counts as a pass.</span></div>
       <div class="field field-wide" id="listen-picks"${(e.listen_mode || 'all') !== 'all' ? '' : ' hidden'}>
         <label>Sires</label><div class="check-group">${checkList(sires, selSires, 'data-sire')}</div>
         <label style="margin-top:8px;">Dams</label><div class="check-group">${checkList(dams, selDams, 'data-dam')}</div>

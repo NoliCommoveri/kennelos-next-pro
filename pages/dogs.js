@@ -16,18 +16,20 @@ import { pairingRepo } from '../data/pairingRepo.js';
 import { saleRepo } from '../data/saleRepo.js';
 import { contactRepo } from '../data/contactRepo.js';
 import { eventRepo } from '../data/eventRepo.js';
+import { kennelRepo } from '../data/kennelRepo.js';
 import { expenseRepo } from '../data/expenseRepo.js';
 import { editionFlags } from '../data/editionConfig.js';
 import { dogInScope, inScopeOnly } from '../data/kennelScope.js';
 import { isReadOnly } from '../data/demoMode.js';
 import { todayYMD } from '../data/dateUtils.js';
 import { descriptor, SEX, DOG_STATUS, EVENT_TYPES, COLLAR_COLOR } from '../data/vocab.js';
-import { dogModel, dogFilterDef, listFromAddress } from '../data/dogLists.js';
+import { dogModel, dogFilterDef, listFromAddress, EMPTY_LIST } from '../data/dogLists.js';
 import { getSharedView, setSharedView, getListGroup, setListGroup } from '../data/listState.js';
 import { breedingDogs, homeDogs, preventativeGaps } from '../data/dogCare.js';
 import { esc, param } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
 import { icon } from '../assets/icon.js';
+import { empty } from '../assets/forestRows.js';
 import { createFilter } from '../assets/filterSheet.js';
 import { redrawAppbar } from '../nav.js';
 
@@ -49,7 +51,7 @@ const HEALTH_TESTS = ['genetic_test', 'breed_specific_test', 'screening_test'];
 
 async function load() {
   const today = todayYMD();
-  const [dogs, litters, pairings, sales, contacts, acquisitions, tests, expenses, studServices, website] = await Promise.all([
+  const [dogs, litters, pairings, sales, contacts, acquisitions, tests, expenses, kennels, studServices, website] = await Promise.all([
     dogRepo.getAll({ includeArchived: true }),
     litterRepo.getAll(),
     pairingRepo.getAll(),
@@ -58,6 +60,7 @@ async function load() {
     eventRepo.getByType('acquisition'),
     Promise.all(HEALTH_TESTS.map((t) => eventRepo.getByType(t))),
     expenseRepo.getAll(),
+    kennelRepo.getAll({ includeArchived: true }),
     editionFlags.studServices ? import('../data/studServiceRepo.js').then((m) => m.studServiceRepo.getAll()) : [],
     websiteLinked()
   ]);
@@ -72,6 +75,7 @@ async function load() {
     acquisitions: acquisitions.map((e) => { const c = costOf(e.id); return c ? { ...e, cost: c } : e; }),
     testedIds: new Set(tests.flat().filter((e) => e.subject_type === 'dog').map((e) => e.subject_id)),
     contacts,
+    kennels,
     websiteLinked: website,
     studServicesOn: editionFlags.studServices
   };
@@ -144,6 +148,7 @@ function drawList(model, k, data) {
     : st.showArchived ? `<button type="button" class="set-link" data-arch="hide">${icon('folder')}Hide archived</button>`
       : archN ? `<button type="button" class="set-link" data-arch="show">${icon('folder')}${archN} archived · Show them</button>` : '';
   const groupBy = L.litterSwitch ? `<div class="chips">${[['plan', 'By plan'], ['litter', 'By litter']].map(([v, t]) => `<button type="button" class="chip" data-pupby="${v}" aria-pressed="${byLitter(model, k) === (v === 'litter')}">${t}</button>`).join('')}</div>` : '';
+  if (!totalN && !archLink && !extra) { paint(empty(L.icon, EMPTY_LIST[k])); return; }
   paint(`${lede ? `<p class="lede">${esc(lede)}</p>` : ''}${groupBy}${filter.barHtml({ shown: list.length, total: totalN })}
       ${groups.map(sec).join('') || (extra ? '' : '<section class="card"><p class="lede pad">No dogs match.</p></section>')}${extra}
       ${archLink}`);

@@ -138,6 +138,7 @@ i[data-lucide], svg.lucide { width: 18px; height: 18px; flex: none; }
   .tab[aria-current="page"]::after { left: 0; right: auto; top: 9px; bottom: 9px; width: 3px; height: auto; }
   .appbar { padding: 14px 24px; }
   .appbar .brand { display: none; }
+  .appbar .head-icons { margin-left: auto; }
   .screen { padding: 20px 24px 28px; gap: 16px; }
   .screen > * { width: 100%; max-width: 1000px; }
 }

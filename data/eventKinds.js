@@ -77,10 +77,15 @@ const optLabel = (f, v) => {
 /** A card's line: its details as "Label: value", the contact, then the notes. */
 export function summary(ev, contactName = '') {
   const typeDef = descriptor(EVENT_TYPES, ev.event_type);
+  // A weight reads as one: "1 lb 4 oz".
+  const lbs = Number(ev.details?.weight_lbs) || 0, oz = Number(ev.details?.weight_oz) || 0;
+  const weight = ev.event_type === 'weight_check' && (lbs || oz) ? [lbs ? `${lbs} lb` : '', oz ? `${oz} oz` : ''].filter(Boolean).join(' ') : '';
   const parts = (typeDef.fields || [])
+    .filter((f) => !(weight && ['weight_lbs', 'weight_oz'].includes(f.key)))
     .filter((f) => ev.details?.[f.key] != null && ev.details[f.key] !== '')
     .filter((f) => !(f.contactFallback && ev.related_contact_id))
     .map((f) => `${f.label}: ${f.type === 'date' ? fmt(ev.details[f.key]) : optLabel(f, ev.details[f.key])}`);
+  if (weight) parts.unshift(weight);
   if (contactName) parts.push(`${typeof typeDef.relatedContact === 'string' ? typeDef.relatedContact : 'With'}: ${contactName}`);
   if (ev.notes) parts.push(ev.notes);
   return parts.join(' · ');

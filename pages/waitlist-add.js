@@ -72,7 +72,7 @@ function draw() {
   const card = (inner) => `<section class="card app-card">${inner}</section>`;
   const rest = `${card(`${kit.fChips('sex', 'Sex', [['female', 'Female'], ['male', 'Male'], ['any', 'Either']])}
       ${breeds.length > 1 ? `<div class="form-stack">${kit.fSel('breed', 'Breed', [['', 'Any'], ...breeds])}</div>` : ''}
-      ${kit.fChips('use', 'Purpose', Object.entries(W.USE), { multi: true })}${kit.fChips('ready', 'Timing', WAITLIST_READY_TIMING.map((t) => [t.value, t.label]))}`)}
+      ${kit.fChips('use', 'Purpose', Object.entries(W.USE), { multi: true })}${kit.fChips('ready', 'Timing', WAITLIST_READY_TIMING.map((t) => [t.value, t.label]), { toggle: true })}`)}
     ${card(`${kit.fChips('listen', 'Litters', [['all', 'Any'], ['some', 'Specific dams or sires']])}
       ${form.listen === 'some' ? `<div class="form-stack">${kit.fSel('dam', 'Dam', [['', 'Any dam'], ...parents.dams.map((d) => [d.id, d.call_name || 'Unnamed'])])}${kit.fSel('sire', 'Sire', [['', 'Any sire'], ...parents.sires.map((d) => [d.id, d.call_name || 'Unnamed'])])}</div>` : ''}`)}
     ${card(`${ctx.programs.size ? kit.fChips('program', 'Program', [['', 'None'], ...[...ctx.programs.values()].filter((x) => !x.is_archived).map((x) => [x.id, x.name])]) : ''}

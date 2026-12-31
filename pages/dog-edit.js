@@ -50,7 +50,7 @@ import { collarLabel } from '../data/collarColor.js';
 import { priceForRegistrationChange, depositForRegistrationChange } from '../data/saleDefaults.js';
 import {
   blankDog, draftFrom, kindChoices, applyKind, kindOf, ageMismatch, moveToKind, canAskBought, statusChoices, ownershipChoices, sexChoices,
-  dispositionChoices, registrationChoices, testsShownChoices, candidateFrom, formWarnings, fromLitter, OWNER_REQUIRED, dogProblems
+  dispositionChoices, registrationChoices, testsShownChoices, candidateFrom, formWarnings, fromLitter, OWNER_REQUIRED, OTHER_STATUSES, dogProblems
 } from '../data/dogForm.js';
 import { NEW, kennelOfOwner, ownerProblems, ownerQuestions, saveDogWithOwner } from '../data/dogOwner.js';
 import { esc, param, fmtMoney, confirmModal } from '../assets/ui.js';
@@ -144,6 +144,9 @@ function litterChoices() {
 }
 const kennelChoices = (ownOnly, none) => [['', none], ...ctx.kennels.filter((k) => (!ownOnly || k.is_own_kennel) && (!k.is_archived || k.id === draft.kennel_id || k.id === draft.breeder_kennel_id)).map((k) => [k.id, `${k.kennel_name}${k.is_own_kennel ? ' · your kennel' : ''}`])];
 
+// The dates Who asks: a death date is with Status, but a pedigree-only dog has no Status.
+const whoDates = () => (ctx.mode === 'edit' && isPedigreeOnlyEdit() ? ['date_of_birth', 'date_of_death'] : ['date_of_birth']);
+
 // --- the groups ---------------------------------------------------------------------------
 function whoCard() {
   const req = !isPedigreeOnlyEdit();
@@ -153,8 +156,8 @@ function whoCard() {
     ${fIn('call_name', 'Call name', { required: req, hint: req ? '' : 'Optional for a pedigree-only dog: its registered name shows instead.' })}
     ${fIn('registered_name', 'Registered name')}
     <div class="f-group"><div class="group-label">Sex <span class="req" aria-label="required">*</span></div>${kit.fSeg('sex', sexChoices(), 'Sex')}${kit.note('sex')}</div>
-    <div class="dates">${fIn('date_of_birth', 'Date of birth', { type: 'date', max: todayYMD() })}${ctx.mode === 'edit' ? fIn('date_of_death', 'Date of death', { type: 'date' }) : ''}</div>
-    ${['date_of_birth', 'date_of_death'].some((k) => draft[k]) ? `<span>${['date_of_birth', 'date_of_death'].filter((k) => draft[k]).map((k) => `<button type="button" class="link" data-clear-date="${k}">Clear ${k === 'date_of_birth' ? 'birth date' : 'date of death'}</button>`).join(' · ')}</span>` : ''}
+    <div class="dates">${fIn('date_of_birth', 'Date of birth', { type: 'date', max: todayYMD() })}${ctx.mode === 'edit' && isPedigreeOnlyEdit() ? fIn('date_of_death', 'Date of death', { type: 'date' }) : ''}</div>
+    ${whoDates().some((k) => draft[k]) ? `<span>${whoDates().filter((k) => draft[k]).map((k) => `<button type="button" class="link" data-clear-date="${k}">Clear ${k === 'date_of_birth' ? 'birth date' : 'date of death'}</button>`).join(' · ')}</span>` : ''}
     ${fChips('dob_is_estimated', '', [['true', 'Birth date estimated']], { toggle: true })}
     ${fIn('color_markings', 'Color / markings')}
     ${collar ? `${fChips('collar_color', 'Collar', COLLAR_COLOR.map((c) => [c.value, c.label]), { toggle: true })}${clash ? `<p class="f-note">${icon('info')}<span>${esc(nameOf(clash))} already wears ${esc(collarLabel(draft.collar_color))}.</span></p>` : ''}` : ''}
@@ -254,7 +257,8 @@ function programCard() {
   const coChips = (draft.co_owner_contact_ids || []).map((id) => `<button type="button" class="chip" data-co-remove="${esc(id)}" aria-pressed="true">${esc(ctx.contactsById.get(id)?.name || 'A contact')} ${icon('x')}</button>`).join('');
   const offered = (draft.co_owner_contact_ids || []);
   return formCard('In your program', `
-    ${ctx.mode === 'edit' || ui.more || ctx.bringIn ? fChips('status', 'Status', statusChoices(editionFlags, draft.status)) : ''}
+    ${ctx.mode === 'edit' || ctx.bringIn || (ui.more && ui.kind !== 'other') ? fChips('status', 'Status', statusChoices(editionFlags, draft.status)) : ''}
+    ${ctx.mode === 'edit' && (draft.status === 'deceased' || draft.date_of_death) ? `<div class="dates">${fIn('date_of_death', 'Date of death', { type: 'date' })}</div>${draft.date_of_death ? '<span><button type="button" class="link" data-clear-date="date_of_death">Clear date of death</button></span>' : ''}` : ''}
     ${puppy ? fChips('disposition', 'Plan', dispositionChoices()) : ''}
     ${puppy && draft.disposition !== 'keeping' ? fChips('intended_registration', 'Intended registration', registrationChoices().slice(1), { toggle: true }) : ''}
     ${fChips('ownership_type', 'Ownership', ownershipChoices(editionFlags, draft.ownership_type))}
@@ -305,7 +309,7 @@ function draw() {
   let body = '';
   if (isNew && ctx.cap) body += `<div class="stub-note">${icon('dog')}<span>${esc(`${ctx.cap.current} of ${ctx.cap.cap} dogs in your plan`)}</span></div>`;
   if (ctx.bringIn) body += `<div class="stub-note">${icon('house-plus')}<span>Choose an ownership and status to make ${esc(nameOf(ctx.original))} one of your dogs.</span></div>`;
-  if (isNew) body += `<section class="card app-card">${fChips('_kind', 'Type', kindChoices(editionFlags))}${ctx.pickServiceId ? '' : `<button type="button" class="set-link" data-href="breeding-add.html?pups=1">${icon('baby')}Need to add pups?</button>`}</section>`;
+  if (isNew) body += `<section class="card app-card">${fChips('_kind', 'Type', kindChoices(editionFlags))}${ui.kind === 'other' ? fChips('status', 'Which?', OTHER_STATUSES) : ''}${ctx.pickServiceId ? '' : `<button type="button" class="set-link" data-href="breeding-add.html?pups=1">${icon('baby')}Need to add pups?</button>`}</section>`;
   if (!isNew || ui.kind) {
     body += whoseCard() + boughtCard() + whoCard() + parentsCard();
     body += warningsHtml();
@@ -537,7 +541,7 @@ async function doSave() {
   if (isReadOnly()) { toast(`${readOnlyWhy()}: nothing is saved`); return; }
   // A person or kennel that looks like one she has, asked beside the field.
   ui.asks = isPedigreeOnlyEdit() ? {} : ownerQuestions(draft, { typed: ui.typed, contacts: ctx.contacts, kennels: ctx.kennels, notSame: ui.notSame });
-  if (stillNeeds().some(([k]) => ['kennel_id', 'ownership_type', 'status'].includes(k))) ui.more = true;
+  if (stillNeeds().some(([k]) => ['kennel_id', 'ownership_type'].includes(k) || (k === 'status' && ui.kind !== 'other'))) ui.more = true;
   if (kit.missing(stillNeeds)) return;
   if (ui.asks.owner || ui.asks.kennel) {
     draw();
@@ -552,9 +556,9 @@ async function doSave() {
   const bought = ctx.mode === 'new' && ui.bought && canAskBought(ui.kind)
     ? { name: nameOf(candidate) || 'them', date: ui.buy.date, source: ui.buy.from, price: ui.buy.price } : null;
 
-  // status_date: stamped when the status changes (or on the first save).
-  const statusChanged = !ctx.original || ctx.original.status !== candidate.status;
-  candidate.status_date = statusChanged ? todayYMD() : (ctx.original.status_date || '');
+  // status_date: stamped when the status changes. A new dog has none: the day she typed it in isn't since when.
+  const statusChanged = Boolean(ctx.original) && ctx.original.status !== candidate.status;
+  candidate.status_date = statusChanged ? todayYMD() : (ctx.original?.status_date || '');
 
   // A date of death suggests Deceased, never forces it.
   if (candidate.date_of_death && candidate.status !== 'deceased'
