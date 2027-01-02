@@ -499,6 +499,13 @@ svg.chart .hit:hover, svg.chart .hit.on { fill: var(--surface-2); }
 .q-edit .fbar-top { flex-basis: 100%; }
 .q-edit .fbar-top input { border: 0; background: none; outline: none; padding: 9px 0; flex: 1; min-width: 0; font: inherit; color: var(--ink); }
 .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 4px; }
+.rf-two { display: flex; gap: 6px; flex: none; }
+.rf-l { padding: 12px 14px 6px; }
+.rf-w { display: flex; white-space: nowrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted, inherit); }
+.rf-w input { width: 60px; min-height: 34px; padding: 4px 8px; appearance: textfield; -moz-appearance: textfield; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 8px; }
+.rf-it { display: grid; gap: 8px; }
+.rf-it + .rf-it, .rf-it + .f-group { margin-top: 16px; }
+.rf-h { display: grid; gap: 2px; }
 .switch-row { display: flex; gap: 12px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--line); }
 .rows .switch-row:first-child { border-top: 0; }
 .switch { width: 44px; height: 26px; border-radius: 13px; background: var(--line-strong); border: 0; position: relative; cursor: pointer; flex: none; }

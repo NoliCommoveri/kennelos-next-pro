@@ -12,6 +12,7 @@ import {
   openTurns, heldPickOf, isTurnOverdue, deadlineLabel, overallPositions, prefPlaces, passesUsed, maxPassesFor, isManuallyPaused, isReadyHeld, readyFromDate, readyCheck,
   isListenOnly, isFamilyPageOnly, resolveBreed, kennelBreeds, sideSaleOf, lostSaleFamily, feeOutcome, unreadActivity, turnIdOf, PREF_FIELD_LABEL
 } from './waitlistRules.js';
+import { creditTotal } from './receivedCredits.js';
 import { formQuestions, entryQuestions, unansweredShown, answerText, POLICIES_READ_LOCK } from './waitlistForm.js';
 import { applicationMatches, matchReasonText } from './applicationDuplicates.js';
 import { isHeldEmail } from './waitlistOutbox.js';
@@ -26,6 +27,10 @@ const several = (ctx) => kennelBreeds(ctx.kennel, ctx.dogs).length > 1;
 const isOpen = (e) => WAITLIST_OPEN_STATUSES.includes(e.status);
 export const applicationHref = (e) => `${familyHref(e)}&s=application`;
 export const applicationEditHref = (e) => `waitlist-application.html?id=${enc(e.id)}`;
+/** Their fee, changing it, and one of their credits (a new one without an id). */
+export const feeHref = (e) => `${familyHref(e)}&s=fee`;
+export const feeEditHref = (e) => `${familyHref(e)}&s=feeedit`;
+export const creditHref = (e, id = '') => `${familyHref(e)}&s=credit${id ? `&credit=${enc(id)}` : ''}`;
 /** Their details, and what's at its foot: Same family as (then the other one), Add to Do not sell. */
 export const editHref = (e) => `waitlist-details.html?id=${enc(e.id)}`;
 export const sameHref = (e, other = null, merging = false) => `${editHref(e)}&s=same${other ? `&with=${enc(other.id)}` : ''}${merging ? '&merge=1' : ''}`;
@@ -93,7 +98,7 @@ export function waitingFor(ctx, e) {
   if (lost) out.push(lost);
   if (e.status === 'approved') {
     const late = e.fee_due_date && e.fee_due_date < ctx.today;
-    add('wallet', late ? 'red' : 'amber', e.fee_amount == null ? 'No fee to pay · add them to the list' : `${money(e.fee_amount)} fee ${late ? 'was due' : 'due'}${e.fee_due_date ? ` ${day(e.fee_due_date)}` : ''}`, act);
+    add('wallet', late ? 'red' : 'amber', e.fee_amount == null ? 'No fee to pay · add them to the list' : `${money(e.fee_amount)} fee ${late ? 'was due' : 'due'}${e.fee_due_date ? ` ${day(e.fee_due_date)}` : ''}`, feeHref(e));
   }
   if (e.status === 'applied') add('inbox', 'violet', 'Application waiting for your review', applicationHref(e));
   const rc = e.status === 'active' ? readyCheck(e, ctx.today, ctx.config) : null;
@@ -165,7 +170,10 @@ export function tilesFor(ctx, e, { sale = null, online = false, invoicing = fals
   if (!pageOnly) {
     add(applicationHref(e), 'file-text', 'Application', still ? `${still} still to answer` : e.applied_date ? `Applied ${dated(ctx, e.applied_date)}` : 'What they asked for');
     if (e.status !== 'applied') add(offersHref(e), 'list-ordered', 'Offers & passes', offersSub(ctx, e, sale?.sale));
-    add(actHref(e, ['applied', 'approved'].includes(e.status) ? 'interact' : 'details'), 'badge-dollar-sign', 'Fee', feeSub(ctx, e));
+    add(feeHref(e), 'badge-dollar-sign', 'Fee', feeSub(ctx, e));
+  } else {
+    const all = creditTotal(e);
+    if (all > 0) add(feeHref(e), 'hand-coins', 'Credits', `${money(all)} received`);
   }
   if (sale) add(`sale.html?id=${enc(sale.sale.id)}`, 'tag', 'Sale', [pupName(ctx, sale.sale.dog_id), sale.home].filter(Boolean).join(' · '));
   add(actHref(e, unreadActivity(e).length ? 'history' : 'interact'), 'message-square-text', 'Communicate', talkSub(e));

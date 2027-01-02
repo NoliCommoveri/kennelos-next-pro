@@ -548,6 +548,13 @@ dialog.drawer::backdrop { background: rgba(10, 20, 14, .45); }
 .q-edit .fbar-top { flex-basis: 100%; }
 .q-edit .fbar-top input { border: 0; background: none; outline: none; padding: 9px 0; flex: 1; min-width: 0; font: inherit; color: var(--ink); }
 .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 4px; }
+.rf-two { display: flex; gap: 6px; flex: none; }
+.rf-l { padding: 12px 14px 6px; }
+.rf-w { display: flex; white-space: nowrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted, inherit); }
+.rf-w input { width: 60px; min-height: 34px; padding: 4px 8px; appearance: textfield; -moz-appearance: textfield; font: inherit; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 8px; }
+.rf-it { display: grid; gap: 8px; }
+.rf-it + .rf-it, .rf-it + .f-group { margin-top: 16px; }
+.rf-h { display: grid; gap: 2px; }
 .switch-row { display: flex; gap: 12px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--line); }
 .rows .switch-row:first-child { border-top: 0; }
 .switch { width: 44px; height: 26px; border-radius: 13px; background: var(--line-strong); border: 0; position: relative; cursor: pointer; flex: none; }
@@ -1012,7 +1019,7 @@ button.tl-card:hover { border-color: var(--line-strong); }
     <h3>Pickup places and Set up pickup</h3>
     <p>Each pickup place charges <b>By the mile</b> (your fee per mile on its miles), a <b>Flat fee</b> or <b>Free</b>. A place a booked pickup uses can’t be deleted: Delete hides it from families instead, and deleting any other place takes its open pickup times with it. Kels’s <b>Set up pickup</b> (Pickup places and each place link to it) starts from what you have set, then asks what to change: a place, what one charges, or a litter’s pickup times (a run split into times, or copied from another litter).</p>
     <h3>A family on the waitlist</h3>
-    <p>Everything about a family hangs off their one page (One person, one page). Its tiles open one job each, and none of them asks for or repeats their name, email or phone: where a screen uses one (sign-in codes, an email you send), it shows it with <b>Change</b>, which opens Their details. <b>Offers &amp; passes</b> opens on their place (overall, and among families who want what they want) and passes used, then every turn they've had with its outcome and reason, then what you can do: offer a turn out of order, sell them a pup outside the turn order, move their place, pause it, or take them off the list (they withdrew, or you're removing them; 7 days to undo). <b>Fee</b> says what it is and where it stands (waived by a program, due, paid and counted toward the price) and marks it received, with how they paid. <b>Messages</b> is one thread: what they wrote on their status page, what you wrote, and each email sent, with Send again on one that failed; you write from a starting point or your own words, by email or copied for a text. <b>Status page</b> shows what they see right now, when they last looked, where their sign-in codes go, what they can do there, their link, and a new link if it was shared by mistake. <b>History</b> is all of it, newest first.</p>
+    <p>Everything about a family hangs off their one page (One person, one page). Its tiles open one job each, and none of them asks for or repeats their name, email or phone: where a screen uses one (sign-in codes, an email you send), it shows it with <b>Change</b>, which opens Their details. <b>Offers &amp; passes</b> opens on their place (overall, and among families who want what they want) and passes used, then every turn they've had with its outcome and reason, then what you can do: offer a turn out of order, sell them a pup outside the turn order, move their place, pause it, or take them off the list (they withdrew, or you're removing them; 7 days to undo). <b>Money</b> has everything financial with them: what's due, what's come in, and a tile for each part that goes deeper. <b>Messages</b> is one thread: what they wrote on their status page, what you wrote, and each email sent, with Send again on one that failed; you write from a starting point or your own words, by email or copied for a text. <b>Status page</b> shows what they see right now, when they last looked, where their sign-in codes go, what they can do there, their link, and a new link if it was shared by mistake. <b>History</b> is all of it, newest first.</p>
     <p><b>Add family</b> asks who first and checks as you type: an email, phone or name you already have brings up "Is this the Okafor family?", and Yes adds that person back to the list (their earlier puppy stays on their page), so nobody is ever entered twice. Then what they want, which litters (any, or only some dams and sires), a program, and whether the fee is in, with the place they'll get. <b>Sell them a pup</b> (a family's Offers &amp; passes, the turn order) opens Add sale with the family picked; it's the same sale screen as anywhere else. <b>Programs</b> are yours to name; each is the same question rows as Setup (fee, place in line, time to answer, whether passes count, pausing), what families see if you write it, and the families in it.</p>
 
     <h3>Add-ons</h3>
@@ -1020,7 +1027,7 @@ button.tl-card:hover { border-color: var(--line-strong); }
     <p>Your add-ons sit in <b>groups</b> (Photo packages, Training), each with its own settings that its add-ons follow unless one sets its own: the link and link text under the group on a family's status page, the ages families can request and cancel them, when they're paid (with the balance, or a payment plan by percent at an age, on approval or before pickup), and whether they're paid on their own dates or with the sale's schedule. Each add-on also has a description families see, whether families can request it on their status page, and boarding days included. Transport and boarding sit in a fixed <b>Go-home</b> group so they read as add-ons; it can't be renamed, given settings or take other add-ons, and their prices are the Setup › Go-home answers. Pricing and schedules lists each group's and add-on's payment rule under <b>Add-on payments</b>, opening the same group or add-on screen.</p>
     <p><b>Transport</b> is priced per mile from your standard pickup place: fee per mile, round trip or one way, no charge under a distance, offered only to families living at least so far away (City / state becomes required on applications), and "in touch" past a limit. <b>Check a distance</b> gets driving miles through Mapbox (cloud backup) or Open in Maps and shows the working. <b>Handled by</b> sets the default for new sales: the kennel, or a third party, one of your transport partners or unknown. Each partner (a Transport account) carries a referral reward, per booking or a percent of their price; the Transport screen totals expected and received rewards by partner. On a sale, transport is either the kennel's (miles, Get driving miles, a fee prefilled from your rate) or a third party's (partner, anything charged on the sale, the reward expected or received). <b>Pickup places</b> (Setup › Go-home) holds your places, which one mileage starts from, which families see, each place's miles and an optional set transport fee (blank charges per mile), how late families can change a pickup, and your <b>drive time</b> (1.5 minutes a mile by default): a pickup away from the standard place blocks that long before and after, so families never see a time you can't make. A sale's <b>Goes home</b> sets the day, from and to, one of your places or any address (Get driving miles), how, and the transport fee (the place's or the miles', <b>Use $N</b>); a clash with another pickup warns (<b>Save anyway</b>, someone else may cover one) and offers to remove open times you couldn't reach. Live, the same dialog opens from a family's page and from each litter's pickup calendar (Book, and Another time or place for a day).</p>
     <p><b>Price rules</b> (Pricing and schedules) each look at the <b>parents</b> or the <b>pup</b>, then at a name, breed, registry, title, import, size, medical care or trait scores (name, title, import, size and medical care are parents only). <b>Size</b> is one of your size classes (Setup › Breeding program › Size classes: your own names, each by adult weight), for either parent, the dam, the sire or both. <b>Medical care</b> is the dam's: a C-section (any, planned or emergency) from the litter's delivery, or a hospital stay or other vet treatment ticked on the litter. Until the birth is recorded, the litter's price is a range, without it to with it, on the litter's Pricing, the public list, status pages and your website; then it settles to one price. A pup breed price replaces the usual price; parent rules add or subtract and set the litter's price; pup rules (its puppy scores, its registry) adjust each pup's own price when it's sold. A litter's Pricing shows the working and each pup's adjustment; its own price, and every sale already made, keep theirs.</p>
-    <p><b>Invoices and receipts (plan §5.5).</b> One screen makes either, wherever you are: Financials' <b>Invoice or receipt</b> (any family or stud service of yours), a sale's Price &amp; payments, a person's <b>Invoices &amp; receipts</b> (each listed document opens straight away; <b>Make a combined invoice or receipt</b> picks the lines), a waitlist family's fee receipt, a stud booking's <b>Invoice</b>, Kels's <b>Pups are going home</b>, Setup › Invoices &amp; receipts, and new, a litter's <b>Invoices &amp; receipts</b>, which lists only that litter's sales, cancelled and voided last (D38). An invoice ticks each due date's what's-still-owed, any one billed for part; <b>Next payment</b> ticks just the next. A receipt ticks the money recorded; <b>Record a payment</b> adds money first. A stud fee bills Full or Partial. The document shows what live's prints, made on the device, with <b>Share or download PDF</b> and <b>Print</b>. Setup holds the ways to pay a new invoice offers; the rest it prints is set where it lives.</p>
+    <p><b>Invoices and receipts (plan §5.5).</b> One screen makes either, wherever you are: Financials' <b>Invoice or receipt</b> (any family or stud service of yours), a sale's Price &amp; payments, a person's <b>Money › Invoices &amp; receipts</b> (a <b>Receipts</b> and <b>Invoices</b> switch; the application fee, credits and every sale's lines each open straight away; <b>Make a combined</b> one picks the lines), a waitlist family's fee receipt, a stud booking's <b>Invoice</b>, Kels's <b>Pups are going home</b>, Setup › Invoices &amp; receipts, and new, a litter's <b>Invoices &amp; receipts</b>, which lists only that litter's sales, cancelled and voided last (D38). An invoice ticks each due date's what's-still-owed, any one billed for part; <b>Next payment</b> ticks just the next. A receipt ticks the money recorded; <b>Record a payment</b> adds money first. A stud fee bills Full or Partial. The document shows what live's prints, made on the device, with <b>Share or download PDF</b> and <b>Print</b>. Setup holds the ways to pay a new invoice offers; the rest it prints is set where it lives.</p>
     <p><b>The receipt field.</b> One field wherever money goes out: Add expense, Add entry, Edit expense, and new, Add event, Log a test and Edit event (their cost's expense) and a stud fee you pay (its <b>Paid</b> opens the expense, filled from the booking). <b>Take a photo</b> or <b>Photo or PDF</b>: it reads the amount, date, who was paid and the receipt number, a PDF from its text (D39), fills only what's blank (the date only while it's still today), says what it filled, and keeps the receipt with View and Remove.</p>
     <p><b>Archiving offers what it leaves behind (D44).</b> The archive dialog lists, under <b>Also archive?</b>, the related sales, contracts, people and documents nothing unarchived would still use, each ticked: a record is offered only when everything it's attached to is archived already or is being archived now. The search walks through what's already archived, so the last of a set archived offers what earlier ones left behind. A sale still owed is never offered; unticking one keeps what it still holds. <b>Bring back</b> on any record archived with others asks <b>Also bring back?</b> with the rest of that group still archived, each ticked.</p>
     <p><b>A schedule is asked for, never added by itself (D41).</b> The one marked <b>Offered on new sales</b> is offered, not used: Add sale starts with no schedule and asks whether to use it; <b>Review sale &amp; send</b> (where a family's own pick lands for your review) and <b>Send for signature</b> ask the same on a sale without one, before the contract goes out. Adding an add-on to a sale asks whether to adjust the schedule, as live does. <b>No Deposit due setting (D42):</b> a turn's deposit is due when the turn ends; a sale outside a turn owes it when it's made, unless its schedule's <b>Deposit</b> gives some days after the sale; a held pick asks for its date each time. Each due date can be <b>named</b> (live's step label), and the name is what the sale, invoices and status page show.</p>
@@ -1089,11 +1096,12 @@ button.tl-card:hover { border-color: var(--line-strong); }
     <p><b>Communicate.</b> One way to reach anyone. On a person's page, the <b>Communicate</b> tile holds everything sent to and from them, then what to send (the messages that fit where they are: their turn, a pup held, pickup, payment link, transport, checking in, their status page, Companion or Furever links, a note) and how: email from KennelOS, your own email app, a text or any app through the phone's share sheet, or copied. On the Waitlist, <b>Communicate</b> picks who (everyone on the list, almost their turn, a litter's reach, placed families, fee due, or by name with the list's search and filters), what, and how: from KennelOS all at once or one at a time, one email from your own app with everyone BCC'd, texts one family at a time, or their addresses copied. After an action that live emails about (a turn offered, a pass, approved, a request answered, backing out), <b>Email them?</b> shows the message to edit and send, or text instead. Your wording is Setup › Waitlist › <b>Messages</b>, split by what it's for, with the status page's text and the automatic reminders.</p>
     <p><b>Coming litters (D30).</b> Families review their answers while litters are on the way, not after: once pups are born in a litter they could be offered, their answers lock (Setup › Waitlist, "Families can change their answers"). <b>Communicate › Coming litters</b> takes every family on the list with every expected litter and bred pairing at once, shows each family's standing per litter (in line, or why not), narrows to Match none, Match some or Paused, and sends each family one message listing their coming litters. The Waitlist shows a Coming litters tile while any are on the way.</p>
     <p><b>A turn.</b> Your pups in the turn, each with <b>They picked</b>. A pick holds the pup with its sale and the deposit due; then <b>Review sale &amp; send</b> (the sale as it stands, changed on the sale itself; a contract form; one message with the deposit, how to pay, the contract link and the invoice) and <b>Deposit received</b>, which places them. Otherwise: change pup, passed with their reason, no answer or no deposit (counted or not, per your setting), more time, a reminder, or call it off. The last pass on a family's page has <b>Undo</b>, which gives the turn back.</p>
-    <p><b>Family requests</b> lists every kind families send: pickup times, pauses, ending a pause, changed answers, which litters they wait for, add-ons and cancelling them, a Companion link, and backing out, each with Approve or Decline. <b>Backing out</b> has its own screen: their reason, what they've paid, what your policy suggests, then the family leaves the list or goes back in line (with a credit toward their next pup if you want), what comes off with the sale, and whether the pup goes back to Available or Health hold. Nothing is refunded. A family who told you directly is recorded from their page. Your rules and the text families read are Setup › Waitlist › Backing out.</p>
+    <p><b>Family requests</b> lists every kind families send: pickup times, pauses, ending a pause, changed answers, which litters they wait for, add-ons and cancelling them, a Companion link, and backing out, each with Approve or Decline. <b>Backing out</b> has its own screen: their reason, what they've paid (each kept, moved or refunded, starting from Refunds and moves), then the family leaves the list or goes back in line, what comes off with the sale, and whether the pup goes back to Available or Health hold. A family who told you directly is recorded from their page. The text families read is Setup › Waitlist › Backing out.</p>
     <p><b>A family's own page.</b> It leads with their place and passes, what they want, any credit, and what they owe. <b>Application</b> has <b>Edit</b>: questions still to answer first, then sex, purpose, colors, timing, which litters (any, only from, all except, by dam or sire), program, and your notes. Making an answer narrower asks first and goes in History. Add family's <b>Type in their whole application</b> opens the same screen, empty.</p>
     <p><b>Change position (D53).</b> You type a number and see who they'd land between. The app turns it into a date and time that hold that spot, between two families on the same date if that's where it falls; the number itself is kept nowhere. First place is the day before whoever is first now. Families in a program that goes ahead always stay first, so the numbers offered to anyone else start below them. <b>Undo the move</b> puts them back by their fee date.</p>
     <p><b>Their litters (D53).</b> On Offers &amp; passes, every litter open or on the way says <b>In line</b>, or why not. Tapping one records <b>Not this litter</b> with their reason. Nothing counts until their turn comes: then that litter is left out and recorded as their pass. Until then <b>Back in line for it</b> takes it back.</p>
-    <p><b>Fee and credits.</b> <b>Edit</b> on Fee changes the amount, date, method and what happens to it if they buy; a new date says which place it gives them. A fee you marked can be undone for 7 days, and a family can join with no fee. Each credit opens to change or remove, with what it can pay toward.</p>
+    <p><b>Money (D54).</b> Everything financial between you and one person is under one tile. <b>Due</b> and <b>Received</b> are one list each, by date: the application fee, an early deposit, a pup's payments and a stud fee all look the same, and what you paid them (a refund, a vet bill) has its own list. <b>Record a payment</b> starts on what's due next, a payment schedule's own payments included, and its dropdown has everything else not yet paid off; for an application fee it also asks what the fee goes toward if they buy, starting on your usual. Less than the fee is a part payment, and they join the list when the rest is in. <b>Update or waive fee</b> changes it for that family only, before they're approved too. Fees due opens it all; the payment goes to the one you pick, and anything over fills the next. With no live sale the choice is a credit toward what they'll owe, with what it can pay ticked (deposit, rest of the price, add-ons and transport, and the application fee while it's owed); once there's a sale there's no credit. Tap anything to change it, get its receipt or undo it. Below, a tile each for the pup's price, add-ons, discounts, invoices and receipts, and the ways they can pay. The payment that covers the fee still sets their place in line, and says so. What the fee goes toward if they buy is its own question; whether it can be given back or moved is Refunds and moves.</p>
+    <p><b>Refunds and moves (D55).</b> Two questions for each kind of money in each case: refund it, and move it to another pup. Tick either, both or neither; with neither, you keep it. It starts strict: nothing on the family's side gives money back. One list, in Setup › Pricing and schedules and Setup › Waitlist, for the application fee, deposit, payments, extras and service fee, with cases on your side and on theirs, and your own. A case can stop at the pup's age (<b>Before week</b>). On a person's <b>Money › Refunds and moves</b> any answer can be changed for them ahead of time. Backing out, a lost pup, an ended sale and coming off the list start from these answers, and you can still choose differently there. <b>Refund or move money</b> on Money does it any time: moved money goes to another pup they're buying or is held for their next one, and never counts as received twice.</p>
     <p><b>On your public list.</b> Status page has <b>List privately</b> (S****), and for a pup sold out of turn, whether they show as Pup selected. <b>Their details</b> ends with Same family as another application, Add to Do not sell, and Entered by mistake? Delete it. An email that waited too long shows in Communicate with <b>Send as written</b> or <b>Don't send it</b>.</p>
     <p><b>Ready now?</b> When a family's readiness hold ends while the list is online, they're asked. No answer shows in Needs you and on their Offers &amp; passes, where you record what they told you: ready, or not until a date with their reason. Setup › Waitlist holds what happens with no answer and how long they have.</p>
     <p><b>Coming back.</b> A family whose run has ended has <b>Undo</b> for 7 days after a removal, withdrawal or decline, and <b>Apply again</b> (or <b>Another pup</b> once placed): a new application, fee and place on the same page, with everything before it in History.</p>
@@ -1511,7 +1519,7 @@ const FEATURES = [
 
 /* setup answers, asked as questions */
 const SET = {
-  waitlist: { approve: 'Yes, I approve every family', fee: '$250', feeCredit: 'Counts toward the price', feeDays: '7 days', respond: '72 hours', awake: '8:00 AM to 9:00 PM', picksTime: '7:00 PM', passes: '2', noAnswer: 'Counts as a pass', colors: 'No', answers: 'Until pups are born', offers: 'One family at a time', openPicks: 'By hand', ready: 'Keep them paused', readyDays: '14 days', tests: 'Normal results only' },
+  waitlist: { approve: 'Yes, I approve every family', fee: '$250', feeCredit: 'The price, after the deposit', feeDays: '7 days', respond: '72 hours', awake: '8:00 AM to 9:00 PM', picksTime: '7:00 PM', passes: '2', noAnswer: 'Counts as a pass', colors: 'No', answers: 'Until pups are born', offers: 'One family at a time', openPicks: 'By hand', ready: 'Keep them paused', readyDays: '14 days', tests: 'Normal results only' },
   pricing: { pet: '$3,200', male: '$3,400', female: '$3,200', deposit: '$500', fullReg: '+$1,000', fullDep: 'None', readyAt: '8 weeks', depositsOpen: 'When picks open', priceBy: 'Same for both sexes', balanceDue: 'At pickup' },
   payments: { methods: 'Venmo, Zelle, cash', card: 'Not taken', instructions: 'Zelle to 555-0100 or Venmo @thornfield', final: 'Cash or Zelle only' },
 };
@@ -1519,7 +1527,7 @@ const QS = {
   waitlist: [
     ['approve', 'Do you approve families before they join?', ['Yes, I approve every family', 'No, they join when the fee is in']],
     ['fee', 'Application fee', ['None', '$100', '$250', '$500']],
-    ['feeCredit', 'What happens to the fee?', ['Counts toward the price', 'Counts toward the final payment', 'Kept as a fee']],
+    ['feeCredit', 'If they buy a pup, the fee goes toward', ['The deposit', 'The price, after the deposit', 'The final payment', 'Nothing, it’s a separate fee']],
     ['feeDays', 'Time to pay the fee after approval', ['3 days', '7 days', '14 days', 'No deadline']],
     ['passes', 'Passes before a family is removed', ['1', '2', '3']],
     ['noAnswer', 'No answer by the deadline', ['Counts as a pass', 'Doesn’t count as a pass']],
@@ -1783,7 +1791,7 @@ function renderSheet() {
 
 /* ================= navigation: one history across tabs ================= */
 const TABS = () => typeTabs();
-const TAB_OF = { appedit: 'waitlist', feeedit: 'waitlist', feecredit: 'waitlist', samefam: 'waitlist', heat: 'litters', heatadd: 'litters', whelppup: 'litters', whelpdone: 'litters', adddoc: 'more', tagdocs: 'more', invgen: 'business', invdoc: 'business', assist: 'more', addkennel: 'more', connectsite: 'more', kelschat: 'more', import: 'more', importmany: 'more', studlinks: 'studs', studlink: 'studs', studapps: 'studs', studapp: 'studs', studapply: 'studs', website: 'more', inbox: 'home', thread: 'home', welcome: 'home', studpage: 'studs', studbook: 'studs', coowns: 'more', coown: 'more', senddog: 'more', profile: 'more', documents: 'more', dupes: 'business', backup: 'more', impexp: 'more', danger: 'more', sharing: 'more', storage: 'more', kels: 'more', oneoffs: 'business', addsale: 'business', addperson: 'business', dns: 'business', dnsadd: 'business', contracts: 'business', contract: 'business', contractsend: 'business', contractedit: 'business', addentry: 'business', finyear: 'business', accounts: 'business', account: 'business', studs: 'studs', lines: 'litters', pair: 'litters', finder: 'litters', production: 'litters', programtraits: 'litters', addfamily: 'waitlist', sidesale: 'waitlist', wlprogram: 'waitlist', addlitter: 'litters', addpairing: 'litters', addbreeding: 'litters', addons: 'business', addon: 'business', addongroup: 'business', schedule: 'business', pricerule: 'business', transport: 'business', partner: 'business', pickupplaces: 'more', place: 'more', adddog: 'dogs', editdog: 'dogs', addtitle: 'dogs', logtest: 'dogs', addplanned: 'dogs', copyplan: 'dogs', pedigree: 'dogs', dogcard: 'dogs', home: 'home', reminders: 'home', upcoming: 'home', calendar: 'home', notifications: 'home', waitlist: 'waitlist', wllist: 'waitlist', wlentry: 'waitlist', wloffer: 'waitlist', wlpicks: 'waitlist', wlapps: 'waitlist', wlfees: 'waitlist', wlrequests: 'waitlist', wlpreview: 'waitlist', wlprograms: 'waitlist', dogs: 'dogs', doglist: 'dogs', dog: 'dogs', dogsec: 'dogs', litters: 'litters', litter: 'litters', littersec: 'litters', business: 'business', sales: 'business', pricing: 'business', people: 'business', financials: 'business', ledger: 'business', reports: 'business', more: 'more', setup: 'more', setupsec: 'more' };
+const TAB_OF = { appedit: 'waitlist', feeedit: 'waitlist', feecredit: 'waitlist', giveback: 'waitlist', refundrec: 'waitlist', feepart: 'waitlist', moneyadd: 'waitlist', moneydisc: 'waitlist', samefam: 'waitlist', heat: 'litters', heatadd: 'litters', whelppup: 'litters', whelpdone: 'litters', adddoc: 'more', tagdocs: 'more', invgen: 'business', invdoc: 'business', assist: 'more', addkennel: 'more', connectsite: 'more', kelschat: 'more', import: 'more', importmany: 'more', studlinks: 'studs', studlink: 'studs', studapps: 'studs', studapp: 'studs', studapply: 'studs', website: 'more', inbox: 'home', thread: 'home', welcome: 'home', studpage: 'studs', studbook: 'studs', coowns: 'more', coown: 'more', senddog: 'more', profile: 'more', documents: 'more', dupes: 'business', backup: 'more', impexp: 'more', danger: 'more', sharing: 'more', storage: 'more', kels: 'more', oneoffs: 'business', addsale: 'business', addperson: 'business', dns: 'business', dnsadd: 'business', contracts: 'business', contract: 'business', contractsend: 'business', contractedit: 'business', addentry: 'business', finyear: 'business', accounts: 'business', account: 'business', studs: 'studs', lines: 'litters', pair: 'litters', finder: 'litters', production: 'litters', programtraits: 'litters', addfamily: 'waitlist', sidesale: 'waitlist', wlprogram: 'waitlist', addlitter: 'litters', addpairing: 'litters', addbreeding: 'litters', addons: 'business', addon: 'business', addongroup: 'business', schedule: 'business', pricerule: 'business', transport: 'business', partner: 'business', pickupplaces: 'more', place: 'more', adddog: 'dogs', editdog: 'dogs', addtitle: 'dogs', logtest: 'dogs', addplanned: 'dogs', copyplan: 'dogs', pedigree: 'dogs', dogcard: 'dogs', home: 'home', reminders: 'home', upcoming: 'home', calendar: 'home', notifications: 'home', waitlist: 'waitlist', wllist: 'waitlist', wlentry: 'waitlist', wloffer: 'waitlist', wlpicks: 'waitlist', wlapps: 'waitlist', wlfees: 'waitlist', wlrequests: 'waitlist', wlpreview: 'waitlist', wlprograms: 'waitlist', dogs: 'dogs', doglist: 'dogs', dog: 'dogs', dogsec: 'dogs', litters: 'litters', litter: 'litters', littersec: 'litters', business: 'business', sales: 'business', pricing: 'business', people: 'business', financials: 'business', ledger: 'business', reports: 'business', more: 'more', setup: 'more', setupsec: 'more' };
 let hist = [{ s: 'home' }];
 const top = () => hist[hist.length - 1];
 function saveScroll() { top().y = $('#screen').scrollTop; }
@@ -1931,7 +1939,7 @@ function needsYou() {
   WL.filter((f) => f.st === 'active' && readyHeld(f)).forEach((f) => out.push(['info', 'amber', `${f.n} · Ready now? no answer`, `personsec:${f.id}|offers`, `Asked ${short(f.ready.from)}${SET.waitlist.ready === 'Wait, then remove them' ? ` · removed after ${short(addDays(f.ready.from, Number.parseInt(SET.waitlist.readyDays, 10) || 14))}` : ' · paused until they answer'}`]));
   const apps = WL.filter((f) => f.st === 'applied' && !f.arch);
   if (apps.length) out.push(['inbox', 'violet', `${apps.length} new application${apps.length > 1 ? 's' : ''} to review`, 'wlapps', apps.map((f) => f.n.replace(' family', '')).join(', ')]);
-  WL.filter((f) => f.st === 'approved').forEach((f) => out.push(['wallet', 'amber', `${f.n} · ${SET.waitlist.fee} fee`, 'wlfees', `Approved ${short(f.joined)} · due ${wday(f.feeDue)}`]));
+  WL.filter((f) => f.st === 'approved').forEach((f) => out.push(['wallet', 'amber', `${f.n} · ${feeDueSay(f)} fee`, 'wlfees', `Approved ${short(f.joined)} · due ${wday(f.feeDue)}`]));
   REQUESTS.filter((r) => r.open && r.kind !== 'Back out').forEach((r) => out.push(['message-square-text', 'blue', `${fam(r.fam).n} · ${r.kind.toLowerCase()}`, 'wlrequests', r.sum]));
   if (dupLeft('apps').length) out.push(['copy', 'amber', 'Park family may have applied twice', 'dupes:apps', 'Same phone as an older application']);
   return out;
@@ -2239,7 +2247,7 @@ function policyStarter(t) {
   const b = {
     applications: `Every application is reviewed, and approval is at ${K}’s discretion. ${fee ? `Once you’re approved, your ${w.fee} application fee${w.feeDays !== 'No deadline' ? ` is due within ${w.feeDays}, and it` : ''} must be received before your name appears on the waitlist. Your place in line counts from the day your fee is received.` : 'Your place in line counts from the day you’re approved.'}`,
     preferences: `So that every family on our list gets their offer as quickly as possible, a family whose preferences don’t match any available puppy in a litter is skipped for that litter. Being skipped this way never counts as a pass. You can ask to change your preferences from your status page.${w.colors === 'Yes' ? ' Color preferences count too.' : ''}`,
-    passes: `When it’s your turn, you can pass on a litter and keep your place. ${passes === 1 ? 'Passing removes you from the waitlist.' : `You can pass ${passes - 1} time${passes > 2 ? 's' : ''}; your ${passes === 2 ? 'second' : passes === 3 ? 'third' : passes + 'th'} pass removes you from the waitlist.`} ${counts ? 'Not responding by your deadline counts as a pass.' : `If you don’t respond by your deadline, the turn moves to the next family and ${K} will be in touch.`}${w.feeCredit === 'Kept as a fee' ? ' When a family is removed, the application fee is not returned.' : ''}`,
+    passes: `When it’s your turn, you can pass on a litter and keep your place. ${passes === 1 ? 'Passing removes you from the waitlist.' : `You can pass ${passes - 1} time${passes > 2 ? 's' : ''}; your ${passes === 2 ? 'second' : passes === 3 ? 'third' : passes + 'th'} pass removes you from the waitlist.`} ${counts ? 'Not responding by your deadline counts as a pass.' : `If you don’t respond by your deadline, the turn moves to the next family and ${K} will be in touch.`}${!rfA('', 'fee', 'removed').r ? ' When a family is removed, the application fee is not returned.' : ''}`,
     picking: `When it’s your turn you’ll have ${w.respond} to choose your puppy and have your deposit received by ${K}. Choosing without the deposit received by then doesn’t hold the puppy. ${counts ? 'If both aren’t done by your deadline, it counts as a pass and the turn moves to the next family.' : 'If both aren’t done by your deadline, the turn moves to the next family.'}`,
     pausing: `You can pause from your status page when you’re not ready for a puppy. While you’re paused you will not be offered puppies, and you keep your place. If you change your mind, let ${K} know before your turn comes up. A litter that has already skipped you won’t be offered to you afterwards.`,
     days: `Deadlines on our waitlist count only the days we’re open for business: ${openDaysText()}. We also close for holidays and other dates through the year; a deadline that would land on one moves to our next open day. Your status page always shows your exact deadline.`,
@@ -2425,26 +2433,24 @@ S.feeonline = () => {
   };
 };
 
-/* a family's invoices and receipts (live's familyDocs): the fee's, the deposit's, each
-   payment's receipt and the next payment's invoice */
+/* a person's invoices and receipts: one list of each, switched at the top. Every line they're
+   billed for and every payment they've made, on every sale, the application fee and credits
+   included. Each opens the document straight away (live's View). */
 const psecDocs = (f, id) => {
-  const p = personOf(id), sale = SALES.find((x) => x.fam === id), feeIn = famFeeIn(f);
-  /* each opens the document straight away (live's View, then Share or download PDF there) */
-  const doc = (ic, t, s, src, kind, pick = '') => srow(ic, t, s, { end: `<button type="button" class="link" data-ig="quick|${esc(src)}|${kind}|${pick}">View</button>` });
-  const rows = [];
-  if (f && f.st === 'approved') rows.push(doc('file-text', 'Application fee invoice', `${SET.waitlist.fee} · due ${short(f.feeDue)}`, `fam:${id}`, 'invoice'));
-  if (feeIn && !sale) { rows.push(doc('receipt', 'Application fee receipt', `${SET.waitlist.fee} · ${f.feeOnline ? `paid online ${short(f.feeOnline)}` : `received ${short(f.joined)}`}`, `fam:${id}`, 'receipt')); }
-  if (sale) {
-    const src = `sale:${sale.pup}`, a = invAccount(src), dep = a.lines.find((l) => l.dep);
-    if (dep) rows.push(doc('file-text', 'Deposit invoice', `${money(dep.amt)} · ${esc(sale.pup)}`, src, 'invoice', 'dep'));
-    a.money.forEach((m) => rows.push(doc('receipt', `${esc(m.t)} receipt`, `${money(m.amount)} · ${short(m.date)}`, src, 'receipt', m.ref)));
-    if (a.next && a.next.t !== 'Deposit') rows.push(doc('file-text', `Invoice for the next payment`, `${money(a.next.owed)} · ${esc(a.next.t)}${a.next.date ? `, due ${short(a.next.date)}` : ''}`, src, 'invoice', 'next'));
-  }
-  const made = INV_MADE.filter((d) => d.whoId === id).map((d) => row({ ic: d.doc === 'invoice' ? 'file-text' : 'receipt', t: esc(d.no), s: `${d.doc === 'invoice' ? 'Invoice' : 'Receipt'} · ${money(d.total)} · made ${short(d.date)}`, go: `invdoc:${d.id}` }));
-  const gen = sale ? `invgen:sale:${sale.pup}` : `invgen:fam:${id}`;
-  return { title: 'Invoices & receipts', body: `${rows.length ? `<section class="card"><div class="rows">${rows.join('')}</div></section>` : empty('receipt', 'Nothing to invoice yet.', '')}
-    ${made.length ? `<div class="group-label">Made</div><section class="card"><div class="rows">${made.join('')}</div></section>` : ''}
-    ${rows.length ? `<section class="card"><div class="rows">${row({ ic: 'plus', t: 'Make a combined invoice or receipt', s: 'Pick any of their lines, or part of one', go: gen })}</div></section>` : ''}
+  const sales = [...SALES, ...ENDED_SALES].filter((x) => x.fam === id), srcs = [...(f ? [`fam:${id}`] : []), ...sales.map((x) => `sale:${x.pup}`)];
+  const accts = srcs.map((src) => ({ src, a: invAccount(src), pup: src.startsWith('sale:') ? src.slice(5) : '' }));
+  const inv = accts.flatMap(({ src, a, pup }) => a.lines.filter((l) => !l.aside).map((l) => ({ src, pup, ref: l.ref, t: `${l.t} invoice`, amt: l.owed > 0 ? l.owed : l.amt, when: l.owed > 0 ? l.when : 'Paid', paid: l.owed <= 0 })));
+  const rec = accts.flatMap(({ src, a, pup }) => a.money.filter((m) => !m.aside).map((m) => ({ src, pup, ref: m.ref, t: `${m.t} receipt`, amt: m.amount, when: short(m.date), d: m.date })));
+  const fm = formFor('docs:' + id, () => ({ tab: rec.length || !inv.length ? 'receipt' : 'invoice' }));
+  const isInv = fm.tab === 'invoice', list = isInv ? inv.sort((a, b) => a.paid - b.paid) : rec.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+  const keys = list.map((x) => invKey(x.src, fm.tab, x.ref, x.amt));
+  const rows = list.map((x, i) => { const had = INV_MADE.find((d) => d.key === keys[i]); return srow(isInv ? 'file-text' : 'receipt', esc(x.t), [money(x.amt), esc(x.pup), x.when, had ? esc(had.no) : ''].filter(Boolean).join(' · '), { end: `<button type="button" class="link" data-ig="quick|${esc(x.src)}|${fm.tab}|${x.ref}">View</button>` }); });
+  const made = INV_MADE.filter((d) => d.whoId === id && d.doc === fm.tab && !keys.includes(d.key)).reverse().map((d) => row({ ic: isInv ? 'file-text' : 'receipt', t: esc(d.no), s: `${money(d.total)} · ${esc(uniq(d.items.map((x) => x.t.replace('*', ''))).join(', '))} · made ${short(d.date)}`, go: `invdoc:${d.id}` }));
+  const live = sales.find((x) => SALES.includes(x)), src = live ? `sale:${live.pup}` : f ? `fam:${id}` : srcs[0];
+  return { title: 'Invoices & receipts', body: `<div class="f-group">${fSeg('tab', [['receipt', 'Receipts'], ['invoice', 'Invoices']], 'Show')}</div>
+    ${rows.length ? `<section class="card"><div class="rows">${rows.join('')}</div></section>` : empty('receipt', isInv ? 'Nothing to invoice yet.' : 'Nothing received yet.')}
+    ${made.length ? `<div class="group-label">Made earlier</div><section class="card"><div class="rows">${made.join('')}</div></section>` : ''}
+    ${src && rows.length ? `<section class="card"><div class="rows">${row({ ic: 'plus', t: `Make a combined ${fm.tab}`, s: isInv ? 'Pick any of their lines, or part of one' : 'Pick any of their payments', go: `invgen:${src}${isInv ? '' : '~receipt'}` })}</div></section>` : ''}
     ${setLink('Invoice settings', 'setupsec:payments')}` };
 };
 
@@ -2517,11 +2523,11 @@ const backPlace = (f) => activeFams().filter((x) => x.joined < f.joined).length 
 S.lostpup = (pup) => {
   const s = lostSale(pup), f = s && fam(s.fam);
   if (!f || f.st !== 'placed') return { bar: bar('Back in line'), body: empty('check', 'Nothing to do here.', '') };
-  formFor('lost:' + pup, () => ({ credit: String(Math.max(0, (s.paid || 0) - (s.refund || 0))) }));
+  formFor('lost:' + pup, () => { const c = RF_END[s.end], of = (w) => sum(rfParts(s).filter((x) => { const a = c ? rfA(s.fam, x.k, c) : { m: 1 }; return w === 'm' ? a.m : a.r && !a.m; }).map((x) => x.amt)); return { credit: String(of('m')), refund: of('r') ? String(of('r')) : '' }; });
   return {
     bar: bar('Back in line?', { sub: f.n }),
     body: `<section class="card">${facts([['Sale', `${esc(pup)} · ${s.status}`], ['Their place', `#${backPlace(f)}, where they joined`], ['Paid', money(s.paid || 0)], ...(s.refund ? [['Refunded', money(s.refund)]] : [])])}</section>
-      ${formCard('Credit toward their next pup', fIn('credit', 'Amount ($)', { type: 'number' }))}
+      ${formCard('', `<div class="dates">${fIn('credit', 'Move to their next pup ($)', { type: 'number' })}${fIn('refund', 'Refund ($)', { type: 'number' })}</div>${RF_END[s.end] ? `<small class="f-hint">${rfParts(s).map((x) => `${x.t} ${money(x.amt)}: ${rfSays(rfA(s.fam, x.k, RF_END[s.end])).toLowerCase()}`).join(' · ')}</small>` : ''}`)}
       <p class="f-hint">Not a pass.${AUTO_OFFER.restored ? ' A matching pup is offered to them automatically.' : ''}</p>
       <div class="actions-2"><button type="button" class="btn-2" data-lost="skip|${esc(pup)}">Not now</button><button type="button" class="primary-btn" data-lost="go|${esc(pup)}">${icon('list-ordered')}Put them back in line</button></div>`,
   };
@@ -2553,7 +2559,7 @@ S.person = (id) => {
   const attn = [];
   if (f && OFFER.open && OFFER.fam === f.id) attn.push(['clock', 'amber', OFFER.pick ? `Picked ${dogById(OFFER.pick).name} · deposit due ${wday(OFFER.due)}` : `Offered ${DOGS.find((x) => x.id === OFFER.pup).name} · answer due ${wday(OFFER.due)}`, 'wloffer']);
   if (f && heldOf(f.id)) { const h = heldOf(f.id); attn.push(['hand-coins', h.until < TODAY ? 'red' : 'violet', `${dogById(h.pup).name} held · ${money(heldOwed(h))} of the deposit due ${holdWhen(h)}`, `wlheld:${f.id}`]); }
-  if (f && f.st === 'approved') attn.push(['wallet', 'amber', `${money(feeOf(f))} fee due ${wday(f.feeDue)}`, `personsec:${id}|fee`]);
+  if (f && f.st === 'approved') attn.push(['wallet', 'amber', `${feeDueSay(f)} fee due ${wday(f.feeDue)}`, `personsec:${id}|money`]);
   if (f && f.st === 'applied') attn.push(['inbox', 'violet', 'Application waiting for your review', `personsec:${id}|application`]);
   if (f && (MSGS[id] || []).some((m) => m.held)) attn.push(['mail', 'amber', 'An email to them is waiting for you', `personsec:${id}|messages`]);
   if (req) attn.push(['message-square-text', 'blue', `Asks: ${req.kind.toLowerCase()}`, 'wlrequests']);
@@ -2563,16 +2569,14 @@ S.person = (id) => {
   if (f) {
     t.push([`personsec:${id}|application`, 'file-text', 'Application', stillQs(f).length ? `${stillQs(f).length} still to answer` : `${f.typed ? 'Added' : 'Applied'} ${short(f.applied || f.joined)}`]);
     if (f.st !== 'applied') t.push([`personsec:${id}|offers`, 'list-ordered', 'Offers & passes', f.st === 'active' ? ((x) => (x ? `${turnOut(x)[0]} · ${short(x.on)}` : (f.no || []).length ? 'Said no to a litter' : 'Turns, litters, pause'))((TURNS[f.id] || []).at(-1)) : f.pup ? `Took ${f.pup}` : `${passesUsed(f.id)} passes`]);
-    t.push([`personsec:${id}|fee`, 'badge-dollar-sign', 'Fee', f.st === 'applied' ? (f.paidOnline ? `${SET.waitlist.fee} paid online` : 'Not requested') : PROGRAMS.find((x) => x.n === f.program)?.fee === 'Waived' ? `Waived (${f.program})` : f.noFee ? 'No fee' : f.st === 'approved' ? `Due ${short(f.feeDue)}` : `${money(feeOf(f))} paid`]);
   }
+  if (f0 || sale || moneyOf(id).got.length || moneyOf(id).due.length || moneyOf(id).out.length) t.push([`personsec:${id}|money`, 'wallet', 'Money', moneyLine(id)]);
   if (sale) {
-    const owed = saleTotal(sale) - sale.paid;
-    t.push([`dogsec:${sale.pup.toLowerCase()}|sale`, 'tag', 'Sale', `${sale.pup}${f ? '' : ` · ${owed > 0 ? `${money(owed)} due` : 'paid in full'}`}${sale.gohomeIso ? ` · home ${short(sale.gohomeIso)}` : ''}`]);
+    t.push([`dogsec:${sale.pup.toLowerCase()}|sale`, 'tag', 'Sale', `${sale.pup}${sale.gohomeIso ? ` · home ${short(sale.gohomeIso)}` : ''}`]);
   }
   { const ms = f ? msgsOf(f) : (MSGS[id] || []), last = ms[ms.length - 1], unread = ms.filter((m) => m.fresh).length; t.push([`personsec:${id}|messages`, 'message-square-text', 'Communicate', unread ? `${unread} new · ${short(last.at)}` : last ? `Email, text or copy · last ${short(last.at)}` : 'Email, text or copy']); }
   if (f && FEAT.waitlistOnline) t.push([`personsec:${id}|status`, 'globe', 'Status page', f.offline ? 'Off · they call you' : `Last opened: ${SEEN[f.id] || 'never'}`]);
   if (f0 && f0.st === 'client' && FEAT.waitlistOnline) t.push([`personsec:${id}|status`, 'globe', 'Family page', f0.page ? `On · last opened ${SEEN[id] || 'never'}` : 'Off']);
-  if (FEAT.invoicing && ((f && !['applied', 'declined'].includes(f.st)) || sale)) t.push([`personsec:${id}|docs`, 'receipt', 'Invoices & receipts', sale ? `${sale.pup} · fee, deposit, payments` : 'The application fee']);
   { const n = taggedTo('person', id).length; t.push([`tagdocs:person|${id}`, 'file-text', 'Documents', n ? `${n} · contracts, applications, proof of payment` : 'None yet']); }
   t.push([`personsec:${id}|history`, 'history', 'History', 'Everything with them, newest first']);
   const pills = f ? [pill(WL_ST[f.st]), f.program ? pill([f.program, 'violet'], 'award') : '', f.paused ? pill([`Paused to ${f.paused}`, 'amber']) : '', litterPill(f)].join('')
@@ -2583,8 +2587,6 @@ S.person = (id) => {
     body: `${dnsNote(dnsMatch({ name: p.n, ...d }))}<section class="card hub-head"><div class="hub-pills">${pills}</div>
         ${f && f.st === 'active' ? placeBlock(f) : ''}
         ${f ? `<div class="hub-line">${esc(wantsLine(f))}</div>` : ''}
-        ${f && f.credit ? `<div class="hub-line">${icon('hand-coins')}${money(f.credit)} credit</div>` : ''}
-        ${f && sale ? `<div class="hub-line">${icon('wallet')}${saleTotal(sale) > sale.paid ? `Owes ${money(saleTotal(sale) - sale.paid)} for ${esc(sale.pup)}` : `${esc(sale.pup)} is paid in full`}</div>` : ''}
         ${line('mail', d.email)}${line('phone', d.phone)}${line('map-pin', d.addr)}
         ${!d.email && !d.phone && !d.addr ? `<button type="button" class="set-link" data-open="personedit:${id}">${icon('plus')}Add their email and phone</button>` : ''}</section>
       ${attnCard(attn)}${tiles(t)}`,
@@ -2758,9 +2760,9 @@ S.wlfees = () => {
   const due = WL.filter((f) => f.st === 'approved');
   return {
     bar: bar('Fees due'),
-    body: `${due.length ? `<section class="card"><div class="rows">${due.map((f) => `<div class="row" style="cursor:default"><span class="row-ic amber">${icon('wallet')}</span><span class="row-main"><span class="row-t">${f.n}</span><span class="row-s">${SET.waitlist.fee} · approved ${short(f.joined)} · due ${wday(f.feeDue)}</span></span><button type="button" class="primary-btn" style="width:auto;padding:8px 12px" data-wl="fee|${f.id}">Fee received</button></div>`).join('')}</div></section>
-      <p class="lede">A family's place starts when you mark the fee received. They join at the end of the list.</p>
-      ${due.map((f) => `<button type="button" class="set-link" data-wl="close|${f.id}">${icon('x')}Close the ${f.n}’s application</button>`).join('')}` : empty('wallet', 'No fees waiting.', '')}${closedBlock('approved')}`,
+    body: `${due.length ? `${due.map((f) => `<section class="card"><div class="rows">${row({ ic: 'wallet', color: 'amber', t: f.n, s: `${feeDueSay(f)} · approved ${short(f.joined)} · due ${wday(f.feeDue)}`, go: `family:${f.id}` })}</div>
+        <div class="app-card"><div class="actions-2" style="grid-template-columns:auto 1fr"><button type="button" class="btn-2" data-wl="close|${f.id}">Close application</button><button type="button" class="primary-btn" data-open="moneyadd:${f.id}|fee" style="white-space:nowrap">Record a payment</button></div></div></section>`).join('')}
+      <p class="lede">Their place on the list starts on the date you received the fee.</p>` : empty('wallet', 'No fees waiting.', '')}${closedBlock('approved')}`,
   };
 };
 
@@ -2792,12 +2794,14 @@ S.wlrequests = () => {
 
 /* backing out of a pup (live's back-out request and confirm, Family Requests plan §7): what
    they've paid, her policy's suggestion, then what happens to them: the sale is cancelled and
-   they leave the list keeping nothing back, or they go back in line with a credit. Nothing is
-   refunded. She ticks what comes off with the sale and where the pup goes. Opened from their
+   they leave the list, or go back in line with a credit. What's refunded starts from Refunds (D55),
+   the family's own answers first. The breeder ticks what comes off with the sale and where the pup goes. Opened from their
    request, or from their page when they told her themselves. */
 const BO_REASONS = ['A change of mind', 'Family or money circumstances', 'The puppy’s health or temperament', 'The timing', 'Something else'];
-const BO_POLICY = [{ reason: 'The puppy’s health or temperament', until: '', from: '', out: 'move' }, { reason: 'Any reason', until: '6', from: '', out: 'move' }];
 const BO_TEXT = { t: 'Please note that all paid deposits are non-refundable and by backing out, you are forfeiting your deposit. We do understand that sometimes, life happens; Thornfield Kennels will review your reason for backing out.' };
+/* what they've paid on this sale; the fee too when they leave the list, since a family back in line
+   keeps its fee */
+const boItems = (sale, fm) => [...rfParts(sale), ...(fm.out === 'keep' ? rfItems(sale.fam).filter((x) => x.key === 'fee') : [])];
 S.backout = (q) => {
   const [id] = String(q).split('|'), f = fam(id) || { n: 'This family' }, req = REQUESTS.find((r) => r.fam === id && r.kind === 'Back out' && r.open);
   const sale = SALES.find((x) => x.fam === id && !x.ended), p = sale && DOGS.find((d) => d.name === sale.pup);
@@ -2805,24 +2809,22 @@ S.backout = (q) => {
   const wk = p ? Math.floor(days(p.born, req ? req.on : TODAY) / 7) : null;
   const fm = formFor('backout:' + q, () => {
     const reason = req ? req.reason : BO_REASONS[0];
-    const rule = BO_POLICY.find((r) => (r.reason === 'Any reason' || r.reason === reason) && (!r.until || wk < Number(r.until)) && (!r.from || wk >= Number(r.from)));
-    return { reason, why: '', out: rule ? rule.out : 'keep', sugg: rule ? rule.out : 'keep', rule: rule ? 1 : 0, credit: 'yes', amt: String(sale.paid), items: saleAddons(sale).filter((a) => !a.got).map((a) => a.id), pupTo: reason.startsWith('The puppy') ? 'health_hold' : 'available' };
+    const c = RF_BO[reason], any = c && rfParts(sale).some((x) => rfA(id, x.k, c, wk).m);
+    return { reason, why: '', out: any ? 'move' : 'keep', items: saleAddons(sale).filter((a) => !a.got).map((a) => a.id), pupTo: reason.startsWith('The puppy') ? 'health_hold' : 'available' };
   });
-  const parts = [['Deposit', Math.min(sale.paid, sale.deposit ?? 500)], ['Balance', Math.max(0, sale.paid - (sale.deposit ?? 500))]].filter(([, a]) => a > 0);
-  const credit = fm.out === 'move' && fm.credit === 'yes' ? Math.min(sale.paid, Number(fm.amt) || 0) : 0;
-  const kept = sale.paid - credit;
+  const why = RF_BO[fm.reason] || '';
+  if (fm._out !== why) { if (fm._out != null) fm.out = why && rfParts(sale).some((x) => rfA(id, x.k, why, wk).m) ? 'move' : 'keep'; fm._out = why; }
+  const r = rfPick(id, fm, boItems(sale, fm), why, wk, sale.pup), items = boItems(sale, fm);
+  const kept = sum(items.filter((x) => x.s).map((x) => x.amt)) - sum([...r.move, ...r.give].filter((x) => x.s).map((x) => x.amt));
   const adds = saleAddons(sale).map((a) => [a.id, `${addonName(a)}${a.amount ? ` · ${money(a.amount)}` : ''}`]);
-  const summary = fm.out === 'move'
-    ? `Cancel the sale and put them at the end of the line${credit ? ` with a ${money(credit)} credit toward their next pup` : ' with no credit'}${kept > 0 ? `; ${money(kept)} kept` : ''}`
-    : `Cancel the sale${sale.paid ? ` and keep the ${money(sale.paid)} they paid` : ''}; they leave the list`;
+  const cash = [r.moved ? `${money(r.moved)} moved` : '', r.refunded ? `${money(r.refunded)} refunded` : '', kept > 0 ? `${money(kept)} kept` : ''].filter(Boolean).join(', ');
+  const summary = `Cancel the sale; they ${fm.out === 'move' ? 'go to the end of the line' : 'leave the list'}${cash ? `. ${cash}` : ''}`;
   return {
     bar: bar(`Backing out of ${sale.pup}`, { sub: f.n }),
     body: `${req ? `<section class="card app-card"><div class="sell-top"><b>${esc(req.reason)}</b>${pill([`Asked ${short(req.on)}`, 'red'])}</div>${req.body ? `<div class="quote">${esc(req.body)}</div>` : ''}</section>`
         : formCard('Their reason', `${fChips('reason', '', BO_REASONS)}${fm.reason === 'Something else' ? fIn('why', 'In their words') : ''}`)}
-      <section class="card"><div class="rows">${srow('wallet', sale.paid ? `${money(sale.paid)} paid` : 'Nothing paid yet', parts.map(([k, a]) => `${k} ${money(a)}`).join(' · ') || 'No deposit received')}
-        ${srow('scale', `Your policy suggests: ${fm.sugg === 'move' ? 'put them back in line' : 'keep what they paid'}`, `${sale.pup} was ${wk} weeks${fm.rule ? '' : ' · no rule fits'}`, { end: `<button type="button" class="link" data-open="backoutpolicy">Change</button>` })}</div></section>
-      <section class="card app-card">${fRadio('out', 'What happens to them', [['keep', 'They leave the list', 'The sale is cancelled; you keep what they paid'], ['move', 'Put them back in line', 'At the end of the list, with their application, fee and history']])}
-        ${fm.out === 'move' && sale.paid ? `${fSwitch('credit', 'Credit what they paid toward their next pup', 'yes', 'no')}${fm.credit === 'yes' ? `<div class="form-stack">${fIn('amt', 'Credit', { type: 'number', hint: `Up to ${money(sale.paid)}. Comes off their next pup’s deposit first.` })}</div>` : ''}` : ''}</section>
+      ${items.length ? formCard('What they paid', r.html, `${sale.pup} was ${wk} weeks`) : `<section class="card"><div class="rows">${srow('wallet', 'Nothing paid yet', 'No deposit received')}</div></section>`}
+      <section class="card app-card">${fRadio('out', 'What happens to them', [['keep', 'They leave the list', 'The sale is cancelled'], ['move', 'Put them back in line', 'At the end of the list, with their application, fee and history']])}</section>
       ${adds.length ? formCard('Take off with the sale', fChips('items', '', adds, { multi: 1 }), 'Unticked stays on, still owed') : ''}
       ${formCard(`${sale.pup}`, fChips('pupTo', 'Goes back to', [['available', 'Available'], ['health_hold', 'Health hold']]))}
       <div class="stub-note">${icon('info')}<span>${summary}.</span></div>
@@ -2832,17 +2834,12 @@ S.backout = (q) => {
 };
 /* her back-out policy: her reasons, what each suggests by the pup's age, and what families read */
 S.backoutpolicy = () => {
-  const card = (r, i) => `<section class="card app-card"><div class="f-head"><h2>Rule ${i + 1}</h2><button type="button" class="link" data-bo="ruledel|${i}">Remove</button></div><div class="form-stack">
-      ${pickBox('bor:' + i, 'Reason', r.reason, ['Any reason', ...BO_REASONS], (v) => `data-borpick="${i}" data-v="${esc(v)}"`)}
-      <div class="dates"><label>From week<input data-bor="${i}|from" type="number" inputmode="numeric" value="${esc(r.from)}" placeholder="Any"></label><label>Until week<input data-bor="${i}|until" type="number" inputmode="numeric" value="${esc(r.until)}" placeholder="Any"></label></div>
-      <span class="seg" role="group" aria-label="Suggest">${[['keep', 'Keep what they paid'], ['move', 'Back in line']].map(([v, t]) => `<button type="button" data-bor-out="${i}|${v}" aria-pressed="${r.out === v}">${t}</button>`).join('')}</span></div></section>`;
+  const boBack = RF_CASES.filter((c) => Object.values(RF_BO).includes(c.id) && rfA('', 'dep', c.id).r);
   return {
     bar: bar('Backing out', { sub: 'Waitlist settings' }),
-    body: `<div class="label-row"><div class="group-label">Rules</div><button type="button" class="set-link" data-bo="ruleadd|" aria-label="New rule">${icon('plus')}New</button></div>
-      ${BO_POLICY.map(card).join('') || '<p class="lede">No rules: every back-out suggests keeping what they paid.</p>'}
-      <p class="f-hint">The first rule that fits is suggested. Only you see these.</p>
+    body: `<section class="card"><div class="rows">${row({ ic: 'history', t: 'Refunds and moves', s: `Deposit · ${rfLine('', 'dep')}`, go: 'refunds:' })}</div></section>
       <div class="group-label">Reasons families pick from</div><section class="card app-card"><div class="chips wrap">${BO_REASONS.map((r) => `<span class="chip" aria-pressed="true">${esc(r)}</span>`).join('')}</div></section>
-      <div class="group-label">What families read first</div><section class="card app-card"><div class="form-stack"><label>Policy<textarea data-bot rows="4">${esc(BO_TEXT.t)}</textarea></label></div></section>`,
+      <div class="group-label">What families read first</div><section class="card app-card"><div class="form-stack"><label>Policy<textarea data-bot rows="4">${esc(BO_TEXT.t)}</textarea></label></div></section>${/non-refundable/i.test(BO_TEXT.t) && boBack.length ? `<div class="stub-note warn">${icon('circle-alert')}<span>This says deposits are non-refundable. You refund them if ${boBack.map((c) => esc(c.sh)).join(' or ')}.</span></div>` : ''}`,
   };
 };
 
@@ -3750,7 +3747,7 @@ S.pricing = () => {
       <div class="group-label">Deposit and timing</div>
       <section class="card"><div class="rows">${pq('deposit')}${P.fullReg !== 'Not offered' ? pq('fullDep') : ''}${pq('depositsOpen')}${pq('balanceDue')}${pq('readyAt')}</div></section>
       <div class="group-label">Ways families pay</div>
-      <section class="card"><div class="rows">${row({ ic: 'hand-coins', t: 'How families pay', s: esc(howPayLine()), go: 'howpay' })}${row({ ic: 'badge-dollar-sign', t: 'Covering payment costs', s: esc(coverLine()), go: 'costcover' })}${row({ ic: 'tag', t: 'Discounts', s: esc(discLine()), go: 'discounts' })}</div></section>
+      <section class="card"><div class="rows">${row({ ic: 'hand-coins', t: 'How families pay', s: esc(howPayLine()), go: 'howpay' })}${row({ ic: 'history', t: 'Refunds and moves', s: rfSum(), go: 'refunds:' })}${row({ ic: 'badge-dollar-sign', t: 'Covering payment costs', s: esc(coverLine()), go: 'costcover' })}${row({ ic: 'tag', t: 'Discounts', s: esc(discLine()), go: 'discounts' })}</div></section>
       <div class="label-row"><div class="group-label">Saved schedules</div><button type="button" class="set-link" data-open="schedule:new" aria-label="New schedule">${icon('plus')}New</button></div>
       <section class="card"><div class="rows">${SCHEDULES.map((x) => row({ ic: 'calendar-clock', tone: x.usual ? 'green' : '', t: x.n, extra: x.usual ? pill(['Offered on new sales', 'green']) : '', s: `${x.s()} · ${x.used ? `on ${x.used} sale${x.used === 1 ? '' : 's'}` : 'not used yet'}`, go: `schedule:${x.id}` })).join('')}</div></section>
       ${FEAT.invoicing ? `<div class="group-label">Add-on payments</div>
@@ -3932,7 +3929,7 @@ S.setupsec = (k) => {
   } else if (QS[k]) {
     body = `<p class="lede">Tap a question to change its answer. Changes save right away.</p>
       <section class="card"><div class="rows">${QS[k].map(([qk, qq, opts]) => qRow(k, qk, qq, opts)).join('')}
-      ${k === 'waitlist' ? row({ ic: 'clock', t: 'Turn timing', s: timingLine(), go: 'turntiming' }) + row({ ic: 'sparkles', t: 'Automatic offers', s: autoLine(), go: 'autooffers' }) + row({ ic: 'award', tone: 'violet', t: 'Programs', s: 'Military · Cancer support', go: 'wlprograms' }) + row({ ic: 'circle-alert', t: 'Backing out', s: `${BO_POLICY.length} rules · what families read`, go: 'backoutpolicy' }) + row({ ic: 'message-square-text', t: 'Messages', s: 'Your wording, by type · automatic reminders', go: 'msgset' }) + (FEAT.invoicing ? row({ ic: 'badge-dollar-sign', t: 'Fee paid online', s: feeOnlineLine(), go: 'feeonline' }) : '') : ''}</div></section>
+      ${k === 'waitlist' ? row({ ic: 'clock', t: 'Turn timing', s: timingLine(), go: 'turntiming' }) + row({ ic: 'sparkles', t: 'Automatic offers', s: autoLine(), go: 'autooffers' }) + row({ ic: 'award', tone: 'violet', t: 'Programs', s: 'Military · Cancer support', go: 'wlprograms' }) + row({ ic: 'circle-alert', t: 'Backing out', s: 'Reasons · what families read', go: 'backoutpolicy' }) + row({ ic: 'history', t: 'Refunds and moves', s: rfSum(), go: 'refunds:' }) + row({ ic: 'message-square-text', t: 'Messages', s: 'Your wording, by type · automatic reminders', go: 'msgset' }) + (FEAT.invoicing ? row({ ic: 'badge-dollar-sign', t: 'Fee paid online', s: feeOnlineLine(), go: 'feeonline' }) : '') : ''}</div></section>
       ${k === 'waitlist' ? `<div class="group-label">What families see</div><section class="card"><div class="rows">${row({ ic: 'clipboard-list', t: 'Application form', s: `${FORM_Q.length} questions · ${FAQ.length} answers to common questions`, go: 'appform' })}${FEAT.waitlistOnline ? row({ ic: 'scale', t: 'Policies', s: POLICIES.length ? `${POLICIES.length} · changed ${short(POL_UPDATED)}` : 'None yet · families read them before they apply', go: 'wlpolicies' }) + row({ ic: 'globe', t: 'Public list', s: PUB.on ? `Online · ${PUB.addr}` : 'Off', go: 'publiclist' }) : ''}</div></section>` : ''}`;
   } else {
     body = planned ? `<div class="plan-box">${icon(g[1])}<span>This area is reserved for a planned feature.</span>${planTag(planned)}</div>` : '';
@@ -5330,36 +5327,242 @@ PSEC.offers = (f) => {
   }
   return { title: 'Offers & passes', body };
 };
-PSEC.fee = (f) => {
-  if (!f) return null;
-  const prog = PROGRAMS.find((p) => p.n === f.program), waived = feeWaived(f);
-  const ledger = LEDGER.find((e) => e.cat === 'Waitlist fees' && e.party === f.n);
-  const credit = (f.feeKeep || SET.waitlist.feeCredit) === 'Counts toward the price';
-  let state;
-  if (waived) state = f.noFee ? ['No fee', 'gray'] : [`Waived (${prog.n})`, 'violet'];
-  else if (f.st === 'applied' && f.paidOnline) state = ['Paid online', 'green'];
-  else if (f.st === 'applied') state = ['Not requested', 'gray'];
-  else if (f.st === 'approved') state = [`Due ${wday(f.feeDue)}`, 'amber'];
-  else state = ['Paid', 'green'];
-  const sale = SALES.find((s) => s.fam === f.id);
-  let body = `<section class="card hub-head"><div class="hub-pills"><b class="big-amt">${waived ? '$0' : money(feeOf(f))}</b>${pill(state)}</div>
-      <div class="hub-line">${f.st === 'applied' && f.paidOnline ? `Paid online ${short(f.paidOnline)} with their application. Applied the day you approve them.` : f.st === 'applied' ? 'Requested on approval' : f.feeOnline ? `Paid online ${fmt(f.feeOnline)} · ${ACCOUNTS.find((a) => a.id === FEE_ONLINE.acct)?.n}, marked received by itself` : waived ? (f.st === 'active' ? `On the list since ${fmt(f.joined)}` : 'Position assigned on approval') : f.st === 'approved' ? `Requested ${short(f.joined)}. Position begins on receipt.` : `Received ${ledger ? fmt(ledger.d) : fmt(f.joined)}${ledger ? ` · ${esc(f.feeHow || 'Venmo')}${f.feeRef ? ` · ${esc(f.feeRef)}` : ''}` : ''}`}</div>
-      ${!waived && f.st !== 'applied' ? `<div class="hub-line">${credit ? (sale ? `Credited toward ${sale.pup}` : 'Credited toward purchase price') : f.feeKeep === 'Refundable' ? 'Refundable' : 'Not credited toward purchase price'}</div>` : ''}
-      ${feeCanUndo(f) ? `<button type="button" class="set-link" data-famdo="feeundo|${f.id}">${icon('history')}${f.noFee ? 'Undo adding them' : 'Undo fee received'}</button>` : ''}</section>`;
-  if (f.st === 'approved' && !waived && FEE_ONLINE.on) body += `<div class="stub-note">${icon('link')}<span>Their payment link went with the approval email. Paid online, it’s marked received by itself.</span></div>`;
-  if (f.st === 'approved' && !waived) {
-    const fm = formFor('fee:' + f.id, () => ({ how: 'Venmo', d: TODAY, amt: String(feeOf(f)) }));
-    body += `<section class="card app-card"><div class="f-head"><h2>Record payment</h2></div>${fChips('how', 'Method', ['Venmo', 'Zelle', 'Cash', 'Check', 'Card online'], { own: 1 })}<div class="form-stack"><div class="dates">${fIn('amt', 'Amount ($)', { type: 'number' })}${fIn('d', 'Date', { type: 'date' })}</div>${fIn('ref', 'Reference', { ph: 'Check number, note' })}</div>
-      <p class="f-hint">Position on receipt: #${rankFor(f, { d: fm.d || TODAY, t: Date.now() })}</p>
-      <button type="button" class="primary-btn" data-pdo="fee|${f.id}">${icon('check')}Fee received</button></section>
-      <section class="card"><div class="rows"><div class="rem${ui.pAct === 'nofee' ? ' open' : ''}"><button type="button" class="row" data-pact="nofee" aria-expanded="${ui.pAct === 'nofee'}"><span class="row-ic">${icon('list-ordered')}</span><span class="row-main"><span class="row-t">Add them with no fee</span><span class="row-s">Their place starts on the date you choose</span></span><span class="row-end"><span class="chev">${icon(ui.pAct === 'nofee' ? 'chevron-up' : 'chevron-down')}</span></span></button>${ui.pAct === 'nofee' ? `<div class="q-edit"><div class="fbar-top"><label>From<input id="nf-on" type="date" value="${TODAY}"></label><button type="button" class="fbtn" data-famdo="nofee|${f.id}">Add to the list</button></div></div>` : ''}</div></div></section>`;
+/* ---------- Refunds and moves (D55): when money can be given back, or go toward another pup ----------
+   Two questions for each kind of money in each case: refund it, move it, either or neither. With
+   neither the breeder keeps it, which is the usual: most only give way when it's on their side.
+   One list for the kennel; anyone can have their own answers, set ahead of time. Every screen that
+   ends something starts from this list and never a rule of its own. It only suggests. */
+const RF_KINDS = [['fee', 'Application fee', 'badge-dollar-sign'], ['dep', 'Deposit', 'hand-coins'], ['pay', 'Payments on a pup', 'wallet'], ['extra', 'Extras', 'sparkles'], ['svc', 'Service fee', 'receipt']];
+const SALE_KINDS = ['dep', 'pay', 'extra', 'svc'], ALL_KINDS = ['fee', ...SALE_KINDS];
+const RF_CASES = [
+  { id: 'died', you: 1, t: 'The pup dies before going home', sh: 'the pup dies', k: ALL_KINDS },
+  { id: 'health', you: 1, t: 'A health problem before going home', sh: 'it has a health problem', k: ALL_KINDS },
+  { id: 'yours', you: 1, t: 'You cancel the sale', sh: 'you cancel', k: SALE_KINDS },
+  { id: 'nopup', you: 1, t: 'You never have a pup for them', sh: 'you never have a pup for them', k: ['fee', 'dep'] },
+  { id: 'life', wk: 1, t: 'Family or money circumstances', sh: 'their circumstances change', k: ALL_KINDS },
+  { id: 'timing', wk: 1, t: 'The timing isn’t right', sh: 'the timing isn’t right', k: ALL_KINDS },
+  { id: 'mind', wk: 1, t: 'They change their mind', sh: 'they change their mind', k: ALL_KINDS },
+  { id: 'left', t: 'They leave the waitlist', sh: 'they leave the list', k: ['fee'] },
+  { id: 'removed', t: 'You take them off the list', sh: 'you remove them', k: ['fee'] },
+  { id: 'xcancel', t: 'They cancel the extra in time', sh: 'they cancel in time', k: ['extra'] },
+  { id: 'xcant', you: 1, t: 'You can’t provide the extra', sh: 'you can’t provide it', k: ['extra'] },
+  { id: 'backhealth', you: 1, t: 'The pup comes back for a health problem', sh: 'it comes back for its health', k: SALE_KINDS },
+  { id: 'backother', t: 'The pup comes back for another reason', sh: 'it comes back for another reason', k: SALE_KINDS },
+];
+const RF_SET = { fee: { died: { m: 1 }, health: { m: 1 } }, dep: { died: { m: 1 }, health: { m: 1 }, yours: { r: 1, m: 1 }, nopup: { r: 1 } }, pay: { died: { m: 1 }, health: { m: 1 }, yours: { r: 1, m: 1 } }, extra: { died: { m: 1 }, health: { m: 1 }, yours: { r: 1, m: 1 }, xcant: { r: 1, m: 1 } }, svc: {} };
+const RF_FOR = { cho: { dep: { timing: { m: 1 } } } };
+const rfKinds = () => RF_KINDS.filter(([k]) => k !== 'svc' || COVER.show === 'fee');
+const rfCases = (k) => RF_CASES.filter((c) => c.k.includes(k));
+/* an answer: r refund, m move, w only before that week of the pup's age */
+const rfA = (who, k, c, wk) => { const a = RF_FOR[who]?.[k]?.[c] ?? RF_SET[k][c] ?? {}; return wk != null && a.w && wk >= Number(a.w) ? { late: a.w } : a; };
+const rfSays = (a) => (a.r && a.m ? 'Refund or move' : a.r ? 'Refund' : a.m ? 'Move' : 'You keep it') + (a.w ? `, before week ${esc(a.w)}` : a.late ? ` from week ${esc(a.late)}` : '');
+function rfSet(who, k, c, patch) {
+  const n = { ...rfA(who, k, c), ...patch }, same = (a, b) => !!a.r === !!b.r && !!a.m === !!b.m && String(a.w || '') === String(b.w || '');
+  if (!n.r && !n.m) delete n.w;
+  if (!who) { RF_SET[k][c] = n; return; }
+  const mine = ((RF_FOR[who] ||= {})[k] ||= {});
+  if (same(n, RF_SET[k][c] ?? {})) delete mine[c]; else mine[c] = n;
+}
+const rfLine = (who, k) => {
+  const say = (key, word) => { const on = rfCases(k).filter((c) => rfA(who, k, c.id)[key]); return on.length ? `${word} if ${on.slice(0, 2).map((c) => esc(c.sh)).join(on.length > 2 ? ', ' : ' or ')}${on.length > 2 ? ` or ${on.length - 2} more` : ''}` : ''; };
+  return [say('r', 'Refund'), say('m', 'Move')].filter(Boolean).join(' · ') || 'You keep it';
+};
+const rfChanged = (who) => sum(Object.values(RF_FOR[who] || {}).map((x) => Object.keys(x).length));
+const rfSum = () => { const n = RF_CASES.filter((c) => c.k.some((k) => { const a = rfA('', k, c.id); return a.r || a.m; })).length; return n ? `You keep it, except in ${n} case${n === 1 ? '' : 's'}` : 'You keep it, always'; };
+const RF_BO = { 'A change of mind': 'mind', 'Family or money circumstances': 'life', 'The puppy’s health or temperament': 'health', 'The timing': 'timing' };
+const RF_END = { pup_died: 'died', failed_health_check: 'health', health_problem: 'backhealth', buyer_choice: 'backother', you_cancelled: 'yours', they_cancelled: 'mind' };
+/* what a sale has taken in, by kind: the deposit, the price, its service fee, then extras */
+function rfParts(s) {
+  let left = s.paid - (s.refund || 0);
+  return [['dep', 'Deposit', s.deposit ?? 500], ['pay', 'Payments', s.price - (s.deposit ?? 500)], ['svc', 'Service fee', s.cover || 0], ['extra', 'Extras', addonsTotal(s)]]
+    .map(([k, t, amt]) => { const a = Math.min(left, Math.max(0, amt)); left -= a; return { key: `${s.pup}:${k}`, k, t, amt: a, s }; }).filter((x) => x.amt > 0);
+}
+/* money that could still be given back to someone */
+const RF_DONE = {};
+function rfItems(id) {
+  const f = fam(id), got = moneyOf(id).got, fee = sum(got.filter((x) => x.t === 'Application fee').map((x) => x.amt)), done = RF_DONE[id] || {};
+  return [...(fee ? [{ key: 'fee', k: 'fee', t: 'Application fee', amt: fee }] : []),
+    ...(f ? creditList(f).map((c) => ({ key: 'cr:' + c.id, k: 'dep', t: 'Credit', amt: c.amt })) : []),
+    ...[...SALES, ...ENDED_SALES].filter((s) => s.fam === id).flatMap((s) => rfParts(s).map((x) => ({ ...x, t: `${s.pup} · ${x.t.toLowerCase()}` })))]
+    .map((x) => ({ ...x, amt: x.amt - (done[x.key] || 0) })).filter((x) => x.amt > 0);
+}
+const rfHeld = (id, list, by) => { const f = fam(id); list.filter((x) => x.key.startsWith('cr:')).forEach((x) => { const c = (f.credits || []).find((y) => 'cr:' + y.id === x.key); if (c) { c.back = (c.back || 0) + by * x.amt; f.credit = (f.credit || 0) - by * x.amt; } }); };
+function rfRecord(id, list, { d = TODAY, how = '', note = '' } = {}) {
+  const done = (RF_DONE[id] ||= {});
+  list.forEach((x) => { done[x.key] = (done[x.key] || 0) + x.amt; });
+  rfHeld(id, list, 1);
+  LEDGER.push({ d, kind: 'out', cat: 'Refunds', amt: sum(list.map((x) => x.amt)), what: `Refund · ${list.map((x) => x.t).join(', ')}`, on: ['Waitlist'], party: personOf(id).n, how, note, rf: 'rf' + Math.random().toString(36).slice(2, 7), who: id, list });
+  LEDGER.sort((a, b) => a.d.localeCompare(b.d));
+}
+/* money moved: to another pup they're buying, or held for their next one. It isn't new money, so it
+   never counts as received twice. */
+function rfMove(id, list, to) {
+  const f = fam(id), done = (RF_DONE[id] ||= {});
+  list.forEach((x) => {
+    done[x.key] = (done[x.key] || 0) + x.amt;
+    const from = `Moved from ${x.s ? x.s.pup : x.key === 'fee' ? 'their application fee' : 'money held'}`, sale = SALES.find((y) => y.pup === to);
+    rfHeld(id, [x], 1);
+    if (sale) { sale.payments.push({ id: 'p' + Math.random().toString(36).slice(2, 7), amount: x.amt, date: TODAY, method: from, via: '', moved: 1 }); sale.paid += x.amt; }
+    else { const l = creditList(f); l.push({ id: 'cr' + Math.random().toString(36).slice(2, 7), amt: x.amt, d: TODAY, how: '', note: from, moved: 1, uses: [...CREDIT_FOR] }); f.credit = sum(l.map(credLeft)); }
+  });
+}
+/* each thing they've paid: keep, move or refund. Starts from Refunds and moves for this person and
+   this case; when either is fine, it starts on Move. */
+function rfPick(id, fm, items, why, wk, not = '') {
+  const sales = SALES.filter((s) => s.fam === id && s.pup !== not), f = fam(id);
+  const canMove = (x) => (x.key.startsWith('cr:') ? sales.length > 0 : sales.some((s) => s !== x.s) || !!f);
+  if (fm._rf !== why) { fm._rf = why; items.forEach((x) => { const a = why ? rfA(id, x.k, why, wk) : {}; fm['do_' + x.key] = a.m && canMove(x) ? 'move' : a.r ? 'refund' : 'keep'; fm['a_' + x.key] = String(x.amt); }); }
+  const now = (x) => fm['do_' + x.key] || 'keep', amt = (x) => Number(fm['a_' + x.key]) || 0;
+  const pick = (w) => items.filter((x) => now(x) === w).map((x) => ({ ...x, max: x.amt, amt: amt(x) }));
+  const move = pick('move'), give = pick('refund');
+  const dests = [...sales.map((s) => [s.pup, s.pup]), ...(f ? [['hold', 'Credit toward their next pup']] : [])];
+  if (!dests.some(([v]) => v === fm.to)) fm.to = dests[0]?.[0] || '';
+  const html = `${items.map((x) => `<div class="rf-it"><div class="rf-h"><b>${esc(x.t)} · ${money(x.amt)}</b>${why && rfCases(x.k).some((c) => c.id === why) ? `<small class="f-hint">${rfSays(rfA(id, x.k, why, wk))}${RF_FOR[id]?.[x.k]?.[why] ? ' · changed for them' : ''}</small>` : ''}</div>${fSeg('do_' + x.key, [['keep', 'Keep'], ...(canMove(x) ? [['move', 'Move']] : []), ['refund', 'Refund']], x.t)}${now(x) === 'keep' ? '' : fIn('a_' + x.key, 'Amount ($)', { type: 'number' })}</div>`).join('')}${move.length && dests.length > 1 ? fChips('to', 'Move to', dests) : ''}`;
+  const bad = [...move, ...give].find((x) => !(x.amt > 0) || x.amt > x.max);
+  return { html, move, give, moved: sum(move.map((x) => x.amt)), refunded: sum(give.map((x) => x.amt)), bad: bad ? `${bad.t}: an amount up to ${money(bad.max)}` : '' };
+}
+/* the list itself: the kennel's (refunds:) or one person's (refunds:<id>) */
+S.refunds = (who = '') => {
+  const p = who && personOf(who), n = who ? rfChanged(who) : 0;
+  const rowOf = (k, c) => {
+    const a = rfA(who, k, c.id), own = who && RF_FOR[who]?.[k]?.[c.id];
+    const tick = (w, l) => `<button type="button" class="chip" aria-pressed="${!!a[w]}" aria-label="${esc(c.t)}: ${l.toLowerCase()}" data-famdo="rftog|${who}|${k}|${c.id}.${w}">${l}</button>`;
+    return `<div class="switch-row rf-row"><span class="row-main"><span class="row-t">${esc(c.t)}</span>${own ? `<span class="row-s">Your usual: ${rfSays(RF_SET[k][c.id] ?? {}).toLowerCase()}</span>` : ''}${c.wk && k !== 'fee' && (a.r || a.m) ? `<label class="rf-w">Before week<input data-rfw="${who}|${k}|${c.id}" type="number" inputmode="numeric" value="${esc(a.w || '')}" placeholder="Any"></label>` : ''}</span><span class="rf-two">${tick('r', 'Refund')}${tick('m', 'Move')}</span></div>`;
+  };
+  const side = (k, you, l) => { const list = rfCases(k).filter((c) => !!c.you === you); return list.length ? `<div class="group-label rf-l">${l}</div>${list.map((c) => rowOf(k, c)).join('')}` : ''; };
+  const kind = ([k, t, ic]) => {
+    const key = 'rf|' + k, open = ui.pAct === key, mine = who && Object.keys(RF_FOR[who]?.[k] || {}).length;
+    return `<div class="rem${open ? ' open' : ''}"><button type="button" class="row" data-pact="${key}" aria-expanded="${open}"><span class="row-ic">${icon(ic)}</span><span class="row-main"><span class="row-t">${t}${mine ? pill(['Changed', 'violet']) : ''}</span><span class="row-s">${rfLine(who, k)}</span></span><span class="row-end"><span class="chev">${icon(open ? 'chevron-up' : 'chevron-down')}</span></span></button>
+      ${open ? `${side(k, true, 'On your side')}${side(k, false, 'On theirs')}${who ? '' : `<div class="q-edit"><div class="fbar-top"><label><input id="rf-own" placeholder="Another case" autocomplete="off" aria-label="Another case"></label><button type="button" class="fbtn" data-famdo="rfadd||${k}">Add</button></div></div>`}` : ''}</div>`;
+  };
+  return {
+    bar: bar('Refunds and moves', { sub: p ? p.n : 'Pricing and schedules' }),
+    body: `<section class="card"><div class="rows">${rfKinds().map(kind).join('')}</div></section>
+      ${who ? `${n ? `<button type="button" class="set-link" data-famdo="rfreset|${who}">${icon('history')}Use your usual for everything</button>` : ''}${setLink('Your usual', 'refunds:')}` : ''}`,
+  };
+};
+/* money back to them, or on to another pup: why, then keep, move or refund each thing they've paid */
+S.giveback = (q) => {
+  const [id, c0 = ''] = q.split('|'), items = rfItems(id), p = personOf(id);
+  const cases = RF_CASES.filter((c) => items.some((x) => c.k.includes(x.k)));
+  const fm = formFor('giveback:' + q, () => ({ why: c0, d: TODAY, how: '', note: '' }));
+  if (!items.length) return { bar: bar('Refund or move money', { sub: p.n }), body: empty('wallet', 'Nothing left to refund or move.') };
+  const r = rfPick(id, fm, items, fm.why);
+  return {
+    bar: bar('Refund or move money', { sub: p.n }),
+    body: `${formCard('', fSel('why', 'Why', [['', 'Choose'], ...cases.map((c) => [c.id, c.t])]))}
+      ${formCard('', r.html)}
+      ${r.give.length ? formCard('Refund', `${fIn('d', 'Date', { type: 'date' })}${fChips('how', 'Method', ['Venmo', 'Zelle', 'Cash', 'Check', 'Card online'], { own: 1 })}${fIn('note', 'Note')}`) : ''}
+      ${saveBar(`data-famdo="rfsave|${q}"`, r.refunded && !r.moved ? 'Record refund' : r.moved && !r.refunded ? 'Move it' : 'Save')}`,
+  };
+};
+S.refundrec = (rid) => {
+  const e = LEDGER.find((x) => x.rf === rid);
+  if (!e) return { bar: bar('Refund'), body: empty('wallet', 'This refund was removed.') };
+  return { bar: bar('Refund', { sub: e.party }), body: `<section class="card">${facts([...e.list.map((x) => [esc(x.t), money(x.amt)]), ['Date', fmt(e.d)], ...(e.how ? [['Method', esc(e.how)]] : []), ...(e.note ? [['Note', esc(e.note)]] : [])])}</section><button type="button" class="set-link" data-famdo="rfdel|${e.who}|${rid}">${icon('trash-2')}Remove this refund</button>` };
+};
+
+/* ---------- Money (D54): everything financial between you and one person ----------
+   One list of what's owed and one of what's come in, whatever it's kept as (the fee, a credit,
+   a sale's payment, a stud fee); then a tile for each part that goes deeper. */
+function moneyOf(id) {
+  const f = fam(id), p = personOf(id), due = [], got = [], out = [];
+  const sales = SALES.filter((x) => x.fam === id), ended = ENDED_SALES.filter((x) => x.fam === id), studs = Object.entries(STUD_BOOK).filter(([, b]) => b.who === id);
+  if (f && f.st === 'approved' && !feeWaived(f)) due.push({ key: 'fee', t: 'Application fee', amt: feeLeft(f), d: f.feeDue, note: feeIn(f) ? `of ${money(feeOf(f))}` : '', go: `moneyadd:${id}|fee` });
+  const held = f && heldOf(f.id);
+  if (held) due.push({ key: 'held', t: `${dogById(held.pup).name} · deposit`, amt: heldOwed(held), d: held.until, go: `wlheld:${f.id}` });
+  sales.forEach((s) => {
+    const st = saleStatement(s), pup = s.pup.toLowerCase();
+    st.due.filter((x) => x.owed > 0).forEach((x, i) => due.push({ key: `sale:${s.pup}:${i}`, pup: s.pup, t: `${s.pup} · ${x.t.toLowerCase()}`, amt: x.owed, d: x.date, state: x.state, tw: x.t, go: `moneyadd:${id}|sale:${s.pup}:${i}` }));
+    st.received.forEach((r) => got.push({ t: `${s.pup} · ${r.t.toLowerCase()}`, amt: r.amount, d: r.date, how: r.method, disc: r.moved, go: `payments:${pup}` }));
+    saleDiscs(s).forEach((x) => got.push({ t: `${s.pup} · ${x.n.toLowerCase()}`, amt: x.amt, d: '', how: 'Taken off', disc: 1, go: `payments:${pup}` }));
+  });
+  ended.forEach((s) => {
+    if (s.paid) got.push({ t: `${s.pup} · deposit`, amt: s.paid, d: s.date, how: SALE_STAGES.find((x) => x[0] === s.status)[1] });
+    if (s.refund) out.push({ t: `${s.pup} · refund`, amt: s.refund, d: s.refundDate });
+  });
+  studs.forEach(([k, b]) => {
+    const t = `${b.them} · stud fee`, owed = b.struct === 'pick' || b.st === 'cancelled' ? 0 : b.fee - (b.paid || 0);
+    if (studRole(b) === 'dam') { if (b.paid) out.push({ t, amt: b.paid, d: b.paidOn || b.begins, go: `studbook:${k}` }); return; }
+    if (owed > 0) due.push({ key: `stud:${k}`, t, amt: owed, d: '', note: b.feeNote, go: `studbook:${k}` });
+    if (b.paid) got.push({ t, amt: b.paid, d: b.paidOn || b.begins || '', go: `studbook:${k}` });
+  });
+  const L = f && feeEntry(f);
+  if (f?.feeParts?.length) f.feeParts.forEach((x) => got.push({ t: 'Application fee', amt: x.amt, d: x.d, how: [x.how, x.ref].filter(Boolean).join(' · '), go: `feepart:${id}|${x.id}` }));
+  else if (f && !feeWaived(f) && !['applied', 'approved'].includes(f.st) && (L || famFeeIn(f))) got.push({ t: 'Application fee', amt: feeOf(f), d: L?.d || f.joined, how: f.feeOnline ? 'Paid online' : f.feeHow || 'Venmo', go: `feeedit:${id}` });
+  if (f && f.st === 'applied' && f.paidOnline) got.push({ t: 'Application fee', amt: feeOf(f), d: f.paidOnline, how: 'Paid online' });
+  const credits = f ? creditList(f) : [];
+  credits.forEach((c) => got.push({ t: 'Credit', amt: c.amt, d: c.d, disc: c.moved, how: [c.how, c.note].filter(Boolean).join(' · '), go: `feecredit:${id}|${c.id}` }));
+  LEDGER.filter((e) => e.kind === 'out' && e.party === p?.n).forEach((e) => out.push({ t: e.what, amt: e.amt, d: e.d, go: e.rf ? `refundrec:${e.rf}` : '' }));
+  const newest = (a, b) => (b.d || '').localeCompare(a.d || '');
+  return { f, sales, studs, credits, due: due.sort((a, b) => (a.d || '9').localeCompare(b.d || '9')), got: got.sort(newest), out: out.sort(newest),
+    owed: sum(due.map((x) => x.amt)), received: sum(got.filter((x) => !x.disc).map((x) => x.amt)), paidOut: sum(out.map((x) => x.amt)) };
+}
+/* the Money tile's line: what matters most first */
+function moneyLine(id) {
+  const m = moneyOf(id), n = m.due[0];
+  if (n) return `${money(m.owed)} due${n.d ? ` · ${m.due.length > 1 ? 'next ' : ''}${short(n.d)}` : ''}`;
+  if (sum(m.credits.map(credLeft)) > 0) return `${money(sum(m.credits.map(credLeft)))} credit`;
+  if (m.received) return m.sales.length ? 'Paid in full' : `${money(m.received)} received`;
+  if (m.paidOut) return `${money(m.paidOut)} paid to them`;
+  return m.f?.st === 'applied' ? 'Fee requested on approval' : 'Nothing yet';
+}
+PSEC.money = (f, id) => {
+  const m = moneyOf(id), amt = (x, cls = '') => `<span class="amt${cls}">${money(x)}</span>`;
+  const state = (x) => x.state || (!x.d ? null : x.d < TODAY ? ['Overdue', 'red'] : x.d <= addDays(TODAY, 7) ? ['Due soon', 'amber'] : ['Coming up', 'gray']);
+  const line = (ic, tone, x, s) => (x.go ? row({ ic, tone, t: esc(x.t), s, end: amt(x.amt), go: x.go }) : srow(ic, esc(x.t), s, { tone, end: amt(x.amt) }));
+  const dueRows = m.due.map((x) => { const st = state(x); return row({ ic: 'calendar-clock', tone: st?.[1] === 'gray' ? '' : st?.[1] || 'amber', t: esc(x.t), extra: st ? pill(st) : '', s: x.d ? [wday(x.d), x.key === 'fee' ? x.note : ''].filter(Boolean).join(' · ') : x.note ? esc(x.note) : 'No date', end: amt(x.amt), go: x.go }); });
+  /* a fee that isn't owed still says why */
+  const why = f && feeWaived(f) ? srow('circle-check', 'Application fee', f.noFee ? ['applied', 'approved'].includes(f.st) ? 'Waived for them' : `Waived · joined ${short(f.joined)}` : `Waived (${esc(f.program)})`, { tone: 'gray', end: `<button type="button" class="link" data-open="feeedit:${id}">Edit</button>` })
+    : f && f.st === 'applied' && !f.paidOnline ? row({ ic: 'clock', tone: 'gray', t: 'Application fee', s: 'Requested when you approve them', end: amt(feeOf(f)), go: `feeedit:${id}` }) : '';
+  const s = m.sales[0], t = [];
+  m.sales.forEach((x) => {
+    const k = x.pup.toLowerCase(), adds = saleAddons(x), ds = saleDiscs(x), many = m.sales.length > 1 ? `${x.pup} · ` : '';
+    t.push([`payments:${k}`, 'tag', `${x.pup}’s price`, `${money(saleTotal(x))} · ${saleStatement(x).remaining <= 0 ? 'paid in full' : x.sched ? esc(SCHEDULES.find((y) => y.id === x.sched).n) : 'balance at go-home'}`]);
+    t.push([`saleaddons:${k}`, 'sparkles', 'Add-ons', many + (adds.length ? `${adds.map((a) => esc(addonName(a))).join(', ')}${addonsTotal(x) ? ` · ${money(addonsTotal(x))}` : ''}` : 'Transport, boarding, extras')]);
+    t.push([`moneydisc:${k}`, 'hand-coins', 'Discounts', many + (ds.length ? `${money(discSum(x))} off` : 'None yet')]);
+  });
+  if (FEAT.invoicing && (m.due.length || m.got.length)) {
+    const n = INV_MADE.filter((d) => d.whoId === id).length;
+    if (f || s) t.push([`personsec:${id}|docs`, 'receipt', 'Invoices & receipts', n ? `${n} made` : 'Make, print or share']);
+    else if (m.studs.some(([, b]) => studRole(b) === 'stud')) t.push([`invgen:stud:${m.studs.find(([, b]) => studRole(b) === 'stud')[0]}`, 'receipt', 'Invoice or receipt', 'For the stud fee']);
   }
-  body += `<section class="card"><div class="rows">
-      ${!waived && f.st !== 'applied' && f.st !== 'approved' ? row({ ic: 'receipt', t: 'Fee receipt', s: 'Print, share or save as PDF', go: `invgen:fam:${f.id}~receipt` }) : ''}
-      ${creditList(f).map((c) => row({ ic: 'hand-coins', tone: 'green', t: `${money(c.amt)} credit`, s: [`Received ${short(c.d)}`, esc(c.how), esc(c.note), c.uses.length === CREDIT_FOR.length ? '' : `for ${c.uses.join(', ').toLowerCase()}`].filter(Boolean).join(' · '), go: `feecredit:${f.id}|${c.id}` })).join('')}
-      ${row({ ic: 'plus', t: 'Add credit', s: 'Money you already have from them', go: `feecredit:${f.id}|new` })}
-    </div></section>${setLink('Fee settings', 'setupsec:waitlist')}`;
-  return { title: 'Fee', body, action: `<button type="button" class="bar-btn" data-open="feeedit:${f.id}">${icon('pencil')}Edit</button>` };
+  if (f && !['declined', 'removed', 'withdrawn', 'expired'].includes(f.st)) t.push([`fampay:${id}`, 'wallet', 'Ways to pay', famPayLine(f)]);
+  if (f || s) t.push([`refunds:${id}`, 'history', 'Refunds and moves', rfChanged(id) ? `${rfChanged(id)} changed for them` : 'Your usual']);
+  const group = (l, list) => (list.length ? `<div class="group-label">${l}</div><section class="card"><div class="rows">${list.join('')}</div></section>` : '');
+  const canAdd = !!f && !['applied', 'declined'].includes(f.st) && payOpts(id, m).length > 0;
+  /* a list's total shows only when it adds up more than one line */
+  const tot = (l, list, v) => (list.length > 1 ? `${l} · ${money(v)}` : l);
+  const body = `${dueRows.length || why ? group(dueRows.length ? tot('Due', dueRows, m.owed) : f.st === 'applied' ? 'Coming up' : 'Not owed', [...dueRows, why].filter(Boolean)) : ''}
+    ${canAdd ? `<button type="button" class="primary-btn" data-open="moneyadd:${id}">${icon('plus')}Record a payment</button>` : ''}
+    ${group(tot('Received', m.got.filter((x) => !x.disc), m.received), m.got.map((x) => line(x.disc ? 'tag' : 'wallet', x.disc ? 'violet' : 'green', x, [x.d ? fmt(x.d) : '', esc(x.how || '')].filter(Boolean).join(' · '))))}
+    ${(f || s) && rfItems(id).length ? `<button type="button" class="set-link" data-open="giveback:${id}">${icon('history')}Refund or move money</button>` : ''}
+    ${group(tot('Paid to them', m.out, m.paidOut), m.out.map((x) => line('receipt', '', x, x.d ? fmt(x.d) : '')))}
+    ${!m.due.length && !m.got.length && !m.out.length && !why ? empty('wallet', 'No money yet.') : ''}
+    ${t.length ? tiles(t) : ''}`;
+  return { title: 'Money', body };
+};
+/* a sale's discounts, straight from Money */
+S.moneydisc = (pup) => { const s = SALES.find((x) => x.pup.toLowerCase() === pup); if (!top().autoDone && !saleDiscs(s).length) { top().autoDone = 1; ui.pAct = 'disc'; } return S.payments(pup); };
+/* one form for any money in. What it's for picks where it's kept; you never choose between a fee,
+   a credit and a payment. The dropdown starts on what's due next, the schedule's own payments
+   included, and lists only what isn't paid off. A credit is offered only with no live sale. */
+const payOpts = (id, m = moneyOf(id)) => [...m.due.filter((x) => x.key === 'fee' || x.pup).map((x) => [x.key, `${x.t} · ${money(x.amt)}${x.d ? `, due ${short(x.d)}` : ''}`]), ...(m.sales.length ? [] : [['hold', 'Credit toward what they’ll owe']])];
+S.moneyadd = (q) => {
+  const [id, want = ''] = q.split('|'), f = fam(id), m = moneyOf(id);
+  const opts = payOpts(id, m);
+  if (!opts.length) return { bar: bar('Record a payment', { sub: f.n }), body: empty('circle-check', 'Everything is paid.') };
+  const fm = formFor('moneyadd:' + q, () => ({ to: opts.some(([k]) => k === want) ? want : opts[0][0], amt: '', d: TODAY, how: '', ref: '', via: '', toward: f.feeToward || SET.waitlist.feeCredit, uses: [...CREDIT_FOR] }));
+  const x = m.due.find((y) => y.key === fm.to);
+  if (fm._to !== fm.to) { fm._to = fm.to; fm.amt = x ? String(x.amt) : ''; }
+  const fee = fm.to === 'fee';
+  return {
+    bar: bar('Record a payment', { sub: f.n }),
+    body: `${formCard('', `${fSel('to', 'For', opts)}<div class="dates">${fIn('amt', 'Amount ($)', { type: 'number', req: 1 })}${fIn('d', 'Received', { type: 'date' })}</div>${fChips('how', 'Method', ['Venmo', 'Zelle', 'Cash', 'Check', 'Card online'], { own: 1 })}${fIn('ref', 'Note', { ph: 'Check number, note' })}
+        ${fee ? `${fSel('toward', 'If they buy a pup, it goes toward', feeChoices('feeCredit', fm.toward).map((k) => [k, k]))}<p class="f-hint">${money(feeLeft(f))} puts them on the list at #${rankFor(f, { d: fm.d || TODAY, t: Date.now() })}. With less, they join when the rest is in.</p>` : fm.to === 'hold' ? `${fChips('uses', 'Pays toward', [...(m.due.some((y) => y.key === 'fee') ? ['Application fee'] : []), ...CREDIT_FOR], { multi: 1 })}<p class="f-hint">${fm.uses.includes('Application fee') ? 'It pays the application fee first. The rest comes' : 'It comes'} off what they owe once they have a sale.</p>` : ''}`)}
+      ${saveBar(`data-famdo="moneysave|${q}"`, 'Record')}
+      ${fee ? `<section class="card"><div class="rows">${row({ ic: 'pencil', t: 'Update or waive fee', s: 'For this family only', go: `feeedit:${id}` })}</div></section>` : ''}`,
+  };
 };
 /* her wording, by what it's for (live's email templates, the almost-your-turn notice, pass
    replies, back-out policy, status page pop-ups and the rest): Setup › Waitlist › Messages.
@@ -5392,6 +5595,7 @@ const MSG = {
   reqok: { g: 'requests', n: 'Request approved', subj: 'Your request is approved', body: 'Hi {name},\n\nYour request is approved.\n\n{link}' },
   reqno: { g: 'requests', n: 'Request declined', subj: 'About your request', body: 'Hi {name},\n\nWe aren’t able to approve your request this time.\n\n{link}' },
   bokeep: { g: 'requests', n: 'Backing out: what they paid is kept', subj: 'About {pup}', body: 'Hi {name},\n\nWe’ve cancelled the sale of {pup}. As our policy states, deposits are non-refundable.\n\n{kennel}' },
+  borefund: { g: 'requests', n: 'Backing out: refunded', subj: 'About {pup}', body: 'Hi {name},\n\nWe’ve cancelled the sale of {pup} and are sending back {refund}.\n\n{kennel}' },
   bomove: { g: 'requests', n: 'Backing out: back in line', subj: 'About {pup}', body: 'Hi {name},\n\nWe’ve cancelled the sale of {pup} and put you back on our list{credit}.\n\n{link}' },
   pickup: { g: 'home', n: 'Pickup details', subj: 'Picking up {pup}', body: 'Hi {name},\n\n{pup} goes home {date}. Please bring a collar, leash and crate.{owed}\n\n{kennel}' },
   transport: { g: 'home', n: 'Transport options', subj: 'Getting {pup} home', body: 'Hi {name},\n\nHere are the ways to get {pup} home, with prices.\n\n{link}' },
@@ -5430,7 +5634,7 @@ function endedTurn(f) {
 function msgFill(kind, id, opt = {}) {
   const f = fam(id), p = personOf(id) || { n: '' }, sale = SALES.find((x) => x.fam === id);
   const pk = OFFER.open && OFFER.fam === id && OFFER.pick ? dogById(OFFER.pick).name : sale?.pup || '';
-  const v = { coming: f ? comingLine(f) : '', name: p.n, kennel: KENNEL, fee: SET.waitlist.fee, pos: f?.pos || '', pup: pk || 'your pup', pups: OFFER.open && OFFER.fam === id ? turnPups().map((x) => x.name).join(', ') : '', date: OFFER.open && OFFER.fam === id ? wday(OFFER.due) : f?.feeDue ? wday(f.feeDue) : sale?.gohome || '', litter: openLitters()[0] ? litterName(openLitters()[0]) : 'Clover × Titan', link: FEAT.waitlistOnline && f ? 'Your waitlist page: thornfield.kennelos.app/s/…' : '', companion: '[Companion link]', amount: sale ? money(Math.max(0, saleTotal(sale) - sale.paid)) : SET.pricing.deposit, pay: `How to pay: ${SET.payments.instructions}.`, credit: f?.credit ? ` with a ${money(f.credit)} credit` : '', owed: sale && saleTotal(sale) > sale.paid ? ` ${money(saleTotal(sale) - sale.paid)} is due at pickup.` : '' };
+  const v = { refund: f?.backedOut?.refund ? money(f.backedOut.refund) : '', coming: f ? comingLine(f) : '', name: p.n, kennel: KENNEL, fee: f ? money(f.st === 'approved' ? feeLeft(f) : feeOf(f)) : SET.waitlist.fee, pos: f?.pos || '', pup: pk || 'your pup', pups: OFFER.open && OFFER.fam === id ? turnPups().map((x) => x.name).join(', ') : '', date: OFFER.open && OFFER.fam === id ? wday(OFFER.due) : f?.feeDue ? wday(f.feeDue) : sale?.gohome || '', litter: openLitters()[0] ? litterName(openLitters()[0]) : 'Clover × Titan', link: FEAT.waitlistOnline && f ? 'Your waitlist page: thornfield.kennelos.app/s/…' : '', companion: '[Companion link]', amount: sale ? money(Math.max(0, saleTotal(sale) - sale.paid)) : SET.pricing.deposit, pay: `How to pay: ${SET.payments.instructions}.`, credit: f?.credit ? ` with a ${money(f.credit)} credit` : '', owed: sale && saleTotal(sale) > sale.paid ? ` ${money(saleTotal(sale) - sale.paid)} is due at pickup.` : '' };
   const dw = depositWait(id), ended = f && kind === 'deadline' ? endedTurn(f) : null;
   if (kind === 'depremind' && dw) Object.assign(v, { pup: dw.pup, date: dw.when });
   if (ended) Object.assign(v, { missed: ended.missed, pass: ended.pass, date: ended.by ? wday(ended.by) : v.date });
@@ -5541,7 +5745,7 @@ PSEC.status = (f, id) => {
     : heldOf(f.id) ? [`${dogById(heldOf(f.id).pup).name} is held for you`, `${money(heldOwed(heldOf(f.id)))} of the deposit is still due by ${holdWhen(heldOf(f.id))}`]
     : holds ? (OFFER.pick ? [`${dogById(OFFER.pick).name} is held for you`, `Send the deposit by ${wday(OFFER.due)}`] : ['It’s your turn!', `${turnPups().map((p) => p.name).join(', ')} ${turnPups().length > 1 ? 'are' : 'is'} available to you · answer by ${wday(OFFER.due)}`])
     : f.st === 'active' ? [`#${f.pos} on the list`, `Passes used: ${passesUsed(f.id)} of ${SET.waitlist.passes} · Clover × Titan, due Dec 8${LITTERS.some((l) => l.id === 'ct') ? `, ${famPrice(LITTERS.find((l) => l.id === 'ct'))}` : ''}: ${f.listen && !f.listen.includes('Clover') ? 'not a match for you' : 'a match for you'}`]
-    : f.st === 'approved' ? ['You’re approved', `Pay the ${SET.waitlist.fee} fee by ${wday(f.feeDue)} to join the list`]
+    : f.st === 'approved' ? ['You’re approved', `Pay the ${feeIn(f) ? `rest of your fee, ${money(feeLeft(f))},` : `${money(feeOf(f))} fee`} by ${wday(f.feeDue)} to join the list`]
     : f.st === 'applied' ? ['Application received', 'Under review'] : [WL_ST[f.st][0], ''];
   const can = f.st === 'placed' ? ['Send messages', 'Request pickup changes', 'Request Companion link']
     : f.st === 'active' ? ['Accept or pass offers', answersLocked(f) ? 'See their answers (locked once pups are born)' : 'Update their answers (with your approval)', 'Request a pause', 'Withdraw', 'Send messages'] : ['Answer application questions', 'Send messages'];
@@ -5573,7 +5777,8 @@ PSEC.history = (f, id) => {
       if (!['applied', 'declined'].includes(f.st)) E(f.applied || f.joined, ['Approved', 'green', 'check'], f.program ? `Approved · ${f.program}` : 'Approved', f.st === 'approved' ? `${money(feeOf(f))} fee asked for` : '');
     }
     const fee = feeEntry(f);
-    if (fee) E(fee.d, ['Fee', 'green', 'wallet'], `${money(fee.amt)} received`, `Joined the list`);
+    if (f.feeParts?.length) f.feeParts.forEach((x, i, l) => E(x.d, ['Fee', 'green', 'wallet'], `${money(x.amt)} received`, f.st !== 'approved' && !f.closedOn && i === l.length - 1 ? 'Joined the list' : 'Part of the fee'));
+    else if (fee) E(fee.d, ['Fee', 'green', 'wallet'], `${money(fee.amt)} received`, `Joined the list`);
     (f.credits || []).forEach((c) => E(c.d, ['Credit', 'green', 'hand-coins'], `${money(c.amt)} credit`, esc(c.note)));
     (f.no || []).forEach((x) => E(x.on, ['Not this litter', 'amber', 'x'], litterName([...LITTERS, ...PAIRINGS].find((l) => l.id === x.lit)), `“${esc(x.why)}”`));
     turnsOf(f.id).forEach((t) => { const [l, tone] = turnOut(t); E(t.on, ['Turn', tone, 'list-ordered'], `${t.lit}: ${l.toLowerCase()}`, t.reason ? `“${esc(t.reason)}”` : ''); });
@@ -5740,42 +5945,85 @@ function appSave(id) {
 
 /* their fee: one set of facts, and credits as money already received. What's left of a credit is
    worked out, never typed. */
-const FEE_KEEP = ['Counts toward the price', 'Not refundable', 'Refundable'];
+/* what the fee goes toward if they buy; whether it can be given back is Refunds (D55) */
+const feeChoices = (k, cur) => uniq([...qOpts('waitlist', k), SET.waitlist[k], cur].filter(Boolean));
 const feeEntry = (f) => LEDGER.find((e) => e.cat === 'Waitlist fees' && e.party === f.n);
 const feeOf = (f) => f.feeAmt ?? feeEntry(f)?.amt ?? feeNum();
-const feeWaived = (f) => PROGRAMS.find((p) => p.n === f.program)?.fee === 'Waived' || !!f.noFee;
+const feeProg = (f) => PROGRAMS.find((p) => p.n === f.program)?.fee === 'Waived';
+/* waived by their program or for this family; feeAsk charges one whose program waives it */
+const feeWaived = (f) => !!f.noFee || (feeProg(f) && !f.feeAsk);
+/* part payments: the fee counts as received, and their place starts, when the whole of it is in */
+const feeIn = (f) => sum((f.feeParts || []).map((x) => x.amt));
+const feeLeft = (f) => Math.max(0, feeOf(f) - feeIn(f));
+const feeDueSay = (f) => (feeIn(f) ? `${money(feeLeft(f))} left of ${money(feeOf(f))}` : money(feeOf(f)));
+function addCredit(f, amt, d, how = '', note = '', uses = CREDIT_FOR) { const l = creditList(f); l.push({ id: 'cr' + Math.random().toString(36).slice(2, 7), amt, d, how, note, uses: [...uses] }); f.credit = sum(l.map(credLeft)); }
+function feeJoin(f, d, say) {
+  Object.assign(f, { applied: f.applied || f.joined, joined: d, joinedT: Date.now(), feeMark: TODAY, st: 'active', passes: 0 });
+  setRank(f, rankFor(f, placeAt(f))); ui.formSpec = null; if (top().s === 'moneyadd') back(); else render();
+  toast(`${say} The ${f.n} is #${f.pos} on the list.`); askMail('onlist', f.id);
+}
 const feeCanUndo = (f) => f.st === 'active' && f.feeMark && days(f.feeMark, TODAY) <= 7 && !turnsOf(f.id).length;
-const CREDIT_FOR = ['Application fee', 'Deposit', 'Rest of the price', 'Add-ons and transport'];
+/* the application fee is offered too while it's owed: money ticked for it pays it first */
+const CREDIT_FOR = ['Deposit', 'Rest of the price', 'Add-ons and transport'];
 /* a credit from a lost pup, a back-out or a released hold is one too: it shows here with the rest */
+const credLeft = (c) => c.amt - (c.back || 0);
 function creditList(f) {
-  const l = (f.credits ||= []), t = sum(l.map((c) => c.amt)), all = f.credit || 0;
+  const l = (f.credits ||= []), t = sum(l.map(credLeft)), all = f.credit || 0;
   if (t > all) l.length = 0;
-  const gap = all - sum(l.map((c) => c.amt));
+  const gap = all - sum(l.map(credLeft));
   if (gap > 0) l.push({ id: 'cr' + Math.random().toString(36).slice(2, 7), amt: gap, d: f.backIn?.on || f.backedOut?.on || TODAY, how: '', note: f.backIn ? `Carried over from ${f.backIn.pup}` : 'Carried over from an earlier sale', uses: [...CREDIT_FOR] });
   return l;
 }
 S.feeedit = (id) => {
-  const f = fam(id), got = !['applied', 'approved'].includes(f.st), L = feeEntry(f), waived = feeWaived(f);
-  const fm = formFor('feeedit:' + id, () => ({ amt: String(feeOf(f)), due: f.feeDue || '', on: L?.d || f.joined, how: f.feeHow || 'Venmo', ref: f.feeRef || '', keep: f.feeKeep || (SET.waitlist.feeCredit === FEE_KEEP[0] ? FEE_KEEP[0] : FEE_KEEP[1]) }));
-  const to = got && f.st === 'active' && fm.on && fm.on !== f.joined && !f.moved ? rankFor(f, { d: fm.on, t: f.joinedT }) : null;
+  const f = fam(id), got = !['applied', 'approved'].includes(f.st), L = feeEntry(f), waived = feeWaived(f), parts = f.feeParts || [], paidIn = feeIn(f);
+  const fm = formFor('feeedit:' + id, () => ({ mode: waived ? 'waive' : 'charge', from: TODAY, amt: String(feeOf(f)), due: f.feeDue || '', on: L?.d || f.joined, how: f.feeHow || 'Venmo', ref: f.feeRef || '', toward: f.feeToward || SET.waitlist.feeCredit }));
+  const toward = () => fRadio('toward', 'If they buy a pup, it goes toward', feeChoices('feeCredit', fm.toward).map((k) => [k, k, '']));
+  const rf = row({ ic: 'history', t: 'Refunds and moves', s: rfLine(id, 'fee'), go: `refunds:${id}` });
+  if (!got) {
+    const off = fm.mode === 'waive', join = f.st === 'approved';
+    return {
+      bar: bar('Update or waive fee', { sub: f.n }),
+      body: `${formCard('', `<div class="f-group">${fSeg('mode', [['charge', 'Charge a fee'], ['waive', 'Waive it']], 'Their fee')}</div>
+          ${off ? (join ? `<div class="dates">${fIn('from', 'On the list from', { type: 'date' })}</div><p class="f-hint">They join at #${rankFor(f, { d: fm.from || TODAY, t: Date.now() })}.${paidIn ? ` The ${money(paidIn)} they’ve paid becomes a credit.` : ''}</p>` : '<p class="f-hint">They go straight on the list when you approve them.</p>')
+            : `<div class="dates">${fIn('amt', 'Fee ($)', { type: 'number' })}${join ? fIn('due', 'Pay by', { type: 'date' }) : ''}</div>${paidIn ? `<p class="f-hint">They’ve paid ${money(paidIn)} of it.</p>` : ''}${toward()}`}`)}
+        ${saveBar(`data-famdo="feesave|${id}"`, off && join ? 'Add to the list' : 'Save')}
+        ${off ? '' : `<section class="card"><div class="rows">${rf}</div></section>`}`,
+    };
+  }
+  const split = parts.length > 0, to = !split && f.st === 'active' && fm.on && fm.on !== f.joined && !f.moved ? rankFor(f, { d: fm.on, t: f.joinedT }) : null;
   return {
-    bar: bar(waived ? 'Edit' : 'Edit fee', { sub: f.n }),
-    body: `${formCard('', `${waived ? '' : `<div class="dates">${fIn('amt', 'Amount ($)', { type: 'number' })}${got ? '' : fIn('due', 'Pay by', { type: 'date' })}</div>`}
-        ${got ? `<div class="dates">${fIn('on', waived ? 'Joined the list' : 'Received', { type: 'date' })}${waived ? '' : fIn('ref', 'Reference', { ph: 'Check number, note' })}</div>
-          ${f.st === 'active' ? `<p class="f-hint">${f.moved ? 'You moved them, so their place stays.' : to == null || to === f.pos ? 'This date is their place in line.' : `Saving moves them from #${f.pos} to #${to}.`}</p>` : ''}` : ''}
-        ${got && !waived ? fChips('how', 'Method', ['Venmo', 'Zelle', 'Cash', 'Check', 'Card online'], { own: 1 }) : ''}
-        ${waived ? '' : fRadio('keep', 'If they buy a pup', FEE_KEEP.map((k) => [k, k, '']))}`)}
-      ${saveBar(`data-famdo="feesave|${id}"`)}`,
+    bar: bar('Application fee', { sub: f.n }),
+    body: `${formCard('', `${waived || split ? '' : `<div class="dates">${fIn('amt', 'Amount ($)', { type: 'number' })}</div>`}
+        ${split ? '' : `<div class="dates">${fIn('on', waived ? 'Joined the list' : 'Received', { type: 'date' })}${waived ? '' : fIn('ref', 'Reference', { ph: 'Check number, note' })}</div>
+          ${f.st === 'active' ? `<p class="f-hint">${f.moved ? 'You moved them, so their place stays.' : to == null || to === f.pos ? 'This date is their place in line.' : `Saving moves them from #${f.pos} to #${to}.`}</p>` : ''}`}
+        ${!waived && !split ? fChips('how', 'Method', ['Venmo', 'Zelle', 'Cash', 'Check', 'Card online'], { own: 1 }) : ''}
+        ${waived ? '' : toward()}`)}
+      ${saveBar(`data-famdo="feesave|${id}"`)}
+      ${waived ? '' : `<section class="card"><div class="rows">${FEAT.invoicing ? row({ ic: 'receipt', t: 'Receipt', s: 'Print, share or save as PDF', go: `invgen:fam:${id}~receipt` }) : ''}${rf}</div></section>`}
+      ${feeCanUndo(f) ? `<button type="button" class="set-link" data-famdo="feeundo|${id}">${icon('history')}${f.noFee ? 'Undo adding them' : 'Undo fee received'}</button>` : ''}`,
+  };
+};
+/* one part payment of a fee. Once the whole fee is in, its amount is fixed: undo the fee to change it */
+S.feepart = (q) => {
+  const [id, pid] = q.split('|'), f = fam(id), x = (f.feeParts || []).find((y) => y.id === pid), open = f.st === 'approved';
+  if (!x) return { bar: bar('Application fee', { sub: f.n }), body: empty('wallet', 'Removed.') };
+  formFor('feepart:' + q, () => ({ amt: String(x.amt), d: x.d, how: x.how, ref: x.ref }));
+  return {
+    bar: bar('Application fee payment', { sub: f.n }),
+    body: `${formCard('', `<div class="dates">${open ? fIn('amt', 'Amount ($)', { type: 'number', req: 1 }) : ''}${fIn('d', 'Received', { type: 'date' })}</div>${fChips('how', 'Method', ['Venmo', 'Zelle', 'Cash', 'Check', 'Card online'], { own: 1 })}${fIn('ref', 'Note', { ph: 'Check number, note' })}
+        <p class="f-hint">${money(feeIn(f))} of ${money(feeOf(f))} is in.</p>`)}
+      ${saveBar(`data-famdo="fpsave|${q}"`)}
+      ${open ? `<button type="button" class="set-link" data-famdo="fpdel|${q}">${icon('trash-2')}Remove this payment</button>` : `<section class="card"><div class="rows">${row({ ic: 'wallet', t: 'Application fee', s: `${money(feeOf(f))} · what it goes toward${feeCanUndo(f) ? ', undo' : ''}`, go: `feeedit:${id}` })}</div></section>`}`,
   };
 };
 S.feecredit = (q) => {
   const [id, cid] = q.split('|'), f = fam(id), c = creditList(f).find((x) => x.id === cid);
   formFor('feecredit:' + q, () => (c ? { amt: String(c.amt), d: c.d, how: c.how, note: c.note, uses: [...c.uses] } : { amt: '', d: TODAY, how: 'Venmo', note: '', uses: [...CREDIT_FOR] }));
   return {
-    bar: bar(c ? 'Credit' : 'Add credit', { sub: f.n }),
+    bar: bar('Credit', { sub: f.n }),
     body: `${formCard('', `<div class="dates">${fIn('amt', 'Amount ($)', { type: 'number', req: 1 })}${fIn('d', 'Received', { type: 'date' })}</div>${fChips('how', 'Method', ['Venmo', 'Zelle', 'Cash', 'Check', 'Card online'], { own: 1 })}${fIn('note', 'Note', { ph: 'Early deposit for a spring pup' })}${fChips('uses', 'Pays toward', CREDIT_FOR, { multi: 1 })}`)}
       ${saveBar(`data-famdo="credsave|${q}"`, c ? 'Save' : 'Add credit')}
-      ${c ? `<button type="button" class="set-link" data-famdo="creddel|${q}">${icon('trash-2')}Remove this credit</button>` : ''}`,
+      ${c ? `<button type="button" class="set-link" data-famdo="creddel|${q}">${icon('trash-2')}Remove this payment</button>` : ''}`,
   };
 };
 
@@ -5805,18 +6053,94 @@ function famDo(spec) {
   if (act === 'unmove') { delete f.moved; setRank(f, rankFor(f, placeAt(f))); render(); return toast(`Back at #${f.pos}, by their fee date`); }
   if (act === 'offlist') return askBox('Family page only?', [`The ${esc(f.n)} comes off the waitlist and keeps a page for ${esc(f.pup)}: pickup, add-ons and your messages. You can put them back at the place they held.`], 'Keep off the list', () => { f.kept = 1; f.st = 'client'; f.page = true; render(); toast('Off the list, with a family page'); });
   if (act === 'onlist') { delete f.kept; f.st = 'placed'; render(); return toast('Back at the place they held'); }
-  if (act === 'nofee') { const d = $('#nf-on')?.value || TODAY; Object.assign(f, { applied: f.applied || f.joined, joined: d, joinedT: Date.now(), noFee: 1, feeMark: TODAY, st: 'active', passes: 0 }); setRank(f, rankFor(f, placeAt(f))); ui.pAct = null; ui.formSpec = null; render(); toast(`On the list at #${f.pos}, no fee`); return askMail('onlist', id); }
+
   if (act === 'feeundo') return askBox(f.noFee ? 'Take them back off the list?' : 'Fee not received?', ['They go back to Fee due and lose this place until it’s in. If you emailed them that they’re on the list, let them know.'], 'Undo', () => {
-    const L = feeEntry(f); if (L) LEDGER.splice(LEDGER.indexOf(L), 1);
-    f.st = 'approved'; f.joined = f.applied || f.joined; f.feeDue ||= addDays(TODAY, 7); ['pos', 'moved', 'joinedT', 'feeMark', 'noFee', 'feeHow', 'feeRef'].forEach((k) => delete f[k]); renumber(); render(); toast('Back to Fee due');
+    const L = f.noFee ? null : LEDGER.filter((e) => e.cat === 'Waitlist fees' && e.party === f.n).at(-1); if (L) LEDGER.splice(LEDGER.indexOf(L), 1);
+    /* money made a credit by that step goes back with it */
+    const mine = (note) => { const l = creditList(f), got = l.filter((c) => c.note === note && !c.back); f.credits = l.filter((c) => !got.includes(c)); f.credit = sum(f.credits.map(credLeft)); return got; };
+    if (f.noFee) { const back0 = mine('Paid before the fee was waived'); if (back0.length) { f.feeAmt = feeOf(f); f.feeParts = back0.map((c) => ({ id: 'fp' + c.id, amt: c.amt, d: c.d, how: c.how, ref: '' })); } } else mine('Over their application fee');
+    if (f.feeParts && !f.noFee) { f.feeParts.pop(); if (!f.feeParts.length) delete f.feeParts; }
+    f.st = 'approved'; f.joined = f.applied || f.joined; f.feeDue ||= addDays(TODAY, 7); ['pos', 'moved', 'joinedT', 'feeMark', 'noFee', 'feeHow', 'feeRef'].forEach((k) => delete f[k]); renumber(); ui.formSpec = null; back(); toast('Back to Fee due');
   });
+  if (act === 'rftog') { const [c, w] = b.split('.'); rfSet(id, a, c, { [w]: !rfA(id, a, c)[w] }); return render(); }
+  if (act === 'rfadd') {
+    const t = ($('#rf-own')?.value || '').trim(); if (!t) return toast('Type the case first');
+    const c = { id: 'own' + Math.random().toString(36).slice(2, 7), t, sh: t, k: [a], own: 1 };
+    RF_CASES.push(c); render(); return toast('Added');
+  }
+  if (act === 'rfreset') { delete RF_FOR[id]; render(); return toast('Back to your usual'); }
+  if (act === 'rfdel') {
+    const i = LEDGER.findIndex((e) => e.rf === a), e = LEDGER[i];
+    e.list.forEach((x) => { RF_DONE[id][x.key] -= x.amt; }); rfHeld(id, e.list, -1); LEDGER.splice(i, 1); back(); return toast('Refund removed');
+  }
+  if (act === 'rfsave') {
+    const r = rfPick(id, fm, rfItems(id), fm.why);
+    if (!r.move.length && !r.give.length) return toast('Choose what to move or refund');
+    if (r.bad) return toast(r.bad);
+    if (r.give.length && !fm.d) return toast('Date is required');
+    if (r.move.length) rfMove(id, r.move, fm.to);
+    if (r.give.length) rfRecord(id, r.give, { d: fm.d, how: fm.how, note: (fm.note || '').trim() });
+    ui.formSpec = null; back(); return toast([r.refunded ? `${money(r.refunded)} refunded` : '', r.moved ? `${money(r.moved)} moved` : ''].filter(Boolean).join(', '));
+  }
+  if (act === 'moneysave') {
+    const amt = Number(fm.amt), to = fm.to;
+    if (still(() => (Number(ui.form.amt) > 0 ? [] : [['amt', 'Add the amount']]))) return;
+    if (!fm.d) return toast('Date is required');
+    if (to === 'fee') { back(); ui.form = fm; return personDo(`fee|${id}`); }
+    if (to === 'hold') {
+      if (!fm.uses.length) return toast('Pick what it can pay toward');
+      const rest = fm.uses.filter((x) => x !== 'Application fee');
+      if (rest.length < fm.uses.length && f.st === 'approved') { fm.uses = rest.length ? rest : [...CREDIT_FOR]; back(); ui.form = fm; return personDo(`fee|${id}`); }
+      addCredit(f, amt, fm.d, fm.how, fm.ref.trim(), fm.uses);
+      ui.formSpec = null; back(); return toast(`${money(amt)} credit added`);
+    }
+    const pup = to.split(':')[1];
+    Object.assign(fm, { amount: amt, date: fm.d, method: fm.how, via: '', note: '', toward: moneyOf(id).due.find((x) => x.key === to)?.tw || '' });
+    payDo(`save|${pup}|new`); return back();
+  }
   if (act === 'feesave') {
-    const L = feeEntry(f), got = !['applied', 'approved'].includes(f.st), amt = Number(fm.amt), waived = feeWaived(f);
-    if (!waived && !(amt >= 0 && String(fm.amt).trim())) return toast('Amount is required');
-    if (got && !fm.on) return toast('Date is required');
-    if (!waived) { f.feeAmt = amt; f.feeKeep = fm.keep; }
-    if (got) { if (L) Object.assign(L, { amt, d: fm.on }); f.feeHow = fm.how; f.feeRef = fm.ref; if (fm.on !== f.joined) { f.applied ||= f.joined; f.joined = fm.on; if (f.st === 'active' && !f.moved) setRank(f, rankFor(f, placeAt(f))); } } else f.feeDue = fm.due;
+    const L = feeEntry(f), got = !['applied', 'approved'].includes(f.st), amt = Number(fm.amt), waived = feeWaived(f), split = !!f.feeParts?.length;
+    if (!got) {
+      const leave = () => { ui.formSpec = null; back(); };
+      if (fm.mode === 'waive') {
+        delete f.feeAsk; f.noFee = 1;
+        if (f.st === 'applied') { leave(); return toast('Fee waived. They join the list when you approve them.'); }
+        (f.feeParts || []).forEach((x) => addCredit(f, x.amt, x.d, x.how, 'Paid before the fee was waived')); delete f.feeParts;
+        leave(); return feeJoin(f, fm.from || TODAY, 'Fee waived.');
+      }
+      if (!(amt > 0)) return toast('To charge nothing, choose Waive it');
+      delete f.noFee; if (feeProg(f)) f.feeAsk = 1;
+      f.feeAmt = amt; f.feeToward = fm.toward; if (f.st === 'approved') f.feeDue = fm.due || f.feeDue;
+      const over = feeIn(f) - amt;
+      if (split && over >= 0) {
+        const last = f.feeParts.map((x) => x.d).sort().at(-1);
+        if (over) { let o = over; [...f.feeParts].reverse().forEach((x) => { const t = Math.min(o, x.amt); x.amt -= t; o -= t; }); f.feeParts = f.feeParts.filter((x) => x.amt > 0); addCredit(f, over, last, '', 'Over their application fee'); }
+        leave(); return feeJoin(f, last, over ? `Fee received, and ${money(over)} held as a credit.` : 'Fee received.');
+      }
+      leave(); return toast(`Their fee is ${money(amt)}`);
+    }
+    if (!waived && !split && !(amt >= 0 && String(fm.amt).trim())) return toast('Amount is required');
+    if (!fm.on) return toast('Date is required');
+    if (!waived) f.feeToward = fm.toward;
+    if (!split) {
+      if (!waived) { f.feeAmt = amt; if (L) Object.assign(L, { amt, d: fm.on }); f.feeHow = fm.how; f.feeRef = fm.ref; }
+      if (fm.on !== f.joined) { f.applied ||= f.joined; f.joined = fm.on; if (f.st === 'active' && !f.moved) setRank(f, rankFor(f, placeAt(f))); }
+    }
     ui.formSpec = null; back(); return toast(f.st === 'active' ? `Saved. They’re #${f.pos}.` : 'Saved');
+  }
+  if (act === 'fpsave' || act === 'fpdel') {
+    const l = f.feeParts, x = l.find((y) => y.id === a), L = LEDGER.find((e) => e.cat === 'Waitlist fees' && e.party === f.n && e.d === x.d && e.amt === x.amt);
+    if (act === 'fpdel') return askBox('Remove this payment?', [`The ${money(x.amt)} goes back to owed on their fee.`], 'Remove', () => { l.splice(l.indexOf(x), 1); if (!l.length) delete f.feeParts; if (L) LEDGER.splice(LEDGER.indexOf(L), 1); ui.formSpec = null; back(); toast('Payment removed'); });
+    const amt = f.st === 'approved' ? Number(fm.amt) : x.amt;
+    if (!(amt > 0)) return toast('Amount is required');
+    if (!fm.d) return toast('Date is required');
+    if (L) Object.assign(L, { amt, d: fm.d });
+    Object.assign(x, { amt, d: fm.d, how: fm.how, ref: (fm.ref || '').trim() });
+    const last = l.map((y) => y.d).sort().at(-1);
+    ui.formSpec = null; back();
+    if (f.st === 'approved' && feeIn(f) >= feeOf(f)) { const over = feeIn(f) - feeOf(f); if (over) { x.amt -= over; if (L) L.amt = x.amt; addCredit(f, over, x.d, x.how, 'Over their application fee'); } return feeJoin(f, last, 'Fee received.'); }
+    if (f.st === 'active' && last !== f.joined) { f.joined = last; if (!f.moved) setRank(f, rankFor(f, placeAt(f))); render(); }
+    return toast('Saved');
   }
   if (act === 'credsave') {
     const amt = Number(fm.amt), l = creditList(f), c = l.find((x) => x.id === a);
@@ -5824,9 +6148,9 @@ function famDo(spec) {
     if (!fm.uses.length) return toast('Pick what it can pay toward');
     const v = { amt, d: fm.d || TODAY, how: fm.how, note: fm.note.trim(), uses: [...fm.uses] };
     if (c) Object.assign(c, v); else l.push({ id: 'cr' + Math.random().toString(36).slice(2, 7), ...v });
-    f.credit = sum(l.map((x) => x.amt)); ui.formSpec = null; back(); return toast(c ? 'Saved' : `${money(amt)} credit added`);
+    f.credit = sum(l.map(credLeft)); ui.formSpec = null; back(); return toast(c ? 'Saved' : `${money(amt)} credit added`);
   }
-  if (act === 'creddel') { const c = creditList(f).find((x) => x.id === a); return askBox(`Remove the ${money(c.amt)} credit?`, ['It no longer comes off what they owe. Anything already marked paid stays.'], 'Remove', () => { f.credits = f.credits.filter((x) => x !== c); f.credit = sum(f.credits.map((x) => x.amt)); ui.formSpec = null; back(); toast('Credit removed'); }); }
+  if (act === 'creddel') { const c = creditList(f).find((x) => x.id === a); return askBox(`Remove the ${money(c.amt)}?`, ['It no longer comes off what they owe. Anything already marked paid stays.'], 'Remove', () => { f.credits = f.credits.filter((x) => x !== c); f.credit = sum(f.credits.map((x) => x.amt)); ui.formSpec = null; back(); toast('Removed'); }); }
   if (act === 'private') { f.private = !f.private; delete f.askPrivate; render(); return toast(`Shows as ${listedAs(f)}`); }
   if (act === 'inorder') { const s = SALES.find((x) => x.fam === id && (x.side || x.wasSide)); s.inOrder = !s.inOrder; render(); return toast(s.inOrder ? 'Shows as Pup selected' : 'Shows as still waiting'); }
   if (act === 'heldsend' || act === 'helddrop') { const m = MSGS[id][Number(a)]; delete m.held; if (act === 'heldsend') m.at = TODAY; else m.dropped = 1; render(); return toast(act === 'heldsend' ? 'Sent' : 'Not sent'); }
@@ -6412,9 +6736,9 @@ const finalPayText = () => (methodsOn('final').join(' or ') || 'Any way they pay
 
 /* covering what getting paid costs her: service fees or payment-fee prices, a rule per kind */
 const COVER_KINDS = [['puppy', 'Puppy price', 'dog'], ['extras', 'Extras', 'sliders-horizontal'], ['transport', 'Transport', 'car'], ['boarding', 'Boarding', 'house'], ['stud', 'Stud fee', 'heart-handshake']];
-const COVER = { show: 'fee', rules: { puppy: { pct: 2.5, refundable: false } } };
+const COVER = { show: 'fee', rules: { puppy: { pct: 2.5 } } };
 const coverKinds = () => COVER_KINDS.filter(([k]) => k !== 'stud' || FEAT.studServices);
-const ruleText = (r) => (!r ? 'Nothing added' : `${r.pct != null ? `${r.pct}%` : money(r.amt)}${COVER.show === 'fee' && !r.refundable ? ' · non-refundable' : ''}`);
+const ruleText = (r) => (!r ? 'Nothing added' : `${r.pct != null ? `${r.pct}%` : money(r.amt)}${COVER.show === 'fee' && !rfCases('svc').some((c) => rfA('', 'svc', c.id).r) ? ' · non-refundable' : ''}`);
 const coverLine = () => { if (COVER.show === 'none') return 'Neither: your prices are what you set'; const on = coverKinds().filter(([k]) => COVER.rules[k]); return `${COVER.show === 'fee' ? 'Service fees' : 'Payment-fee prices'}${on.length ? ` · ${on.map(([k, l]) => `${ruleText(COVER.rules[k]).split(' · ')[0]} on ${l.toLowerCase()}`).join(', ')}` : ''}`; };
 /* a sale's amount for a rule (live: filled when the charge is added; follows it until a contract is signed) */
 const coverOn = (amt, k = 'puppy') => { const r = COVER.show !== 'none' && COVER.rules[k]; return !r ? 0 : r.pct != null ? Math.round(amt * r.pct) / 100 : Number(r.amt) || 0; };
@@ -6482,9 +6806,9 @@ S.costcover = () => {
   const open = ui.ccOpen, kinds = coverKinds();
   const editor = (k) => {
     const r = COVER.rules[k];
-    formFor('cc:' + k, () => ({ how: r?.amt != null ? 'amt' : 'pct', val: str(r ? (r.pct ?? r.amt) : ''), refundable: r?.refundable ? 'yes' : 'no' }));
+    formFor('cc:' + k, () => ({ how: r?.amt != null ? 'amt' : 'pct', val: str(r ? (r.pct ?? r.amt) : '') }));
     return `<div class="q-edit sa-edit"><div class="form-stack">${fChips('how', '', [['pct', 'Percent'], ['amt', 'Amount']])}<div class="dates">${fIn('val', ui.form.how === 'amt' ? 'Amount ($)' : 'Percent', { type: 'number' })}</div>
-      ${COVER.show === 'fee' ? fSwitch('refundable', 'Refundable', 'yes', 'no') : ''}
+      ${COVER.show === 'fee' ? `<button type="button" class="link" data-open="refunds:">When it’s refundable</button>` : ''}
       <button type="button" class="link" data-open="ccwork:${k}">Work it out</button></div>
       <div class="sa-btns">${r ? `<button type="button" class="chip" data-mm="ccrm|${k}">Remove</button>` : ''}<button type="button" class="chip go" data-mm="ccsave|${k}">Save</button></div></div>`;
   };
@@ -6559,10 +6883,10 @@ function mmAct(spec) {
   if (act === 'ccsave') {
     const v = Number(fm.val);
     if (!(v > 0)) return toast(fm.how === 'amt' ? 'Amount is required' : 'Percent is required');
-    COVER.rules[a] = { ...(fm.how === 'amt' ? { amt: v } : { pct: v }), refundable: fm.refundable === 'yes' };
+    COVER.rules[a] = { ...(fm.how === 'amt' ? { amt: v } : { pct: v }) };
     ui.ccOpen = null; ui.formSpec = null; render(); return toast('Saved');
   }
-  if (act === 'ccuse') { COVER.rules[a] = { pct: Number(b), refundable: COVER.rules[a]?.refundable || false }; ui.ccOpen = null; ui.formSpec = null; back(); return toast(`${b}% on ${COVER_KINDS.find((x) => x[0] === a)[1].toLowerCase()}`); }
+  if (act === 'ccuse') { COVER.rules[a] = { pct: Number(b) }; ui.ccOpen = null; ui.formSpec = null; back(); return toast(`${b}% on ${COVER_KINDS.find((x) => x[0] === a)[1].toLowerCase()}`); }
   if (act === 'dsave') {
     if (!(fm.n || '').trim()) return toast('Name is required');
     const method = fm.kind === 'method', how = method ? fm.how : fm.how === 'back' ? 'amt' : fm.how;
@@ -6655,7 +6979,7 @@ function mmSale(act, a, b) {
 
 /* ================= Sale details: every field a sale carries (live: Sale) ================= */
 const SALE_ST = [['deposit_pending', 'Deposit pending'], ['deposit_paid', 'Deposit paid'], ['paid_in_full', 'Paid in full'], ['delivered', 'Delivered'], ['returned', 'Returned'], ['cancelled', 'Cancelled'], ['voided', 'Voided']];
-const END_REASONS = { voided: [['pup_died', 'Pup died'], ['failed_health_check', 'Failed a health check'], ['buyer_backed_out', 'Buyer backed out, refunded'], ['other', 'Other']], returned: [['health_problem', 'Health problem (guarantee)'], ['buyer_choice', 'Buyer’s choice'], ['other', 'Other']], cancelled: [] };
+const END_REASONS = { voided: [['pup_died', 'Pup died'], ['failed_health_check', 'Failed a health check'], ['buyer_backed_out', 'Buyer backed out, refunded'], ['other', 'Other']], returned: [['health_problem', 'Health problem (guarantee)'], ['buyer_choice', 'Buyer’s choice'], ['other', 'Other']], cancelled: [['they_cancelled', 'They cancelled'], ['you_cancelled', 'You cancelled']] };
 const PAY_ACCTS = [['', 'Not recorded'], ['venmo', 'Venmo'], ['zelle', 'Zelle'], ['stripe', 'Stripe'], ['cash', 'Cash']];
 const CHANNELS = [['', 'Direct'], ['gooddog', 'Good Dog'], ['puppyfind', 'PuppyFind']];
 const REGS = [['Limited', 'Limited'], ['Full', 'Full'], ['Co-own', 'Co-own'], ['None', 'None']];
@@ -6691,7 +7015,7 @@ S.saleedit = (pup) => {
     body: `${formCard('Buyer', `${fSel('fam', 'Buyer', buyerOpts())}${fm.fam !== s.fam ? '<p class="f-hint">Changing the buyer doesn\'t change anyone\'s place on the waitlist.</p>' : ''}`)}
       ${formCard('Sale', `${fSel('status', 'Stage', SALE_ST)}<div class="dates">${fIn('date', 'Sale date', { type: 'date' })}</div>${fChips('reg', 'Registration', REGS)}${depFollows(s, fm.reg) != null ? `<p class="f-hint">The deposit moves to ${money(depFollows(s, fm.reg))} with it.</p>` : ''}`)}
       ${formCard('Source', `${fIn('lead', 'Lead source')}${fSel('ref', 'Referred by', [['', 'Nobody'], ...PEOPLE_OF().filter((p) => p.id !== (fm.fam || s.fam)).map((p) => [p.id, p.n])])}`)}
-      ${ended ? formCard('Ended', `${END_REASONS[fm.status].length ? fChips('end', 'Reason', END_REASONS[fm.status]) : ''}${fIn('endNote', 'Note')}<div class="dates">${fIn('refund', 'Refund ($)', { type: 'number' })}${fIn('refundDate', 'Refunded on', { type: 'date' })}</div>`) : ''}
+      ${ended ? formCard('Ended', `${END_REASONS[fm.status].length ? fChips('end', 'Reason', END_REASONS[fm.status]) : ''}${fIn('endNote', 'Note')}${RF_END[fm.end] && rfParts(s).length ? `<small class="f-hint">${rfParts(s).map((x) => `${x.t} ${money(x.amt)}: ${rfSays(rfA(s.fam, x.k, RF_END[fm.end])).toLowerCase()}`).join(' · ')}</small>` : ''}<div class="dates">${fIn('refund', 'Refund ($)', { type: 'number' })}${fIn('refundDate', 'Refunded on', { type: 'date' })}</div>`) : ''}
       ${formCard('', fText('notes', 'Notes'))}
       ${saveBar(`data-salesave="${esc(s.pup)}"`)}
       <section class="card big-rows danger"><div class="rows"><button type="button" class="row" data-salearch="${esc(s.pup)}"><span class="row-ic">${icon('folder')}</span><span class="row-main"><span class="row-t">Archive this sale</span><span class="row-s">${onPortal(s) ? (saleStatus(s) === 'delivered' ? 'Stays in their puppy portal, no more updates' : 'Removes the pup from their puppy portal') : 'Hidden from Sales; kept in their history'}</span></span><span class="row-end">${chev}</span></button></div></section>`,
@@ -6778,7 +7102,7 @@ let INV_DEFAULT_METHODS = ['Cash', 'Check', 'Venmo', 'Zelle'];
 const INV_STAR = 'All deposit fees are non-refundable except where exclusions from contract apply.';
 const feeAmt = () => Number(String(SET.waitlist.fee).replace(/[^\d.]/g, '')) || 0;
 const anySale = (pup) => SALES.find((x) => x.pup === pup) || ENDED_SALES.find((x) => x.pup === pup);
-const famFeeIn = (f) => f && ['active', 'placed', 'removed', 'withdrawn'].includes(f.st) && !f.feeWaived && PROGRAMS.find((x) => x.n === f.program)?.fee !== 'Waived';
+const famFeeIn = (f) => f && !f.noFee && !['applied', 'approved'].includes(f.closedFrom) && ['active', 'placed', 'removed', 'withdrawn'].includes(f.st) && !f.feeWaived && PROGRAMS.find((x) => x.n === f.program)?.fee !== 'Waived';
 /* who she can make one for: families (a sale, or a waitlist family's fee) and her stud services */
 function invSources(lit) {
   const saleOpt = (s) => [`sale:${s.pup}`, `${personOf(s.fam)?.n || s.fam} → ${s.pup}${ENDED_ST.includes(saleStatus(s)) ? ` · ${SALE_STAGES.find((x) => x[0] === saleStatus(s))[1].toLowerCase()}` : ''}`];
@@ -6792,6 +7116,15 @@ function invSources(lit) {
   return [{ group: 'Families', opts: [...SALES.map(saleOpt), ...fams] }, ...(studs.length ? [{ group: 'Stud services', opts: studs }] : [])];
 }
 /* what a source has on it: lines to bill (ref, label, when, amount, owed) and money received */
+/* the family's own money, apart from any sale: the application fee and credits. Money moved from
+   somewhere else isn't a new payment, so it has no receipt. */
+function famAccount(f, aside) {
+  const paid = famFeeIn(f) || (f.st === 'applied' && !!f.paidOnline), fee = feeOf(f), on = feeEntry(f)?.d || f.paidOnline || f.joined, owes = paid || (f.st === 'approved' && !feeWaived(f));
+  return { lines: owes ? [{ ref: 'fee', aside, t: 'Application fee', when: paid ? `Paid ${short(on)}` : `Due ${short(f.feeDue || TODAY)}`, amt: fee, owed: paid ? 0 : feeLeft(f) }] : [],
+    money: [...(f.feeParts?.length ? f.feeParts.map((x) => ({ ref: x.id, aside, t: 'Application fee', amount: x.amt, date: x.d, method: x.how })) : paid ? [{ ref: 'fee', aside, t: 'Application fee', amount: fee, date: f.feeOnline || on, method: f.feeOnline || f.paidOnline ? 'Paid online' : f.feeHow || '' }] : []),
+      ...creditList(f).filter((c) => !c.moved).map((c) => ({ ref: c.id, aside, t: 'Credit', amount: c.amt, date: c.d, method: c.how }))] };
+}
+const invKey = (src, doc, ref, amt) => `${src}|${doc}|${ref}|${amt}`;
 function invAccount(src) {
   const [kind, id] = src.split(':');
   if (kind === 'stud') {
@@ -6801,19 +7134,17 @@ function invAccount(src) {
       money: b.paid ? [{ ref: 'sp', t: 'Stud fee', amount: b.paid, date: b.paidOn || b.begins || TODAY, method: '' }] : [] };
   }
   if (kind === 'fam') {
-    const f = fam(id), fee = feeAmt(), paid = famFeeIn(f);
-    return { kind, who: f.n, whoId: f.id, re: 'Waitlist application',
-      lines: [{ ref: 'fee', t: 'Application fee', when: paid ? `Paid ${short(f.joined)}` : `Due ${short(f.feeDue || TODAY)}`, amt: fee, owed: paid ? 0 : fee }],
-      money: paid ? [{ ref: 'fee', t: 'Application fee', amount: fee, date: f.feeOnline || f.joined, method: f.feeOnline ? 'Paid online' : '' }] : [] };
+    const f = fam(id);
+    return { kind, who: f.n, whoId: f.id, re: 'Waitlist application', ...famAccount(f) };
   }
-  const s = anySale(id), st = saleStatement(s), ended = ENDED_SALES.includes(s);
+  const s = anySale(id), st = saleStatement(s), ended = ENDED_SALES.includes(s), own = fam(s.fam) ? famAccount(fam(s.fam), 1) : { lines: [], money: [] };
   return { kind, sale: s, who: personOf(s.fam)?.n || s.fam, whoId: s.fam, re: `${s.pup} · ${s.reg || 'Limited'} registration`, ended, next: ended ? null : st.next,
-    lines: ended ? [] : st.due.map((x, i) => ({ ref: 'd' + i, t: x.t, when: x.date ? `Due ${short(x.date)}` : i ? 'Date not known yet' : 'Due now', amt: x.amt, owed: x.owed, dep: i === 0, sub: i === 0 ? '' : st.due.length > 2 ? `toward the price${saleAddons(s).length ? ' and add-ons' : ''}` : `the price${saleAddons(s).length ? ` and ${saleAddons(s).map((a) => esc(addonName(a)).toLowerCase()).join(', ')}` : ''}` })),
-    money: st.received.map((r, i) => ({ ref: 'r' + i, t: r.t, amount: r.amount, date: r.date, method: r.method || '' })) };
+    lines: [...own.lines, ...(ended ? [] : st.due.map((x, i) => ({ ref: 'd' + i, t: x.t, when: x.date ? `Due ${short(x.date)}` : i ? 'Date not known yet' : 'Due now', amt: x.amt, owed: x.owed, dep: i === 0, sub: i === 0 ? '' : st.due.length > 2 ? `toward the price${saleAddons(s).length ? ' and add-ons' : ''}` : `the price${saleAddons(s).length ? ` and ${saleAddons(s).map((a) => esc(addonName(a)).toLowerCase()).join(', ')}` : ''}` })))],
+    money: [...st.received.map((r, i) => ({ ref: 'r' + i, t: r.t, amount: r.amount, date: r.date, method: r.method || '', moved: r.moved })).filter((r) => !r.moved), ...own.money] };
 }
 function invPick(fm, a, pick) {
   fm.t = {};
-  if (fm.doc === 'receipt') a.money.forEach((m) => { fm.t[m.ref] = pick !== 'none'; });
+  if (fm.doc === 'receipt') a.money.forEach((m) => { fm.t[m.ref] = pick !== 'none' && !m.aside; });
   else a.lines.forEach((l) => { fm.t[l.ref] = pick === 'next' ? !!a.next && l.t === a.next.t : pick === 'none' ? false : l.owed > 0; });
 }
 S.invgen = (spec = '') => {
@@ -6861,14 +7192,12 @@ function invMake() {
   ui.formSpec = null; replaceWith(`invdoc:${d.id}`); toast(`${d.no} made`);
 }
 /* one listed document opened straight away (a person's Invoices & receipts), as live's View does */
-function invQuick(src, doc, pick) {
-  const key = `${src}|${doc}|${pick}`, had = INV_MADE.find((x) => x.key === key && x.date === TODAY);
+function invQuick(src, doc, ref) {
+  const a = invAccount(src), fm = { src, doc, t: { [ref]: true }, methods: [...INV_DEFAULT_METHODS], smode: 'full' };
+  const l = (doc === 'receipt' ? a.money : a.lines).find((x) => x.ref === ref), amt = doc === 'receipt' ? l.amount : l.owed > 0 ? l.owed : l.amt;
+  const key = invKey(src, doc, ref, amt), had = INV_MADE.find((x) => x.key === key);
   if (had) return open(`invdoc:${had.id}`);
-  const a = invAccount(src), fm = { src, doc, t: {}, methods: [...INV_DEFAULT_METHODS], smode: 'full' };
-  if (doc === 'receipt') a.money.forEach((m) => { fm.t[m.ref] = !pick || m.ref === pick; });
-  else a.lines.forEach((l) => { fm.t[l.ref] = pick === 'dep' ? !!l.dep : pick === 'next' ? !!a.next && l.t === a.next.t : l.owed > 0; });
-  if (a.kind === 'fam' || a.kind === 'stud') fm.t[a.lines[0].ref] = true;
-  if (pick === 'dep' && doc === 'invoice') { const l = a.lines.find((x) => x.dep); if (l && l.owed <= 0) { fm[`part_${l.ref}`] = 1; fm[`amt_${l.ref}`] = l.amt; } }
+  if (doc === 'invoice' && l.owed <= 0) { fm.settled = 1; fm[`amt_${ref}`] = l.amt; fm[`part_${ref}`] = 1; }
   const d = invBuild(fm);
   if (typeof d === 'string') return toast(d);
   d.key = key; open(`invdoc:${d.id}`);
@@ -6882,7 +7211,7 @@ function invBuild(fm) {
     if (!(amt > 0)) return fm.smode === 'partial' ? 'Amount is required' : 'Nothing left to bill';
     items = [{ t: `Stud fee${fm.smode === 'partial' ? ' (partial)' : ''}`, s: fm.sdue ? `Due ${fmt(fm.sdue)}` : '', amt }];
   } else if (inv) {
-    items = a.lines.filter((l) => fm.t[l.ref]).map((l) => ({ t: `${l.t}${l.dep ? '*' : ''}${fm[`part_${l.ref}`] ? ' (partial)' : ''}`, s: `${l.when}${l.sub && !l.dep ? ` · ${l.sub}` : ''}`, amt: fm[`part_${l.ref}`] ? Number(fm[`amt_${l.ref}`]) || 0 : l.owed, dep: l.dep }));
+    items = a.lines.filter((l) => fm.t[l.ref]).map((l) => ({ t: `${l.t}${l.dep ? '*' : ''}${fm[`part_${l.ref}`] && !fm.settled ? ' (partial)' : ''}`, s: `${l.when}${l.sub && !l.dep ? ` · ${l.sub}` : ''}`, amt: fm[`part_${l.ref}`] ? Number(fm[`amt_${l.ref}`]) || 0 : l.owed, dep: l.dep }));
     if (!items.length) return 'Tick at least one line';
     if (items.some((x) => !(x.amt > 0))) return 'Amount is required';
   } else {
@@ -6891,6 +7220,7 @@ function invBuild(fm) {
   }
   INV_SEQ[fm.doc] += 1;
   const d = { id: 'v' + (INV_MADE.length + 1), doc: fm.doc, no: (fm.num || '').trim() || `${inv ? 'INV' : 'RCT'}-00${INV_SEQ[fm.doc]}`, date: TODAY, src: fm.src, who: a.who, whoId: a.whoId, re: a.re, items, total: sum(items.map((x) => x.amt)), notes: (fm.notes || '').trim(), methods: inv ? [...fm.methods] : [], final: inv && a.kind === 'sale' && items.some((x) => /Final|Balance/.test(x.t)) };
+  if (fm.settled) d.settled = 1;
   INV_MADE.push(d);
   return d;
 }
@@ -6902,10 +7232,10 @@ S.invdoc = (id) => {
   const line = (t, v, cls = '', s = '') => `<div class="mline${cls}"><span>${t}${s ? ` <span class="m-sub">${esc(s)}</span>` : ''}</span><span>${v}</span></div>`;
   return {
     bar: bar(d.no, { sub: inv ? 'Invoice' : 'Receipt' }),
-    body: `<section class="card"><div class="section-h"><h2>${icon(inv ? 'file-text' : 'receipt')}${esc(KENNEL)}</h2>${pill(inv ? ['Invoice', 'blue'] : ['Receipt', 'green'])}</div>
+    body: `<section class="card"><div class="section-h"><h2>${icon(inv ? 'file-text' : 'receipt')}${esc(KENNEL)}</h2>${pill(inv ? (d.settled ? ['Paid', 'green'] : ['Invoice', 'blue']) : ['Receipt', 'green'])}</div>
         ${facts([[inv ? 'Bill to' : 'Received from', `${esc(d.who)}${email ? `<br><span class="m-sub">${esc(email)}</span>` : ''}`], ['Date', fmt(d.date)], ['For', esc(d.re)], [inv ? 'Invoice' : 'Receipt', esc(d.no)]])}
-        <div class="mlines">${d.items.map((x) => line(esc(x.t), money(x.amt), '', x.s)).join('')}${line(inv ? 'Total due' : 'Total paid', money(d.total), ' sum')}</div></section>
-      <section class="card app-card">${inv ? `<b>Payment may be made using one of the following methods:</b><span class="lede">${(methodsOn(d.final ? 'final' : 'pay').length ? methodsOn(d.final ? 'final' : 'pay') : d.methods).map((m) => `☐ ${esc(m)}${discMethods().includes(m) && DISCOUNTS.some((x) => x.kind === 'method') ? ' (discounted)' : ''}`).join('&nbsp;&nbsp; ') || 'Ask us'}</span>${SET.payments.instructions !== 'None' ? `<span class="lede" style="color:var(--muted)">${esc(SET.payments.instructions)}</span>` : ''}${d.final && SET.payments.final !== 'Same as other payments' ? `<span class="lede" style="color:var(--muted)">Final payment: ${esc(SET.payments.final)}.</span>` : ''}` : '<b>Payment received</b><span class="lede">Thank you for your payment!</span>'}
+        <div class="mlines">${d.items.map((x) => line(esc(x.t), money(x.amt), '', x.s)).join('')}${line(inv && !d.settled ? 'Total due' : 'Total paid', money(d.total), ' sum')}</div></section>
+      <section class="card app-card">${d.settled ? '<b>Paid in full</b><span class="lede">Thank you for your payment!</span>' : inv ? `<b>Payment may be made using one of the following methods:</b><span class="lede">${(methodsOn(d.final ? 'final' : 'pay').length ? methodsOn(d.final ? 'final' : 'pay') : d.methods).map((m) => `☐ ${esc(m)}${discMethods().includes(m) && DISCOUNTS.some((x) => x.kind === 'method') ? ' (discounted)' : ''}`).join('&nbsp;&nbsp; ') || 'Ask us'}</span>${SET.payments.instructions !== 'None' ? `<span class="lede" style="color:var(--muted)">${esc(SET.payments.instructions)}</span>` : ''}${d.final && SET.payments.final !== 'Same as other payments' ? `<span class="lede" style="color:var(--muted)">Final payment: ${esc(SET.payments.final)}.</span>` : ''}` : '<b>Payment received</b><span class="lede">Thank you for your payment!</span>'}
         ${d.notes ? `<span class="lede">${esc(d.notes)}</span>` : ''}
         ${d.items.some((x) => x.dep) ? `<small class="f-hint">* ${INV_STAR}</small>` : ''}</section>
       <div class="actions-2"><button type="button" class="btn-2" data-toast="Printing ${esc(d.no)}">${icon('printer')}Print</button><button type="button" class="primary-btn" data-toast="${esc(d.no)}.pdf ready to share or save">${icon('share-2')}Share or download PDF</button></div>
@@ -6946,9 +7276,11 @@ function saleStatement(s) {
     due.push({ t: esc(stepName(st, i, steps.length)), amt: next - thr, date: dateOf(st) || '' });
     thr = next;
   });
-  let left = paid;
+  /* a payment pays the item it was recorded for; the rest fills what's due in order */
+  due.forEach((x) => { x.own = Math.min(x.amt, sum(pays.filter((p) => p.toward === x.t).map((p) => p.amount))); });
+  let left = paid - sum(due.map((x) => x.own));
   due.forEach((x) => {
-    x.paid = Math.min(x.amt, left); left -= x.paid; x.owed = x.amt - x.paid;
+    const more = Math.min(x.amt - x.own, left); x.paid = x.own + more; left -= more; x.owed = x.amt - x.paid;
     x.state = x.owed <= 0 ? ['Paid', 'green'] : !x.date ? ['No date', 'gray'] : x.date < TODAY ? ['Overdue', 'red'] : x.date <= addDays(TODAY, 7) ? ['Due soon', 'amber'] : ['Coming up', 'gray'];
   });
   const received = [...(depIn(s) ? [{ id: 'dep', t: 'Deposit', amount: dep, date: s.depDate || s.date, method: acctName(s.depVia) }] : s.paid ? [{ id: 'part', t: 'Toward the deposit', amount: s.paid, date: s.partDate || s.date, method: s.partVia || '' }] : []), ...pays.map((p) => ({ ...p, t: 'Payment' }))];
@@ -7525,8 +7857,9 @@ function saleMoney(s, pup) {
     const p = s.payments.find((x) => x.id === pid);
     const owedDue = st.due.filter((x) => x.owed > 0);
     formFor(`pay:${s.pup}:${pid}`, () => (p ? { amount: str(p.amount), date: p.date, method: p.method || '', via: p.via || '', ref: p.ref || '', note: p.note || '', toward: p.toward || '' } : { amount: str(st.next ? st.next.owed : ''), date: TODAY, method: '', via: '', ref: '', note: '', toward: owedDue[0]?.t || '' }));
+    if (!p && ui.form._tw !== ui.form.toward) { if (ui.form._tw != null) ui.form.amount = str(owedDue.find((x) => x.t === ui.form.toward)?.owed ?? ''); ui.form._tw = ui.form.toward; }
     const tb = !p && takeBack(s, ui.form.via), off = (fam(s.fam)?.payOff || []).includes(ui.form.via);
-    return `<div class="q-edit sa-edit">${!p && owedDue.length > 1 ? fChips('toward', 'Toward', owedDue.map((x) => [x.t, `${x.t} · ${money(x.owed)}`])) : ''}<div class="form-stack"><div class="dates">${fIn('amount', 'Amount ($)', { type: 'number' })}${fIn('date', 'Received', { type: 'date' })}</div></div>
+    return `<div class="q-edit sa-edit">${!p && owedDue.length ? `<div class="form-stack">${fSel('toward', 'For', owedDue.map((x) => [x.t, `${x.t} · ${money(x.owed)}${x.date ? `, due ${short(x.date)}` : ''}`]))}</div>` : ''}<div class="form-stack"><div class="dates">${fIn('amount', 'Amount ($)', { type: 'number' })}${fIn('date', 'Received', { type: 'date' })}</div></div>
       ${fChips('method', 'Method', PAY_METHODS, { toggle: 1 })}
       <div class="form-stack">${fSel('via', 'Paid via', payViaOpts())}${off ? '<small class="f-hint">Off for this family.</small>' : ''}${tb ? `<div class="stub-note">${icon('tag')}<span>Paid by ${esc(payName(ui.form.via))}: the ${esc(DISCOUNTS.find((x) => x.kind === 'method').n.toLowerCase())} takes back ${money(tb)}. <button type="button" class="link" data-mm="payamt|${Math.max(0, (owedDue.find((x) => x.t === ui.form.toward) || st.next || { owed: 0 }).owed - tb)}">Record ${money(Math.max(0, (owedDue.find((x) => x.t === ui.form.toward) || st.next || { owed: 0 }).owed - tb))}</button></span></div>` : ''}<div class="dates">${fIn('ref', 'Reference')}</div>${fIn('note', 'Note')}</div>
       <div class="sa-btns">${p ? `<button type="button" class="chip" data-paydo="rm|${s.pup}|${pid}">Remove</button>` : ''}<button type="button" class="chip go" data-paydo="save|${s.pup}|${pid}">${p ? 'Update' : 'Record'}</button></div></div>`;
@@ -7554,7 +7887,7 @@ function saleMoney(s, pup) {
   const discForm = dOpen ? `<div class="q-edit sa-edit">${own.length ? `${fChips('did', 'Discount', own.map((x) => [x.id, x.n]))}<div class="dates">${fIn('damt', 'Amount ($)', { type: 'number' })}</div><div class="sa-btns"><button type="button" class="chip" data-pact="disc">Cancel</button><button type="button" class="chip go" data-mm="dadd|${esc(s.pup)}">Add</button></div>` : `<p class="lede">You have no discounts of your own yet. <button type="button" class="link" data-open="discount:new">Add one</button></p>`}</div>` : '';
   return `<section class="card"><div class="section-h"><h2>${icon('wallet')}Money</h2>${pill(saleState(s))}</div>
       <div class="mlines">${line('Puppy', money(s.price + (inPrice ? s.cover : 0)), '', `${esc(s.reg || 'Limited')} registration${inPrice ? ` · includes ${money(s.cover)} to cover payment fees` : ''}`)}
-        ${s.cover && !inPrice ? line('Service fee', money(s.cover), '', COVER.rules.puppy?.refundable ? 'on the puppy price' : 'on the puppy price · non-refundable') : ''}
+        ${s.cover && !inPrice ? line('Service fee', money(s.cover), '', rfCases('svc').some((c) => rfA(s.fam, 'svc', c.id).r) ? 'on the puppy price' : 'on the puppy price · non-refundable') : ''}
         ${adds.map((x) => line(esc(addonName(x)), money(x.amount), '', x.partner && partnerOf(x.partner) ? `by ${esc(partnerOf(x.partner).n)}` : '')).join('')}
         <div class="mline"><button type="button" class="link" data-open="saleaddons:${pup}">${adds.length ? 'Change add-ons' : '+ Add-on'}</button></div>
         ${discLines}
@@ -7810,7 +8143,7 @@ S.addentry = () => {
       body: `${kind}
         ${owed.length ? `<div class="group-label">Sales</div><section class="card"><div class="rows">${owed.map(([s, st]) => row({ ic: 'tag', t: `${s.pup} → ${fam(s.fam).n}`, s: st.next ? `${money(st.next.owed)} ${st.next.t.toLowerCase()}${st.next.date ? ` · due ${short(st.next.date)}` : ''}` : '', end: `<span class="amt">${money(st.remaining)}</span>`, go: `payments:${s.pup.toLowerCase()}|new` })).join('')}</div></section>` : ''}
         ${FEAT.studServices ? `<div class="group-label">Stud fees</div><section class="card"><div class="rows">${row({ ic: 'concierge-bell', t: 'Meadow Ridge Poppy × Gunnar', s: 'Booked · $1,500 or pick puppy', go: 'studbook:poppy' })}</div></section>` : ''}
-        ${FEAT.waitlist && fees.length ? `<div class="group-label">Waitlist fees</div><section class="card"><div class="rows">${fees.map((f) => row({ ic: 'badge-dollar-sign', t: f.n, s: `${SET.waitlist.fee} · due ${short(f.feeDue)}`, go: `personsec:${f.id}|fee` })).join('')}</div></section>` : ''}
+        ${FEAT.waitlist && fees.length ? `<div class="group-label">Waitlist fees</div><section class="card"><div class="rows">${fees.map((f) => row({ ic: 'badge-dollar-sign', t: f.n, s: `${feeDueSay(f)} · due ${short(f.feeDue)}`, go: `personsec:${f.id}|money` })).join('')}</div></section>` : ''}
         <p class="f-hint">Recorded on the sale, stud service or fee.</p>`,
     };
   }
@@ -10199,7 +10532,7 @@ const SCREENS = [
   ['Waitlist', 'list-ordered', 'Needs you, selling now', 'waitlist'],
   ['The list', 'users', 'Every waitlist family', 'wllist'],
   ['Applications', 'inbox', 'Approve or decline', 'wlapps'],
-  ['Fees due', 'wallet', 'Mark a fee received', 'wlfees'],
+  ['Fees due', 'wallet', 'Record an application fee', 'wlfees'],
   ['Family requests', 'message-square-text', 'Pickup times, add-ons, transport', 'wlrequests'],
   ['Picks', 'list-ordered', 'Willow × Ash · turns, who’s in line, close picks', 'wlpicks:wa'],
   ['Picks preview', 'eye', 'Clover × Titan · open picks', 'wlpreview:ct'],
@@ -10213,6 +10546,7 @@ const SCREENS = [
   ['Public list', 'globe', 'Your list online: paused families, program icons, coming litters, your words', 'publiclist'],
   ['Fee paid online', 'badge-dollar-sign', 'The application fee by card, marked received by itself', 'feeonline'],
   ['Backing out', 'circle-alert', 'Your back-out rules and policy', 'backoutpolicy'],
+  ['Refunds and moves', 'history', 'When a fee, deposit, payment or extra goes back or to another pup', 'refunds:'],
   ['Communicate', 'message-square-text', 'Email or text waitlist families, many at once or one at a time', 'wlcomm'],
   ['Payment reminders', 'wallet', 'Remind families of a deposit or payment due', 'wlcomm:owed'],
   ['Import waitlist', 'sheet', 'Bring a list over from a spreadsheet, with passes from before', 'wlimport'],
@@ -10450,7 +10784,7 @@ function wlAct1(act, id) {
     toast(r.kind === 'offer' ? `Picks open. ${fam(OFFER.fam).n}’s turn, answer by ${short(OFFER.due)}.` : r.kind === 'join' ? `Picks open. Added to the ${fam(OFFER.fam).n}’s turn.` : r.kind === 'wait' ? `Picks open. ${litterName(l)} waits for the ${fam(OFFER.fam).n}’s turn to end.` : 'Picks open. Nobody on the list matches a pup yet.');
   } else if (act === 'close') { closeSheet39(id); return;
   } else if (act.startsWith('close-')) {
-    const from = f.st; f.st = act.slice(6); f.closedOn = TODAY; f.closedFrom = from; ui.menu = null; render(); toast(`Closed. Reopen it here for 7 days.`); if (f.st === 'declined') askMail('declined', f.id);
+    const from = f.st; f.st = act.slice(6); f.closedOn = TODAY; f.closedFrom = from; ui.menu = null; render(); toast(`Closed. Reopen it here for 7 days.`); if (f.st === 'declined') askMail('declined', f.id); else if (rfItems(f.id).some((x) => { const y = rfA(f.id, x.k, 'left'); return y.r || y.m; })) open(`giveback:${f.id}|left`);
   } else if (act === 'reopen') {
     f.st = f.closedFrom; delete f.closedOn; delete f.closedFrom; render(); toast(`The ${f.n}’s application is open again`);
   } else if (act === 'approve' && apAsks(f)) { approveSheet(id); return;
@@ -10460,14 +10794,11 @@ function wlAct1(act, id) {
       f.private = ui.form.priv === 'yes'; delete f.askPrivate; delete f.match; ui.menu = null;
       const p = PROGRAMS.find((x) => x.id === ui.form.prog); if (p) f.program = p.n; else delete f.program;
     }
-    const waived = PROGRAMS.find((p) => p.n === f.program)?.fee === 'Waived';
+    const waived = feeWaived(f);
     if (f.paidOnline || waived) { Object.assign(f, { applied: f.applied || f.joined, joined: TODAY, joinedT: Date.now(), st: 'active', passes: 0 }); setRank(f, rankFor(f, placeAt(f))); if (f.paidOnline) { f.feeOnline = f.paidOnline; delete f.paidOnline; LEDGER.push({ d: TODAY, kind: 'in', cat: 'Waitlist fees', amt: feeNum(), what: 'Application fee', on: ['Waitlist'], party: f.n }); } render(); toast(`Approved. ${waived ? `Fee waived (${f.program})` : 'Their fee was paid online'}: the ${f.n} is #${f.pos} on the list.`); askMail('approved', f.id); return; }
     f.st = 'approved'; f.feeDue = '2026-11-25'; render(); toast(`Approved the ${f.n}`); askMail('approved', f.id);
   } else if (act === 'decline') {
     f.closedFrom = 'applied'; f.closedOn = TODAY; f.st = 'declined'; f.declinedOn = TODAY; render(); toast(`Declined the ${f.n}. Reopen it here for 7 days.`); askMail('declined', f.id);
-  } else if (act === 'fee') {
-    LEDGER.push({ d: TODAY, kind: 'in', cat: 'Waitlist fees', amt: feeOf(f), what: 'Application fee', on: ['Waitlist'], party: f.n });
-    Object.assign(f, { applied: f.applied || f.joined, joined: TODAY, joinedT: Date.now(), feeMark: TODAY, st: 'active', passes: 0 }); setRank(f, rankFor(f, placeAt(f))); render(); toast(`Fee received. The ${f.n} is #${f.pos} on the list.`);
   } else if (act === 'req-ok' || act === 'req-no') {
     const r = REQUESTS.find((x) => x.id === id), rf = fam(r.fam), ok = act === 'req-ok';
     r.open = false;
@@ -10508,29 +10839,32 @@ function wlCommGo() {
   open('wlcommone:0');
 }
 
-/* backing out: approve cancels the sale (nothing refunded), then the family leaves the list or
+/* backing out: approve cancels the sale (refunding what's ticked), then the family leaves the list or
    goes back in line with a credit; decline leaves the sale as it was */
 function boAct(spec) {
   const [act, a, b] = spec.split('|');
-  if (act === 'ruleadd') { BO_POLICY.push({ reason: 'Any reason', from: '', until: '', out: 'keep' }); render(); return; }
-  if (act === 'ruledel') { BO_POLICY.splice(Number(a), 1); render(); toast('Rule removed'); return; }
   const f = fam(a), req = REQUESTS.find((r) => r.fam === a && r.kind === 'Back out' && r.open);
   if (act === 'decline') { req.open = false; ui.formSpec = null; back(); toast(`Declined. The ${f.n}’s sale stays as it was.`); return; }
   const fm = ui.form, i = SALES.findIndex((x) => x.fam === a && !x.ended), sale = SALES[i], p = DOGS.find((d) => d.name === sale.pup);
   if (fm.reason === 'Something else' && !req && !(fm.why || '').trim()) return toast('Reason is required');
-  const credit = fm.out === 'move' && fm.credit === 'yes' ? Math.min(sale.paid, Number(fm.amt) || 0) : 0;
+  const r = rfPick(a, fm, boItems(sale, fm), RF_BO[fm.reason] || '', null, sale.pup), inSale = sum(r.give.filter((x) => x.s).map((x) => x.amt));
+  if (r.bad) return toast(r.bad);
+  const feeBack = r.give.filter((x) => x.key === 'fee'), credit = r.moved;
+  if (inSale) Object.assign(sale, { refund: (sale.refund || 0) + inSale, refundDate: TODAY });
+  if (feeBack.length) rfRecord(a, feeBack);
+  if (r.move.length) rfMove(a, r.move, fm.to);
   SALE_ADDONS[sale.pup] = saleAddons(sale).filter((x) => !(fm.items || []).includes(x.id));
   endSale(sale, 'cancelled', 'Backed out');
   if (p) p.disp = fm.pupTo;
   const c = CONTRACTS.find((x) => x.pup === sale.pup && x.type === 'sale'); if (c) c.st = 'cancelled';
   const g = GOHOME.findIndex((x) => x.pup === sale.pup); if (g >= 0) GOHOME.splice(g, 1);
   if (req) req.open = false;
-  f.backedOut = { on: TODAY, pup: sale.pup, reason: req ? req.reason : fm.reason === 'Something else' ? fm.why : fm.reason, out: fm.out, credit, kept: sale.paid - credit };
+  f.backedOut = { on: TODAY, pup: sale.pup, reason: req ? req.reason : fm.reason === 'Something else' ? fm.why : fm.reason, out: fm.out, credit, refund: r.refunded, kept: sale.paid - inSale - sum(r.move.filter((x) => x.s).map((x) => x.amt)) };
   delete f.pup;
-  if (fm.out === 'move') { f.st = 'active'; f.pos = 999; f.passes = 0; if (credit) f.credit = credit; } else { f.st = 'withdrawn'; delete f.pos; }
+  if (fm.out === 'move') { f.st = 'active'; f.pos = 999; f.passes = 0; } else { f.st = 'withdrawn'; delete f.pos; }
   renumber(); ui.formSpec = null; back();
-  toast(fm.out === 'move' ? `Sale cancelled. The ${f.n} is #${f.pos}${credit ? ` with a ${money(credit)} credit` : ''}.` : `Sale cancelled. ${money(sale.paid)} kept.`);
-  askMail(fm.out === 'move' ? 'bomove' : 'bokeep', a);
+  toast(fm.out === 'move' ? `Sale cancelled. The ${f.n} is #${f.pos}${credit ? ` with ${money(credit)} moved` : ''}.` : `Sale cancelled. ${r.refunded ? `${money(r.refunded)} refunded` : credit ? `${money(credit)} moved` : `${money(sale.paid)} kept`}.`);
+  askMail(fm.out === 'move' ? 'bomove' : r.refunded ? 'borefund' : 'bokeep', a);
 }
 
 /* saving the Dogs batch's forms */
@@ -10852,7 +11186,7 @@ function personDo(spec) {
   }
   if (act === 'pause') { const v = $('#pa-until')?.value; if (!v) return toast('Date is required'); f.paused = short(v); f.pausedWhy = ($('#pa-why')?.value || '').trim(); ui.pAct = null; render(); toast(`Paused until ${f.paused}`); return; }
   if (act === 'unpause') { delete f.paused; delete f.pausedWhy; ui.pAct = null; render(); toast('Pause ended'); return; }
-  if (act === 'withdrew' || act === 'removed') { f._pos = f.pos; f.st = act === 'withdrew' ? 'withdrawn' : 'removed'; f[act === 'withdrew' ? 'withdrawnOn' : 'removedOn'] = TODAY; delete f.pos; renumber(); ui.pAct = null; render(); toast('Removed from list'); return; }
+  if (act === 'withdrew' || act === 'removed') { f._pos = f.pos; f.st = act === 'withdrew' ? 'withdrawn' : 'removed'; f[act === 'withdrew' ? 'withdrawnOn' : 'removedOn'] = TODAY; delete f.pos; renumber(); ui.pAct = null; render(); toast('Removed from list'); const c = act === 'withdrew' ? 'left' : 'removed'; if (rfItems(f.id).some((x) => { const y = rfA(f.id, x.k, c); return y.r || y.m; })) open(`giveback:${f.id}|${c}`); return; }
   if (act === 'restore') {
     if (f.st === 'declined') { f.st = 'applied'; delete f.declinedOn; render(); toast('Back to their application'); return; }
     if (f.note === 'Last pass') { const t = [...(TURNS[f.id] || [])].reverse().find((x) => x.counts); if (t) { t.counts = 0; t.forgiven = TODAY; } f.passes = Math.max(0, (f.passes || 0) - 1); delete f.note; }
@@ -10866,10 +11200,14 @@ function personDo(spec) {
     offerTurn(f); render(); toast(`Pass erased. Their turn is back, answer by ${short(OFFER.due)}.`); return;
   }
   if (act === 'fee') {
-    const d = ui.form.d || TODAY, amt = Number(ui.form.amt) || 0;
-    LEDGER.push({ d, kind: 'in', cat: 'Waitlist fees', amt, what: 'Application fee', on: ['Waitlist'], party: f.n });
-    Object.assign(f, { applied: f.applied || f.joined, joined: d, joinedT: Date.now(), feeAmt: amt, feeHow: ui.form.how, feeRef: ui.form.ref || '', feeMark: TODAY, st: 'active', passes: 0 });
-    setRank(f, rankFor(f, placeAt(f))); ui.formSpec = null; render(); toast(`Fee received. The ${f.n} is #${f.pos} on the list.`); askMail('onlist', id); return;
+    const fm = ui.form, d = fm.d || TODAY, left = feeLeft(f), amt = Number(fm.amt) || 0, now = Math.min(amt, left), ref = (fm.ref || '').trim();
+    f.feeAmt = feeOf(f); f.feeToward = fm.toward;
+    LEDGER.push({ d, kind: 'in', cat: 'Waitlist fees', amt: now, what: 'Application fee', on: ['Waitlist'], party: f.n });
+    if (amt < left || f.feeParts?.length) (f.feeParts ||= []).push({ id: 'fp' + Math.random().toString(36).slice(2, 7), amt: now, d, how: fm.how, ref });
+    if (amt < left) { ui.formSpec = null; render(); toast(`${money(amt)} recorded. They join the list when the other ${money(left - amt)} is in.`); return; }
+    if (amt > left) addCredit(f, amt - left, d, fm.how, 'Over their application fee', fm.uses);
+    f.feeHow = fm.how; f.feeRef = ref;
+    feeJoin(f, [d, ...(f.feeParts || []).map((x) => x.d)].sort().at(-1), amt > left ? `Fee received, and ${money(amt - left)} held as a credit.` : 'Fee received.'); return;
   }
   if (act === 'send') {
     const text = ($('textarea[data-fv="body"]')?.value || '').trim();
@@ -11833,7 +12171,7 @@ S.dogrecord = (id) => {
 
 /* ================= events ================= */
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-why],[data-ln],[data-littermore],[data-aalso],[data-dtag],[data-dfile],[data-dsave2],[data-rf],[data-ig],[data-studdo],[data-wls],[data-offline],[data-autooffer],[data-openday],[data-closed],[data-lost],[data-fampage],[data-addo],[data-showarch],[data-hidearch],[data-archgo],[data-salearch2],[data-unarchive],[data-showended],[data-reopen],[data-bringback],[data-salearch],[data-personarch],[data-askok],[data-askno],[data-fselopen],[data-fsel],[data-borpick],[data-bcolor],[data-wlimp],[data-mailtext],[data-salenew],[data-personsave],[data-dnsdo],[data-ctdo],[data-ctsend],[data-ctsave],[data-cttab],[data-paydo],[data-year],[data-acsave],[data-acdo],[data-esign],[data-titlesave],[data-titledel],[data-ledgeron],[data-ledgerby],[data-ldsave],[data-schstep],[data-schsave],[data-schdel],[data-salesave],[data-prsave],[data-prdel],[data-trmiles],[data-trsave],[data-prtsave],[data-plsave],[data-pldel],[data-planstep],[data-grpsave],[data-grpdel],[data-addonsave],[data-addondel],[data-sado],[data-sreset-price],[data-lpset],[data-lpown],[data-pact],[data-pp],[data-bo],[data-comm],[data-commpick],[data-wlcomm],[data-commnext],[data-mailask],[data-msgsave],[data-msgpage],[data-msgins],[data-autoon],[data-bor-out],[data-ss],[data-hx],[data-tlg],[data-ghdo],[data-sx],[data-pdo],[data-famdo],[data-famsave],[data-sidesave],[data-progset],[data-progdone],[data-dd],[data-ddclear],[data-pairsave],[data-litsave],[data-brsave],[data-expsave],[data-fc],[data-fother],[data-fown],[data-dcolor],[data-dsave],[data-whose],[data-archive],[data-evsave],[data-tsave],[data-pedgen],[data-cardhow],[data-toast],[data-rem],[data-remtab],[data-calday],[data-calmove],[data-gcal],[data-kennel],[data-coiedit],[data-coimethod],[data-coisave],[data-coidel],[data-ptmain],[data-ptalso],[data-topen],[data-tset],[data-bf],[data-tpup],[data-ckind],[data-clink],[data-cadd],[data-sterm],[data-smore],[data-go],[data-open],[data-back],[data-dogview],[data-pupby],[data-studoffer],[data-littab],[data-fintab],[data-peopletab],[data-filter],[data-unf],[data-sr],[data-ssort],[data-sg],[data-sapply],[data-sreset],[data-sclose],[data-dogmore],[data-qopen],[data-qset],[data-feat],[data-wl],[data-psave],[data-qother],[data-qown],[data-catjump],[data-mo],[data-dup],[data-b4],[data-siteupdate],[data-msgsend],[data-welcomedone],[data-handoff],[data-conn],[data-twin],[data-mm]');
+  const el = e.target.closest('[data-why],[data-ln],[data-littermore],[data-aalso],[data-dtag],[data-dfile],[data-dsave2],[data-rf],[data-ig],[data-studdo],[data-wls],[data-offline],[data-autooffer],[data-openday],[data-closed],[data-lost],[data-fampage],[data-addo],[data-showarch],[data-hidearch],[data-archgo],[data-salearch2],[data-unarchive],[data-showended],[data-reopen],[data-bringback],[data-salearch],[data-personarch],[data-askok],[data-askno],[data-fselopen],[data-fsel],[data-bcolor],[data-wlimp],[data-mailtext],[data-salenew],[data-personsave],[data-dnsdo],[data-ctdo],[data-ctsend],[data-ctsave],[data-cttab],[data-paydo],[data-year],[data-acsave],[data-acdo],[data-esign],[data-titlesave],[data-titledel],[data-ledgeron],[data-ledgerby],[data-ldsave],[data-schstep],[data-schsave],[data-schdel],[data-salesave],[data-prsave],[data-prdel],[data-trmiles],[data-trsave],[data-prtsave],[data-plsave],[data-pldel],[data-planstep],[data-grpsave],[data-grpdel],[data-addonsave],[data-addondel],[data-sado],[data-sreset-price],[data-lpset],[data-lpown],[data-pact],[data-pp],[data-bo],[data-comm],[data-commpick],[data-wlcomm],[data-commnext],[data-mailask],[data-msgsave],[data-msgpage],[data-msgins],[data-autoon],[data-ss],[data-hx],[data-tlg],[data-ghdo],[data-sx],[data-pdo],[data-famdo],[data-famsave],[data-sidesave],[data-progset],[data-progdone],[data-dd],[data-ddclear],[data-pairsave],[data-litsave],[data-brsave],[data-expsave],[data-fc],[data-fother],[data-fown],[data-dcolor],[data-dsave],[data-whose],[data-archive],[data-evsave],[data-tsave],[data-pedgen],[data-cardhow],[data-toast],[data-rem],[data-remtab],[data-calday],[data-calmove],[data-gcal],[data-kennel],[data-coiedit],[data-coimethod],[data-coisave],[data-coidel],[data-ptmain],[data-ptalso],[data-topen],[data-tset],[data-bf],[data-tpup],[data-ckind],[data-clink],[data-cadd],[data-sterm],[data-smore],[data-go],[data-open],[data-back],[data-dogview],[data-pupby],[data-studoffer],[data-littab],[data-fintab],[data-peopletab],[data-filter],[data-unf],[data-sr],[data-ssort],[data-sg],[data-sapply],[data-sreset],[data-sclose],[data-dogmore],[data-qopen],[data-qset],[data-feat],[data-wl],[data-psave],[data-qother],[data-qown],[data-catjump],[data-mo],[data-dup],[data-b4],[data-siteupdate],[data-msgsend],[data-welcomedone],[data-handoff],[data-conn],[data-twin],[data-mm]');
   if (!el || !el.closest('#app')) return;
   const d = el.dataset;
   if (d.mm) return mmAct(d.mm);
@@ -12179,7 +12517,6 @@ document.addEventListener('click', (e) => {
     if (d.fsel === 'litter') { const l = LITTERS.find((x) => x.id === d.v); if (l) ui.form.born = l.whelp; }
     render(); return;
   }
-  if (d.borpick != null) { BO_POLICY[d.borpick].reason = d.v; ui.selOpen = null; render(); return; }
   if (d.bcolor) { if (d.bcolor === '__add') ui.birth.adding = true; else { ui.birth.color = d.bcolor; ui.birth.adding = false; } ui.selOpen = null; render(); return; }
   if (d.mailtext) {
     const [kind, id] = d.mailtext.split('|');
@@ -12213,7 +12550,10 @@ document.addEventListener('click', (e) => {
     const [a, pup] = d.lost.split('|'), s = lostSale(pup), f = s && fam(s.fam);
     if (a === 'skip' || !f) { ui.formSpec = null; back(); return toast('No change'); }
     const cr = Number(ui.form.credit) || 0;
-    if (cr < 0) return toast('Credit can’t be negative');
+    const rb = Number(ui.form.refund) || 0, have = (s.paid || 0) - (s.refund || 0);
+    if (cr < 0 || rb < 0) return toast('Amounts can’t be negative');
+    if (cr + rb > have) return toast(`They paid ${money(have)}`);
+    if (rb) Object.assign(s, { refund: (s.refund || 0) + rb, refundDate: TODAY });
     const pos = backPlace(f);
     Object.assign(f, { st: 'active', pos: pos - 0.5, credit: cr || 0, backIn: { on: TODAY, pup, pos, credit: cr } }); delete f.pup; renumber();
     let msg = `${f.n} back in line at #${f.pos}${cr ? ` with ${money(cr)} credit` : ''}.`;
@@ -12225,7 +12565,6 @@ document.addEventListener('click', (e) => {
     if (a === 'toggle') { f.page = !f.page; render(); return toast(f.page ? 'Family page on' : 'Family page off'); }
     f.st = 'active'; f.pos = activeFams().length + 1; f.passes = 0; render(); return toast(`On the list at #${f.pos}`);
   }
-  if (d.borOut) { const [i, v] = d.borOut.split('|'); BO_POLICY[i].out = v; render(); toast('Saved'); return; }
   if (d.ss) { const [a, pid] = d.ss.split('|'); if (a === 'copy') return toast('Copied'); OFFER.sentReq = TODAY; const c = { id: 'c-' + pid, type: 'sale', pup: dogById(pid).name, who: SALES.find((x) => x.pup === dogById(pid).name).fam, st: 'sent', form: ui.form.form, sent: TODAY, esign: 1, signers: [[personOf(SALES.find((x) => x.pup === dogById(pid).name).fam).n, ''], [KENNEL, '']] }; if (ui.form.form !== 'none' && !CONTRACTS.some((x) => x.id === c.id)) CONTRACTS.push(c); ui.formSpec = null; back(); toast('Sent. Contract marked sent.'); return; }
   if (d.pp) { const [k, v] = d.pp.split('|'); if (k === 'view') ui.ppView = v; else ui.ppEither = v; render(); return; }
   if (d.famsave) { familySave(); return; }
@@ -12414,7 +12753,7 @@ document.addEventListener('change', (e) => {
   /* a new dam's or sire's name is checked against her dogs once she leaves the box */
   if (fk && ['dam_name', 'sire_name'].includes(fk)) { ui.form[fk] = e.target.value; if (!ui.tapping) redrawKeepFocus(); return; }
   /* a fee's date shows the place it gives; a typed-in application's email and phone are checked */
-  if (fk && /^(feeedit:|fee:|appedit:new)/.test(ui.formSpec || '') && ['on', 'd', 'email', 'phone', 'name'].includes(fk)) { ui.form[fk] = e.target.value; if (!ui.tapping) redrawKeepFocus(); return; }
+  if (fk && /^(feeedit:|moneyadd:|appedit:new)/.test(ui.formSpec || '') && ['on', 'd', 'email', 'phone', 'name'].includes(fk)) { ui.form[fk] = e.target.value; if (!ui.tapping) redrawKeepFocus(); return; }
   if (fk === 'amt' && /^backout/.test(ui.formSpec || '')) { ui.form.amt = e.target.value; if (!ui.tapping) redrawKeepFocus(); return; }
   if (fk && e.target.tagName === 'SELECT') {
     ui.form[fk] = e.target.value;
@@ -12427,7 +12766,7 @@ document.addEventListener('input', (e) => {
   if ('ddq' in e.target.dataset) { ui.sheet.ddq = e.target.value; const pos = e.target.selectionStart; renderSheet(); const n = $('#dd-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } return; }
   if (e.target.dataset.qa) { const [k, i, f] = e.target.dataset.qa.split('|'); qaDraft(k).list[Number(i)][f] = e.target.value; return; }
   if ('wlspub' in e.target.dataset) { PUB.intro = e.target.value; return; }
-  if (e.target.dataset.bor) { const [i, k] = e.target.dataset.bor.split('|'); BO_POLICY[i][k] = e.target.value; return; }
+  if (e.target.dataset.rfw) { const [w, k, c] = e.target.dataset.rfw.split('|'); rfSet(w, k, c, { w: e.target.value }); return; }
   if ('bot' in e.target.dataset) { BO_TEXT.t = e.target.value; return; }
   if (e.target.dataset.progname) { PROGRAMS.find((x) => x.id === e.target.dataset.progname).n = e.target.value; return; }
   if (e.target.dataset.progdesc) { PROGRAMS.find((x) => x.id === e.target.dataset.progdesc).desc = e.target.value; return; }

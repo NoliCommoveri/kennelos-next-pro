@@ -300,13 +300,16 @@ export const feeReceived = atomic(async function feeReceived(entryId, { date, am
 });
 
 // The 7-day undo on "Fee received": back to approved, the fee not received (their
-// fee amount and pay-by date stand). Their place in line goes with it.
+// fee amount and pay-by date stand; one added with no fee owes the fee they'd be asked for
+// today). Their place in line goes with it.
 export const undoFeeReceived = atomic(async function undoFeeReceived(entryId, { today } = {}) {
   const entry = await load(entryId);
   today ??= await kennelDay(entry.kennel_id);
   const [offers, sales] = await Promise.all([waitlistOfferRepo.getByEntry(entryId), saleRepo.getAll({ includeArchived: true })]);
   if (!canUndoFeeReceived(entry, offers, today, sales)) throw new Error('This fee can no longer be marked not received.');
+  const { config, program } = entry.fee_amount == null ? await feeContext(entry, entry.waitlist_program_id) : {};
   return waitlistEntryRepo.update(entryId, {
+    ...(config ? { fee_amount: feeForEntry(config, program) || null } : {}),
     status: 'approved', fee_received_date: null, fee_received_at: null, fee_received_manual: null,
     fee_payment_method: '', fee_payment_reference: '', fee_credit_amount: null
   });

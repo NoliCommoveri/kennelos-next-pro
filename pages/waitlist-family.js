@@ -3,7 +3,8 @@
 //   - waitlist-family.html?id=: where they stand, what needs an answer, a tile per part, and
 //     their other times on the list;
 //   - &s=application: what they asked for and answered, with Approve and Decline while it's new;
-//   - &s=offers: Offers & passes (assets/familyOffersScreen.js, loaded only then).
+//   - &s=offers: Offers & passes (assets/familyOffersScreen.js, loaded only then);
+//   - &s=fee, &s=feeedit, &s=credit: their fee and credits (assets/familyFeeScreen.js, the same).
 // Its words and rules are data/familyHub.js; approving is assets/applicationAnswers.js, shared
 // with the Waitlist tab, and changing it is waitlist-application.js. Edit on the page itself is
 // waitlist-details.js. Parts batch B hasn't rebuilt yet open waitlist-entry.html.
@@ -38,7 +39,9 @@ import { redrawAppbar } from '../nav.js';
 
 const screen = document.getElementById('screen');
 const errorBox = document.getElementById('page-error');
-const section = ['application', 'offers'].includes(param('s')) ? param('s') : null;
+const FEE = ['fee', 'feeedit', 'credit'];
+const section = ['application', 'offers', ...FEE].includes(param('s')) ? param('s') : null;
+const onFee = FEE.includes(section);
 const paint = (html) => repaint(screen, html);
 const iconPill = ([t, tone, ic]) => (ic ? `<span class="pill ${esc(tone)}">${icon(ic)}${esc(t)}</span>` : pill([t, tone]));
 const line = (ic, t) => (t ? `<div class="hub-line">${ic ? icon(ic) : ''}${esc(t)}</div>` : '');
@@ -47,7 +50,7 @@ const facts = (pairs) => `<dl class="facts">${pairs.map(([k, v]) => `<div class=
 let ctx = null;   // waitlistNeeds.loadWaitlistTab's, with { doNotSell, pairings, allLitters }
 let entry = null;
 let sale = null;  // { sale, home, owed } for the pup they bought or picked
-let credit = 0;
+let credit = 0, alloc = null; // what's left of their credits, and what each has paid
 let busy = false; // a change is being saved
 const answers = applicationAnswers({ ctx: () => ctx, refresh: () => refresh() });
 
@@ -74,11 +77,15 @@ async function load() {
     onOffers ? litterRepo.getAll({ includeArchived: true }) : null]);
   ctx = { ...data, doNotSell, pairings, allLitters };
   entry = found;
-  if (section !== 'application') [sale, credit] = await Promise.all([section ? null : loadSale(), getEntryCredit(found.id).then((c) => c.credit?.remaining || 0)]);
+  if (section !== 'application') {
+    [sale, alloc] = await Promise.all([section && !onFee ? null : loadSale(), getEntryCredit(found.id).then((c) => c.credit)]);
+    credit = alloc?.remaining || 0;
+  }
   return true;
 }
 function header(title, sub, action, go) {
   Object.assign(screen.dataset, { shellTitle: title, shellSub: sub });
+  delete screen.dataset.shellAction; // the fee's Edit comes and goes with its state
   if (go) Object.assign(screen.dataset, { shellAction: 'Edit', shellActionIcon: 'pencil', shellActionLabel: action, shellActionGo: `pages/${go}` });
   document.title = `${title}${section ? ` · ${sub}` : ''} — KennelOS`;
   redrawAppbar();
@@ -134,7 +141,15 @@ function drawOffers() {
   header('Offers & passes', W.nameOf(ctx, entry));
   paint(offers.html());
 }
-const draw = () => ({ application: drawApplication, offers: drawOffers }[section] || drawHub)();
+// --- Fee ----------------------------------------------------------------------------------------
+let fee = null;
+async function loadFee() {
+  const { familyFeeScreen } = await import('../assets/familyFeeScreen.js');
+  fee = familyFeeScreen({ root: screen, section, creditId: param('credit'), now: () => ({ ctx, entry, sale, alloc }),
+    header: (title, go = '') => header(title, W.nameOf(ctx, entry), 'Edit their fee', go), redraw: () => draw(), refresh: () => refresh(), act });
+}
+const drawFee = () => paint(fee.html());
+const draw = () => (onFee ? drawFee : { application: drawApplication, offers: drawOffers }[section] || drawHub)();
 async function refresh() { if (await load()) draw(); }
 
 // --- what you do --------------------------------------------------------------------------------
@@ -164,10 +179,10 @@ screen.addEventListener('click', (ev) => {
 let timer = null;
 window.addEventListener(CLOUD_DATA_CHANGED_EVENT, () => {
   clearTimeout(timer);
-  timer = setTimeout(() => { if (entry && !busy && !offers?.typing()) refresh().catch(() => {}); }, 600);
+  timer = setTimeout(() => { if (entry && !busy && !offers?.typing() && !fee?.typing()) refresh().catch(() => {}); }, 600);
 });
 
-Promise.all([load(), section === 'offers' ? loadOffers() : null]).then(([found]) => {
+Promise.all([load(), section === 'offers' ? loadOffers() : onFee ? loadFee() : null]).then(([found]) => {
   if (found) draw();
   else showError('That family isn’t in your records. They may have been deleted.');
 }).catch((e) => showError(e.message || String(e)));

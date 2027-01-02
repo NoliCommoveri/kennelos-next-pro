@@ -105,6 +105,7 @@ export const PRO_ONLY_STANDALONE = [
   'assets/waitlistEmailUI.js',
   // Approving an application, on the Waitlist tab and a family's own page.
   'assets/applicationAnswers.js',
+  'assets/familyFeeScreen.js',
   'assets/familyOffersScreen.js',
   // The Settings page's Notifications card (app alerts and the email digest), imported
   // only with a server and editionFlags.waitlist.
