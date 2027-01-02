@@ -6,7 +6,7 @@
 //    list for their status ("Remove from list…": they withdrew, or you remove them;
 //    "Close application…" before they're on it).
 //  - Interact: what needs her (their status-page requests, a turn they hold, a lost
-//    pup) and what she can start: Offer pups / Move place for a family on the list
+//    pup) and what she can start: Offer pups / Change position for a family on the list
 //    (Approve, Fee received, Undo removal or Re-apply in other statuses), and
 //    Communicate… (email from her templates with a preview, or "Message via…"),
 //    and View their page (their live status page as they see it signed in).
@@ -54,7 +54,7 @@ import { programIconHtml } from '../assets/programIcons.js';
 import { offerSpecs, closedTurnExtra, retryEmail, dropEmail, isHeldEmail, kennelEmailsOn, familyEmail, emailErrorText } from '../data/waitlistOutbox.js';
 import {
   waitlistConfig, overallPositions, passesUsed, maxPassesFor, anchorDate, isMovedByBreeder, contactMatches, contactMatchReason,
-  entryName, publicSourceName, holdsPlace, waitlistLitters, isWaitlistLitter, LISTEN_LIVE_PAIRING, canUndoRemoval, canUndoWithdrawal, canUndoDecline, canUndoExpire, canUndoFeeReceived, feeOutcome, isPaused, isReadyHeld, readyFromDate, readyCheck, rankedList, REMOVAL_UNDO_DAYS,
+  entryName, publicSourceName, holdsPlace, waitlistLitters, isWaitlistLitter, LISTEN_LIVE_PAIRING, canUndoRemoval, canUndoWithdrawal, canUndoDecline, canUndoExpire, canUndoFeeReceived, feeOutcome, isPaused, isReadyHeld, readyFromDate, readyCheck, placeRange, placeSpot, REMOVAL_UNDO_DAYS,
   eligiblePupsFor, openTurns, turnOffers, turnIdOf, isListeningFor, isListenOnly, listenChangeKind,
   describeOfferChanges, isAwaitingDeposit, switchablePups, canSwitchAcceptedPick, undoPassBlocker,
   kennelBreeds, resolveBreed, prefChangeEffect, autoOffers, closingTrigger, listenParentChoices,
@@ -1415,32 +1415,43 @@ async function onFeeReceived() {
   }) && (await afterAction(), await emailThem('on_list'), await reportNextInLine());
 }
 
+// Move their place (UI redesign plan D53): she types a number and sees who they'd land
+// between. The app keeps the date and time that hold the spot, never the number.
 async function onMove() {
   const e = ctx.entry;
-  const others = rankedList(ctx.kennelEntries, ctx.kennel.id, ctx.programs).filter((x) => x.id !== e.id);
+  const lists = numbering();
+  const range = placeRange(e, ctx.kennelEntries, ctx.programs, lists);
   const contactsById = new Map(ctx.contacts.map((c) => [c.id, c]));
-  const positions = overallPositions(ctx.kennelEntries, ctx.kennel.id, ctx.programs, numbering());
-  const otherOpts = others.map((x) => `<option value="${esc(x.id)}">#${esc(positions.get(x.id))} ${esc(entryName(x, contactsById.get(x.contact_id)))}</option>`).join('');
+  const name = (x) => entryName(x, contactsById.get(x.contact_id));
+  const top = range.programsAhead ? `Families in a program that goes ahead stay first, so #${range.from} is the top for them.` : '';
+  const say = (raw) => {
+    const n = Number(raw);
+    if (!String(raw).trim()) return top || `Type any place from #${range.from} to #${range.to}.`;
+    if (n === range.current) return `They’re #${n} now.`;
+    const spot = placeSpot(e, ctx.kennelEntries, n, ctx.programs, lists);
+    if (!spot) return n < range.from && top ? top : `Type a place from #${range.from} to #${range.to}.`;
+    return `#${n}: ${spot.after ? `after ${name(spot.after)}` : 'first on the list'}, ${spot.before ? `before ${name(spot.before)}` : 'last on the list'}`;
+  };
+  let undo = false;
   await formModal({
-    title: 'Move their place',
+    title: 'Change position',
     confirmLabel: 'Move',
     bodyHtml: `
-      <label class="check-inline" style="display:block;"><input type="radio" name="mv" value="date" checked> Place them as if they paid on
-        <input id="mv-date" type="date" value="${esc(e.position_anchor_date || anchorDate(e))}"></label>
-      ${others.length ? `<label class="check-inline" style="display:block;margin-top:8px;"><input type="radio" name="mv" value="after"> Place them with <select id="mv-after">${otherOpts}</select></label>
-      <p class="field-hint">Places are kept by date, so this gives them that family's date. Families on the same date are ordered by when their fee was recorded, so they may land just before or after.</p>` : ''}
-      ${e.position_anchor_date ? '<label class="check-inline" style="display:block;margin-top:8px;"><input type="radio" name="mv" value="clear"> Undo the move (back to their fee date)</label>' : ''}
-      <p class="field-hint">Programs that put families ahead still come first. The real fee date is kept.</p>`,
+      <div class="field"><label for="mv-place">New place</label><input id="mv-place" type="number" inputmode="numeric" min="${range.from}" max="${range.to}" placeholder="${esc(range.current ?? '')}" autocomplete="off" aria-describedby="mv-spot"></div>
+      <p class="field-hint" id="mv-spot" aria-live="polite">${esc(say(''))}</p>
+      ${isMovedByBreeder(e) ? '<button type="button" class="btn btn-sm" id="mv-undo">Undo the move</button>' : ''}`,
     onConfirm: async (o) => {
-      const how = o.querySelector('input[name="mv"]:checked').value;
-      if (how === 'clear') await actions.setPositionAnchor(e.id, { date: null });
-      else if (how === 'after') await actions.setPositionAnchor(e.id, { afterEntryId: o.querySelector('#mv-after').value });
-      else {
-        const date = o.querySelector('#mv-date').value;
-        if (!date) throw new Error('Pick a date.');
-        await actions.setPositionAnchor(e.id, { date });
-      }
+      if (undo) { undo = false; await actions.setPositionAnchor(e.id, { date: null }); return; }
+      const raw = o.querySelector('#mv-place').value;
+      const n = Number(raw);
+      if (!String(raw).trim() || n === range.current || !placeSpot(e, ctx.kennelEntries, n, ctx.programs, lists)) throw new Error(say(raw));
+      await actions.moveToPlace(e.id, n);
     }
+  }, (o) => {
+    const box = o.querySelector('#mv-place');
+    box.addEventListener('input', () => { o.querySelector('#mv-spot').textContent = say(box.value); o.querySelector('[data-fm-error]').innerHTML = ''; });
+    o.querySelector('#mv-undo')?.addEventListener('click', () => { undo = true; o.querySelector('[data-fm-confirm]').click(); });
+    box.focus();
   }) && afterAction();
 }
 
@@ -2634,7 +2645,7 @@ function interactButtons(e) {
       + (!sideSaleOf(e, ctx.sales) ? b('side', 'Sell them a pup…') : '')
       // "Not this litter" for them (Spec §16.2), when they told her instead of tapping it.
       + (hasPrepassTargets(e) ? b('prepass', 'Record "Not this litter"…') : '')
-      + b('move', 'Move place…') + (canUndoFeeReceived(e, ctx.offers, kennelToday(ctx.kennel), ctx.sales) ? b('undofee', feeOutcome(e) === 'paid' ? 'Undo fee received…' : 'Undo adding to the list…') : ''); break;
+      + b('move', 'Change position…') + (canUndoFeeReceived(e, ctx.offers, kennelToday(ctx.kennel), ctx.sales) ? b('undofee', feeOutcome(e) === 'paid' ? 'Undo fee received…' : 'Undo adding to the list…') : ''); break;
     case 'declined': main = (canUndoDecline(e, kennelToday(ctx.kennel)) ? b('undo', 'Undo decline', 'btn-primary') : '') + b('reapply', 'Re-apply'); break;
     case 'expired': main = (canUndoExpire(e, kennelToday(ctx.kennel)) ? b('undo', 'Reopen application', 'btn-primary') : '') + b('reapply', 'Re-apply'); break;
     case 'removed': main = (canUndoRemoval(e, kennelToday(ctx.kennel)) ? b('undo', 'Undo removal', 'btn-primary') : '') + b('reapply', 'Re-apply'); break;
@@ -2811,7 +2822,9 @@ async function main() {
   ctx.entry = entry;
   await reload();
   ctx.mode = 'view';
-  renderAll();
+  // Edit on the family's new page (waitlist-family.js) opens the form here.
+  if (param('edit')) startEdit();
+  else renderAll();
   keepCurrent();
   sayWhereEventsLand();
   // A tab in the address (#interact…), from a link or Back, switches to it.

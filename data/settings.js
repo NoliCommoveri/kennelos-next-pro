@@ -45,6 +45,7 @@ const KEYS = {
   meetKelsPending: 'kennelOS.meetKelsPending',
   studTripsMigrated: 'kennelOS.studTripsMigrated',
   fosteredPupsMigrated: 'kennelOS.fosteredPupsMigrated',
+  registryNamesFilled: 'kennelOS.registryNamesFilled',
   dataChangedAt: 'kennelOS.dataChangedAt',
   waitlistBadge: 'kennelOS.waitlistBadge',
   navKennels: 'kennelOS.navKennels',
@@ -556,6 +557,16 @@ export function getFosteredPupsMigrated() {
 
 export function markFosteredPupsMigrated() {
   localStorage.setItem(KEYS.fosteredPupsMigrated, '1');
+}
+
+// Registry-names flag — set once this device's dogs have their registries' names in place
+// of their codes (data/registryNames.js). Cleared by Reset App.
+export function getRegistryNamesFilled() {
+  return localStorage.getItem(KEYS.registryNamesFilled) === '1';
+}
+
+export function markRegistryNamesFilled() {
+  localStorage.setItem(KEYS.registryNamesFilled, '1');
 }
 
 // --- Guided tour (first-run wizard) -----------------------------------------

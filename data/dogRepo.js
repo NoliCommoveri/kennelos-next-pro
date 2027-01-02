@@ -1,7 +1,7 @@
 // dogRepo.js — all Dexie access for the single Dog table (breeding stock,
 // puppies, and external dogs all live here; life-stage changes are `status`
 // updates on the same record, never a new row — CLAUDE.md).
-import { COLLAR_COLOR } from './vocab.js';
+import { COLLAR_COLOR, LIVES_WITH_REASON } from './vocab.js';
 import { db } from './db.js';
 import { makeRepo, requireFields, notFound, nowIso, newId } from './repoBase.js';
 import { DOG_REFERENCES } from './referenceRegistry.js';
@@ -83,6 +83,21 @@ export function normalizeRegistrations(list) {
       registered_name: String(r?.registered_name ?? '').trim()
     }))
     .filter((r) => r.registry || r.registration_number);
+}
+
+// The AKC pedigree links a dog was imported from, `{ url, added_on }`, newest first:
+// several lists as one. Each AKC report (its txn_id) is kept once, under the address
+// from the first list that has it, so pass the newer list first. Anything that isn't
+// an AKC address is dropped.
+export function joinPedigreeLinks(...lists) {
+  const out = new Map();
+  for (const l of lists.flatMap((x) => (Array.isArray(x) ? x : []))) {
+    const url = String(l?.url ?? '').trim();
+    if (!/^https:\/\/www\.apps\.akc\.org\//i.test(url)) continue;
+    const key = url.match(/[?&]txn_id=(\d+)/)?.[1] || url;
+    if (!out.has(key)) out.set(key, { url, added_on: String(l.added_on ?? '') });
+  }
+  return [...out.values()].sort((a, b) => b.added_on.localeCompare(a.added_on));
 }
 
 // Walk up from a starting parent id and return the set of all ancestor ids.
@@ -183,18 +198,34 @@ function withRegistrations(record) {
   const out = { ...record };
   if ('additional_registrations' in record) out.additional_registrations = normalizeRegistrations(record.additional_registrations);
   if ('titles' in record) out.titles = normalizeTitles(record.titles);
+  if ('pedigree_links' in record) out.pedigree_links = joinPedigreeLinks(record.pedigree_links);
   if ('country_of_origin' in record) out.country_of_origin = String(record.country_of_origin ?? '').replace(/\s+/g, ' ').trim();
   // A collar color is one of COLLAR_COLOR's or none (data/collarColor.js).
   if ('collar_color' in record) out.collar_color = isCollar(record.collar_color) ? record.collar_color : null;
   return out;
 }
 
-// Which co-owner a co-owned dog lives with now (empty: with her). Only a co-owned
-// dog has one, and only one of its own co-owners: a value that stops being either
+// Who a dog lives with now (empty: with her). A co-owned dog, one of its own co-owners; an
+// owned dog, anyone, with why (LIVES_WITH_REASON). A value that stops being either
 // (ownership changed, that co-owner taken off) is cleared, here, for every writer.
 export function livesWithOk(record) {
   const id = record.lives_with_contact_id;
-  return !id || (record.ownership_type === 'co_owned' && (record.co_owner_contact_ids || []).includes(id));
+  if (!id) return true;
+  if (record.ownership_type === 'owned') return LIVES_WITH_REASON.some((r) => r.value === record.lives_with_reason);
+  return record.ownership_type === 'co_owned' && (record.co_owner_contact_ids || []).includes(id);
+}
+
+// What to clear so who it lives with, why and its expected date agree: no reason without a
+// person, no Guardian home on a co-owned dog, no expected date unless Not home yet.
+export function livesWithFix(record) {
+  const fix = {};
+  const ok = livesWithOk(record);
+  if (!ok) fix.lives_with_contact_id = null;
+  const reason = ok && record.lives_with_contact_id ? record.lives_with_reason : null;
+  const keep = reason === 'not_home_yet' || (reason === 'guardian' && record.ownership_type === 'owned');
+  if (record.lives_with_reason && !keep) fix.lives_with_reason = null;
+  if (record.expected_home_date && reason !== 'not_home_yet') fix.expected_home_date = null;
+  return fix;
 }
 
 function nullDispositionIfNotPuppy(record) {
@@ -223,8 +254,8 @@ export const dogRepo = {
   // Pedigree-only dogs (`pedigree_only: true`) are left out of every list by
   // default, so they never reach a roster, picker, report, cap count or the
   // waitlist. Only pedigree building asks for them: the pedigree tree and page,
-  // the dog form's Sire/Dam pickers, pedigree import, and the dog CSV import's
-  // matching. getById is unaffected, so links into them still resolve.
+  // the dog form's Sire/Dam pickers, pedigree import, the dog CSV import's
+  // matching, and the website update (ancestors only). getById is unaffected, so links into them still resolve.
   async getAll({ includeArchived = false, includePedigreeOnly = false } = {}) {
     const all = await base.getAll({ includeArchived });
     return includePedigreeOnly ? all : all.filter((d) => !d.pedigree_only);
@@ -251,7 +282,7 @@ export const dogRepo = {
     // Edition cap hook (§3/§4 of the cap spec). Default (Pro/shared) is a no-op;
     // Lite throws CapExceededError here when adding a new counting dog at the cap.
     await enforceDogCap({ candidate: data, existing: null, id: null });
-    if (!livesWithOk(data)) data = { ...data, lives_with_contact_id: null };
+    data = { ...data, ...livesWithFix(data) };
     return base.create(nullCollarIfNotPup(nullDispositionIfNotPuppy(data)));
   },
 
@@ -284,7 +315,7 @@ export const dogRepo = {
     if (merged.status !== 'puppy' && merged.disposition != null) {
       changes = { ...changes, disposition: null };
     }
-    if (!livesWithOk(merged)) changes = { ...changes, lives_with_contact_id: null };
+    changes = { ...changes, ...livesWithFix(merged) };
     if (merged.collar_color != null && !keepsCollar(merged)) changes = { ...changes, collar_color: null };
     return base.update(id, changes);
   },

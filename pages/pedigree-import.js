@@ -1,9 +1,11 @@
-// pedigree-import.js — Import Pedigrees: read one or more pedigree PDFs, review
-// every dog on them in one list, then save. Reading is data/pedigreeReader.js
-// (PDF text, or OCR for a picture) + data/pedigreeParse.js (the chart layout);
+// pedigree-import.js — Import Pedigrees: read one or more pedigree PDFs or AKC
+// pedigree links, review every dog on them in one list, then save. Reading is
+// data/pedigreeReader.js (PDF text, or OCR for a picture) + data/pedigreeParse.js (the
+// chart layout), or data/akcPedigreePage.js for a link;
 // matching and saving are data/pedigreeImport.js. Nothing is written until
 // Import, and the PDFs themselves are dropped afterwards unless a file's
-// "Save to Documents" box is ticked (Pro — Lite has no document storage).
+// "Save to Documents" box is ticked (Pro — Lite has no document storage). A link is
+// kept on its pedigree's dog and listed under the paste box, to open on AKC again.
 // Where the edition has contacts, each chart's breeder is saved as one: the
 // contact on file with that name, or a new one (its own control on the file card).
 import { dogRepo, dogName } from '../data/dogRepo.js';
@@ -11,15 +13,20 @@ import { contactRepo } from '../data/contactRepo.js';
 import { editionFlags } from '../data/editionConfig.js';
 import { readPedigreeFile } from '../data/pedigreeReader.js';
 import { wordsToSegments, parsePedigree } from '../data/pedigreeParse.js';
+import { akcLinks, readAkcLink, NOT_A_LINK } from '../data/akcPedigreePage.js';
+import { registryLabel } from '../data/registryCountries.js';
 import { planImport, commitImport, breederName, matchBreederContacts } from '../data/pedigreeImport.js';
 import { ownKennels, getActiveKennelId } from '../data/kennelScope.js';
 import { titleSuggestions, splitTitleInput, normalizeTitles } from '../data/dogTitles.js';
-import { esc, badge } from '../assets/ui.js';
+import { esc, badge, fmtDate, safeHref } from '../assets/ui.js';
 import { SEX } from '../data/vocab.js';
 
 const els = {
   input: document.getElementById('ped-files'),
   drop: document.getElementById('ped-drop'),
+  linkForm: document.getElementById('ped-link-form'),
+  link: document.getElementById('ped-link'),
+  savedLinks: document.getElementById('ped-saved-links'),
   fileList: document.getElementById('ped-file-list'),
   review: document.getElementById('ped-review'),
   tabs: document.getElementById('ped-review-tabs'),
@@ -31,7 +38,7 @@ const els = {
   error: document.getElementById('page-error')
 };
 
-// files: [{ id, file, status: 'reading'|'ready'|'failed', progress, source, parsed, breed, store, error }]
+// files: [{ id, file (null for a link), akc? (a link's { id, url }), status: 'reading'|'ready'|'failed', progress, source, parsed, breed, store, error }]
 const state = { files: [], existing: [], kennels: [], contacts: [], edits: {}, decisions: {}, plan: null, view: null }; // view null = follow what needs attention
 let nextId = 1;
 
@@ -48,14 +55,42 @@ async function addFiles(list) {
   }
 }
 
+// Her AKC links, read like files. One already on the page isn't added twice.
+function addLinks(text) {
+  showError('');
+  const links = akcLinks(text);
+  if (!links.length) { showError(NOT_A_LINK); return; }
+  els.done.innerHTML = '';
+  els.link.value = '';
+  // One that couldn't be read is tried again.
+  state.files = state.files.filter((f) => !(f.status === 'failed' && links.some((l) => l.id === f.akc?.id)));
+  for (const akc of links) {
+    if (state.files.some((f) => f.akc?.id === akc.id)) continue;
+    const f = { id: `f${nextId++}`, file: null, akc, status: 'reading', progress: 0, store: false };
+    state.files.push(f);
+    read(f);
+  }
+  renderFiles();
+}
+
+// What a file is called on this page: a link by its dog, once read.
+const sourceName = (f) => (f.akc ? `AKC pedigree${f.parsed?.dogs.get('')?.registered_name ? ` of ${f.parsed.dogs.get('').registered_name}` : ''}` : f.file.name);
+
 async function read(f) {
   try {
-    const got = await readPedigreeFile(f.file, {
-      onProgress: (p) => { f.progress = p; renderFiles(); }
-    });
-    f.source = got.source;
-    f.parsed = parsePedigree(wordsToSegments(got.words, { minConf: 30 }), got.page);
-    if (got.pages > got.pagesUsed) f.parsed.warnings.unshift(`Only ${got.pagesUsed === 1 ? 'the first' : `the first ${got.pagesUsed}`} of ${got.pages} pages ${got.pagesUsed === 1 ? 'was' : 'were'} read.`);
+    const page = f.akc ? await readAkcLink(f.akc.url) : null;
+    if (page?.file) f.file = page.file; // AKC sent a PDF
+    if (page?.parsed) {
+      f.source = 'link';
+      f.parsed = page.parsed;
+    } else {
+      const got = await readPedigreeFile(f.file, {
+        onProgress: (p) => { f.progress = p; renderFiles(); }
+      });
+      f.source = got.source;
+      f.parsed = parsePedigree(wordsToSegments(got.words, { minConf: 30 }), got.page);
+      if (got.pages > got.pagesUsed) f.parsed.warnings.unshift(`Only ${got.pagesUsed === 1 ? 'the first' : `the first ${got.pagesUsed}`} of ${got.pages} pages ${got.pagesUsed === 1 ? 'was' : 'were'} read.`);
+    }
     f.breed = f.parsed.header.breed || '';
     // pick: null = the default (the one contact of that name, else a new one).
     f.breeder = { name: breederName(f.parsed.header.breeder), pick: null };
@@ -103,7 +138,7 @@ function breederField(f) {
 }
 
 function replan() {
-  const files = readyFiles().map((f) => ({ id: f.id, name: f.file.name, breed: f.breed, dogs: f.parsed.dogs }));
+  const files = readyFiles().map((f) => ({ id: f.id, name: sourceName(f), breed: f.breed, dogs: f.parsed.dogs }));
   state.plan = files.length ? planImport({ files, existing: state.existing, edits: state.edits, decisions: state.decisions }) : null;
   renderFiles();
   renderReview();
@@ -122,7 +157,7 @@ function conflictsFromFile(fileId) {
 }
 
 function fileCard(f) {
-  const name = esc(f.file.name);
+  const name = esc(sourceName(f));
   const remove = `<button class="btn btn-sm" data-remove="${f.id}">Remove</button>`;
   if (f.status === 'reading') {
     const pct = f.progress ? ` — reading text from the image, ${Math.round(f.progress * 100)}%` : '';
@@ -140,7 +175,7 @@ function fileCard(f) {
     <div class="row-between">
       <div>
         <strong>${esc(subject?.registered_name || '(name not read)')}</strong>
-        <span class="muted">· ${name} · ${p.dogs.size} dogs, ${p.generations} generation${p.generations === 1 ? '' : 's'}</span>
+        <span class="muted">· ${f.akc ? 'AKC link' : name} · ${p.dogs.size} dogs, ${p.generations} generation${p.generations === 1 ? '' : 's'}</span>
         ${f.source === 'ocr' ? '<span class="badge badge-amber">Read from an image — check names</span>' : '<span class="badge badge-green">Read exactly</span>'}
       </div>
       <div class="pill-row">${remove}</div>
@@ -151,7 +186,7 @@ function fileCard(f) {
         <input type="text" data-breed="${f.id}" value="${esc(f.breed)}" placeholder="Breed for every dog on this pedigree">
       </label>
       ${breederField(f)}
-      ${editionFlags.documents ? `<label class="check-inline"><input type="checkbox" data-store="${f.id}"${f.store ? ' checked' : ''}> Save this PDF to ${esc(subject?.registered_name || 'the dog')}’s Documents</label>` : ''}
+      ${editionFlags.documents && f.file ? `<label class="check-inline"><input type="checkbox" data-store="${f.id}"${f.store ? ' checked' : ''}> Save this PDF to ${esc(subject?.registered_name || 'the dog')}’s Documents</label>` : ''}
       ${f.store && state.kennels.length > 1 && !getActiveKennelId() ? `<label class="field" style="margin:0;">File under
         <select data-kennel="${f.id}">${state.kennels.map((k) => `<option value="${esc(k.id)}"${k.id === f.kennelId ? ' selected' : ''}>${esc(k.kennel_name)}</option>`).join('')}</select></label>` : ''}
       ${conflicts ? `<button class="btn btn-sm" data-prefer="${f.id}">Use this pedigree’s answers where pedigrees disagree (${conflicts})</button>` : ''}
@@ -203,12 +238,25 @@ els.fileList.addEventListener('change', (e) => {
   if (k) state.files.find((f) => f.id === k.dataset.kennel).kennelId = k.value;
 });
 
+// --- Links already imported --------------------------------------------------
+// Newest first; past the first few, the rest fold away. An archived dog's are left out.
+const LINKS_SHOWN = 5;
+function renderSavedLinks(dogs) {
+  const links = dogs.filter((d) => !d.is_archived)
+    .flatMap((d) => (d.pedigree_links || []).map((l) => ({ ...l, name: d.registered_name || dogName(d) })))
+    .sort((a, b) => b.added_on.localeCompare(a.added_on) || a.name.localeCompare(b.name));
+  const list = (ls) => `<ul class="ped-links">${ls.map((l) => `<li><a href="${esc(safeHref(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a> <span class="muted">${esc(fmtDate(l.added_on))}</span></li>`).join('')}</ul>`;
+  const more = links.slice(LINKS_SHOWN);
+  els.savedLinks.innerHTML = links.length ? `<h3>Open on AKC again</h3>${list(links.slice(0, LINKS_SHOWN))}
+    ${more.length ? `<details><summary>${more.length} more</summary>${list(more)}</details>` : ''}` : '';
+}
+
 // --- Review -----------------------------------------------------------------
 const needsAttention = (r) => r.action === 'review' || r.sireConflict || r.damConflict || !r.name || r.issues.length
   || (r.action === 'new' && !r.breed);
 
 function rowName(key) { return state.plan.rows.find((r) => r.key === key)?.name || '—'; }
-function fileName(id) { return state.files.find((f) => f.id === id)?.file.name || ''; }
+function fileName(id) { const f = state.files.find((x) => x.id === id); return f ? sourceName(f) : ''; }
 
 function parentCell(r, side) {
   const opts = r[`${side}Options`];
@@ -226,7 +274,7 @@ function parentCell(r, side) {
 function statusCell(r) {
   if (r.choices) {
     const options = r.choices.map((c) => `<option value="${esc(c.value)}"${state.decisions[r.key] === c.value ? ' selected' : ''}>${esc(c.label)}</option>`).join('');
-    return `<select data-decide="${esc(r.key)}"${r.action === 'review' ? ' class="ped-needs"' : ''}><option value="">Same name as another dog — choose…</option>${options}</select>`;
+    return `<select data-decide="${esc(r.key)}"${r.action === 'review' ? ' class="ped-needs"' : ''}><option value="">${r.recordedParent ? `Is this ${esc(r.recordedParent.name || 'the same dog')}, the ${r.recordedParent.side} you have for ${esc(r.recordedParent.of)}?` : 'Same name as another dog — choose…'}</option>${options}</select>`;
   }
   if (r.action === 'existing') {
     const d = state.existing.find((x) => x.id === r.existingId);
@@ -238,7 +286,8 @@ function statusCell(r) {
 // Titles and where it comes from (Dog Titles Field Plan §4, §8 phase 4). A new
 // dog's titles are chips she can remove or add to, its country an editable box,
 // and Imported a tick when the chart suggests it (pre-ticked or not, D8). A dog
-// she already has only gets what it lacks, each as an unticked offer.
+// she already has only gets what it lacks: ticked on a
+// pedigree-only dog, unticked on one of her own.
 const fillBox = (r, kind, label) => `<label class="check-inline" style="font-size:13px;"><input type="checkbox" data-fill="${kind}" data-key="${esc(r.key)}"${r.fill[`${kind}On`] ? ' checked' : ''}> ${label}</label>`;
 
 function titlesCell(r) {
@@ -248,6 +297,12 @@ function titlesCell(r) {
   const chips = r.titles.map((t, i) => `<span class="title-chip"><strong>${esc(t.abbr)}</strong>${t.organization ? ` <span class="faint">${esc(t.organization)}</span>` : ''}<button type="button" class="title-chip-remove" data-title-remove="${i}" data-key="${esc(r.key)}" aria-label="Remove ${esc(t.abbr)}">×</button></span>`).join('');
   return `<div class="title-chips">${chips}</div>
     <input type="text" class="ped-title-add" data-title-add="${esc(r.key)}" list="ped-title-suggestions" placeholder="+ title" aria-label="Add a title" style="min-width:6em; width:7em; margin-top:4px;">`;
+}
+
+// A foreign registry and its country, when the Origin column isn't already saying it.
+function foreignRegistry(r) {
+  const label = registryLabel(r.registry, r.action === 'existing' ? r.fill?.country : r.country_of_origin);
+  return label && label !== r.registry ? `<div class="faint" style="font-size:12px;">${esc(label)}</div>` : '';
 }
 
 function originCell(r) {
@@ -285,7 +340,8 @@ function renderReview() {
     <button class="btn btn-sm${view === 'attention' ? ' btn-primary' : ''}" data-view="attention">Needs attention (${attention.length})</button>
     <button class="btn btn-sm${view === 'all' ? ' btn-primary' : ''}" data-view="all">All dogs (${plan.rows.length})</button>`;
   const { created, matched } = plan.counts;
-  els.summary.textContent = `${created} new pedigree-only dog${created === 1 ? '' : 's'}, ${matched} matched to dogs you already have.`;
+  const filling = plan.rows.filter((r) => r.fill && ['titles', 'country', 'imported', 'reg', 'name'].some((k) => r.fill[`${k}On`])).length;
+  els.summary.textContent = `${created} new pedigree-only dog${created === 1 ? '' : 's'}, ${matched} matched to dogs you already have${filling ? `, ${filling} of them getting details they were missing` : ''}.`;
 
   const depth = (r) => Math.min(...r.sources.map((s) => s.path.length));
   const shown = (view === 'attention' ? attention : plan.rows)
@@ -295,9 +351,12 @@ function renderReview() {
     <tbody>${shown.map((r) => `<tr>
       <td><input type="text" data-edit="registered_name" data-key="${esc(r.key)}" value="${esc(r.name)}"${r.name ? '' : ' class="ped-needs"'}>
         ${r.subjectOf.length ? '<div class="muted" style="font-size:12px;">The pedigree’s dog</div>' : ''}
+        ${r.fill?.name ? fillBox(r, 'name', 'Move the titles saved in its name to Titles') : ''}
         ${r.issues.map((i) => `<div class="ped-issue">${esc(i)}</div>`).join('')}
         ${r.action === 'new' && !r.breed ? '<div class="ped-issue">Needs a breed — set it on the pedigree above.</div>' : ''}</td>
       <td><input type="text" data-edit="registration_number" data-key="${esc(r.key)}" value="${esc(r.registration_number)}" style="width:9.5em;">
+        ${foreignRegistry(r)}
+        ${r.fill?.reg ? fillBox(r, 'reg', `Correct the number saved as ${esc(r.fill.reg.was)}`) : ''}
         ${(r.additional_registrations || []).map((a) => `<div class="faint" style="font-size:12px;">also ${esc(a.registration_number)}</div>`).join('')}</td>
       <td>${titlesCell(r)}</td>
       <td>${originCell(r)}</td>
@@ -337,7 +396,7 @@ els.rows.addEventListener('change', (e) => {
     if (row && added.length) editRow(row.key, 'titles', normalizeTitles([...row.titles, ...added]));
   } else if (t.dataset.fill) {
     const k = `fill:${t.dataset.fill}:${t.dataset.key}`;
-    if (t.checked) state.decisions[k] = true; else delete state.decisions[k];
+    state.decisions[k] = t.checked; // kept either way: some start ticked
     replan();
   } else if (t.dataset.decide) {
     if (t.value) state.decisions[t.dataset.decide] = t.value; else delete state.decisions[t.dataset.decide];
@@ -372,7 +431,7 @@ els.commit.addEventListener('click', async () => {
       if (pick.startsWith('contact:')) return { fileId: f.id, contactId: pick.slice(8) };
       return pick === 'new' ? { fileId: f.id, name } : null;
     }).filter(Boolean) : [];
-    const res = await commitImport(state.plan, { storeFiles, breeders });
+    const res = await commitImport(state.plan, { storeFiles, breeders, links: readyFiles().filter((f) => f.akc).map((f) => ({ fileId: f.id, url: f.akc.url })) });
     const subjects = [...new Map(readyFiles().filter((f) => res.subjects[f.id])
       .map((f) => [res.subjects[f.id], { name: f.parsed.dogs.get('')?.registered_name, id: res.subjects[f.id] }])).values()];
     els.done.innerHTML = `<section class="card">
@@ -388,6 +447,7 @@ els.commit.addEventListener('click', async () => {
     state.view = null;
     state.existing = await loadExisting();
     await loadContacts();
+    renderSavedLinks(state.existing);
     replan();
     els.done.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
@@ -397,7 +457,8 @@ els.commit.addEventListener('click', async () => {
   }
 });
 
-// --- Picking files ----------------------------------------------------------
+// --- Picking files and links ------------------------------------------------
+els.linkForm.addEventListener('submit', (e) => { e.preventDefault(); addLinks(els.link.value); });
 els.input.addEventListener('change', () => { addFiles([...els.input.files]); els.input.value = ''; });
 els.drop.addEventListener('dragover', (e) => { e.preventDefault(); els.drop.classList.add('ped-drop-over'); });
 els.drop.addEventListener('dragleave', () => els.drop.classList.remove('ped-drop-over'));
@@ -419,6 +480,8 @@ async function loadContacts() {
   if (!recordsBreeders()) return;
   state.contacts = await contactRepo.getAll({ includeArchived: false }).catch(() => state.contacts);
 }
+
+loadExisting().then(renderSavedLinks);
 
 // Own kennels, for filing a kept PDF when there's more than one and none is active.
 if (editionFlags.documents) ownKennels().then((ks) => { state.kennels = ks; }).catch(() => {});

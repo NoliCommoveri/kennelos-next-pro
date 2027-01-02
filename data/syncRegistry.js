@@ -67,6 +67,9 @@ export const SYNC_REGISTRY = Object.freeze({
       // shows on her website comes from it (KennelPort's Co_Owned_Dogs_Plan.md); a contact
       // id, like co_owner_contact_ids.
       'lives_with_contact_id',
+      // Why it lives with someone else (not home yet, a guardian home) and when it's
+      // expected home: a word and a date, nothing about the person.
+      'lives_with_reason', 'expected_home_date',
       'pedigree_only', // without it a cloud restore would turn every ancestor into a kennel dog
       'status_date', // when its status last changed: the other half of status, nothing personal (Review Remainder R1, owner decision 2026-11-19)
       'additional_registrations', // the dog's other registries and numbers; the same kind of data as registry/registration_number
@@ -88,7 +91,9 @@ export const SYNC_REGISTRY = Object.freeze({
     ],
     // When its puppy record was last printed or shared (a litter's Puppy records list).
     // birth_time: a pup's time of birth where no birth records are kept (Lite).
-    private: ['notes', 'record_printed_on', 'birth_time'],
+    // `pedigree_links`: the AKC links its pedigree was imported from ([{ url, added_on }]).
+    // Private: anyone holding one can open that AKC report.
+    private: ['notes', 'record_printed_on', 'birth_time', 'pedigree_links'],
     pending: []
   },
 
@@ -444,6 +449,8 @@ export const SYNC_REGISTRY = Object.freeze({
       // the same-day tie-breaker of the list order (waitlistRules), so cloud for
       // the reason fee_received_date is: a restore must not re-order the list
       'fee_received_at',
+      // the time that holds a moved family's spot among families on the same date (D53)
+      'position_anchor_at',
       // a family page only, never on the list (Waitlist Fixes Plan E3, D7: cloud):
       // without it a restore would put the family on the list
       'off_list',

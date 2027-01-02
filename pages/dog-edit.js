@@ -46,7 +46,7 @@ import { isWaitlistOnlineOffered } from '../data/cloud/cloudConfig.js';
 import { getActiveKennelId, resolveKennelIdForWrite, SCOPED_OWNERSHIP } from '../data/kennelScope.js';
 import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
 import { todayYMD } from '../data/dateUtils.js';
-import { REGISTRATION_TYPE, COLLAR_COLOR, descriptor } from '../data/vocab.js';
+import { REGISTRATION_TYPE, COLLAR_COLOR, descriptor, LIVES_WITH_REASON } from '../data/vocab.js';
 import { formTitleChips, splitTitleInput, titleSuggestions, MAX_ABBR } from '../data/dogTitles.js';
 import { collarLabel } from '../data/collarColor.js';
 import { priceForRegistrationChange, depositForRegistrationChange } from '../data/saleDefaults.js';
@@ -253,6 +253,19 @@ function kennelFields() {
 }
 const whoseCard = () => (asksWhoseFirst() ? formCard('Whose dog is this?', `${ownerFields()}${kennelFields()}`) : '');
 
+// Who the dog lives with: a co-owned dog, one of its co-owners; an owned one, anyone else. With
+// someone else, why: an owned dog always says (Not home yet to start with), a co-owned one
+// only when it's still to come home.
+function livesWithFields(co, offered) {
+  if (!co && draft.ownership_type !== 'owned') return '';
+  const who = co ? [['', 'You'], ...offered.map((id) => [id, ctx.contactsById.get(id)?.name || 'A co-owner'])]
+    : contactChoices(draft.lives_with_contact_id, 'You').filter(([id]) => id !== getMyContactId());
+  const notHome = (co ? [['', 'It lives there']] : []).concat(LIVES_WITH_REASON.filter((r) => !co || r.value === 'not_home_yet').map((r) => [r.value, r.label]));
+  return `${fSel('lives_with_contact_id', 'Lives with', who, co ? {} : { hint: 'Still with the breeder, a trainer or a handler? Choose them.' })}
+    ${draft.lives_with_contact_id ? fChips('lives_with_reason', 'Why there', notHome) : ''}
+    ${draft.lives_with_contact_id && draft.lives_with_reason === 'not_home_yet' ? `<div class="dates">${fIn('expected_home_date', 'Expected home', { type: 'date' })}</div>` : ''}`;
+}
+
 function programCard() {
   if (isPedigreeOnlyEdit()) return '';
   const puppy = draft.status === 'puppy';
@@ -268,7 +281,7 @@ function programCard() {
     ${draft.ownership_type === 'fostered' ? `<p class="f-note">${icon('info')}<span>A pup from a foster litter, yours to sell. It goes on this litter’s kennel, its waitlist and its website. The foster partner is the owner.</span></p>` : ''}
     ${asksWhoseFirst() ? '' : ownerFields()}
     ${co || draft.ownership_type?.startsWith('leased') || offered.length ? `<div class="f-group"><div class="group-label">Co-owners</div>${coChips ? `<div class="chips wrap">${coChips}</div>` : ''}${fSel('_coadd', '', contactChoices('', 'Add a co-owner').filter(([id]) => !offered.includes(id)), { aria: 'Add a co-owner' })}</div>` : ''}
-    ${co ? fSel('lives_with_contact_id', 'Lives with', [['', 'You'], ...offered.map((id) => [id, ctx.contactsById.get(id)?.name || 'A co-owner'])]) : ''}
+    ${livesWithFields(co, offered)}
     ${asksWhoseFirst() ? '' : kennelFields()}`);
 }
 
@@ -355,7 +368,12 @@ function onChange(k, { typing } = {}) {
   }
   if (k === 'owner_contact_id') { delete ui.asks.owner; fillOwnersKennel(); if (draft.owner_contact_id === NEW) focusSoon('typed.name'); }
   if (k === 'kennel_id') { delete ui.asks.kennel; ui.filledKennel = ''; if (draft.kennel_id === NEW) focusSoon('typed.kennel'); }
+  if (k === 'lives_with_contact_id') {
+    if (!draft.lives_with_contact_id) Object.assign(draft, { lives_with_reason: '', expected_home_date: '' });
+    else if (draft.ownership_type === 'owned' && !draft.lives_with_reason) draft.lives_with_reason = 'not_home_yet';
+  }
   if (k === 'ownership_type') {
+    Object.assign(draft, { lives_with_contact_id: '', lives_with_reason: '', expected_home_date: '' });
     ui.asks = {};
     dropNew();
     const v = draft.ownership_type;

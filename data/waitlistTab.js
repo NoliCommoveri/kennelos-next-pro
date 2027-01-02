@@ -23,7 +23,12 @@ export const day = (ymd) => fmt(ymd, { weekday: 'short', month: 'short', day: 'n
 export const money = (n) => `$${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const enc = encodeURIComponent;
-export const familyHref = (e) => `waitlist-entry.html?id=${enc(e.id)}`;
+export const familyHref = (e) => `waitlist-family.html?id=${enc(e.id)}`;
+/** Its Offers & passes: their litters, turns, place, pause and leaving. */
+export const offersHref = (e) => `${familyHref(e)}&s=offers`;
+/** Where something waiting for an answer is settled: the old family page, until batch B's later pieces
+ *  move each part onto the new one. */
+export const actHref = (e, tab = '') => `waitlist-entry.html?id=${enc(e.id)}${tab ? `#${tab}` : ''}`;
 
 export const nameOf = (ctx, e) => (e ? entryName(e, ctx.contactsById.get(e.contact_id)) : 'A family');
 export const dogOf = (ctx, id) => ctx.dogs.find((d) => d.id === id) || null;
@@ -130,8 +135,8 @@ export function needsYou(ctx) {
   const turns = turnsNow(ctx);
   for (const t of turns) {
     const e = entryById(ctx, t.entry_id), pick = pickOf(t), late = isTurnOverdue(t, ctx.now), tone = late ? 'red' : 'amber';
-    if (pick) add('wallet', tone, `${nameOf(ctx, e)} · picked ${pupName(ctx, pick.chosen_dog_id)}`, `Deposit ${late ? 'was due' : 'due'} ${answerBy(t)}`, e ? { href: familyHref(e) } : {});
-    else add('clock', tone, `${nameOf(ctx, e)}’s turn`, turnLine(ctx, t), e ? { href: familyHref(e) } : {});
+    if (pick) add('wallet', tone, `${nameOf(ctx, e)} · picked ${pupName(ctx, pick.chosen_dog_id)}`, `Deposit ${late ? 'was due' : 'due'} ${answerBy(t)}`, e ? { href: actHref(e) } : {});
+    else add('clock', tone, `${nameOf(ctx, e)}’s turn`, turnLine(ctx, t), e ? { href: actHref(e) } : {});
   }
   for (const n of canStart(ctx)) {
     const c = startCard(ctx, n);
@@ -139,16 +144,16 @@ export function needsYou(ctx) {
   }
   for (const o of ctx.offers.filter((x) => x.kennel_id === ctx.kennel.id && isHeldPick(x))) {
     const e = entryById(ctx, o.entry_id), late = o.respond_by_date && o.respond_by_date < ctx.today;
-    add('hand-coins', late ? 'red' : 'violet', `${nameOf(ctx, e)} · ${pupName(ctx, o.chosen_dog_id)} held`, `Deposit ${late ? 'was due' : 'due'} ${deadlineLabel(o.respond_by_date, o.respond_by_time, day)}`, e ? { href: familyHref(e) } : {});
+    add('hand-coins', late ? 'red' : 'violet', `${nameOf(ctx, e)} · ${pupName(ctx, o.chosen_dog_id)} held`, `Deposit ${late ? 'was due' : 'due'} ${deadlineLabel(o.respond_by_date, o.respond_by_time, day)}`, e ? { href: actHref(e) } : {});
   }
   for (const { entry: e, sale } of bought(ctx)) {
     add('link', 'amber', `${nameOf(ctx, e)} bought ${pupName(ctx, sale.dog_id)} and is still on the list`, `${sale.sale_date ? `Sold ${say(sale.sale_date)} · ` : ''}link them, or not the same family`, { go: `bought:${e.id}:${sale.id}` });
   }
-  for (const e of live.filter((x) => waits(x.back_out_request))) add('circle-alert', 'red', `${nameOf(ctx, e)} · backing out`, e.back_out_request.reason?.label || 'Asked to back out', { href: familyHref(e) });
+  for (const e of live.filter((x) => waits(x.back_out_request))) add('circle-alert', 'red', `${nameOf(ctx, e)} · backing out`, e.back_out_request.reason?.label || 'Asked to back out', { href: actHref(e) });
   for (const e of live.filter((x) => x.status === 'active')) {
     const rc = readyCheck(e, ctx.today, ctx.config);
     if (!rc || rc.answer || !isReadyHeld(e, ctx.today, ctx.config)) continue;
-    add('info', 'amber', `${nameOf(ctx, e)} · Ready now? no answer`, `Asked ${say(rc.asked)} · ${rc.answer_by ? `removed after ${say(rc.answer_by)}` : 'paused until they answer'}`, { href: familyHref(e) });
+    add('info', 'amber', `${nameOf(ctx, e)} · Ready now? no answer`, `Asked ${say(rc.asked)} · ${rc.answer_by ? `removed after ${say(rc.answer_by)}` : 'paused until they answer'}`, { href: offersHref(e) });
   }
   const apps = applications(ctx);
   if (apps.length) add('inbox', 'violet', `${plural(apps.length, 'new application')} to review`, apps.map((e) => nameOf(ctx, e)).join(', '), { go: 'apps' });
@@ -156,10 +161,10 @@ export function needsYou(ctx) {
   for (const e of feesDue(ctx)) {
     add('wallet', late.has(e.id) ? 'red' : 'amber', e.fee_amount == null ? `${nameOf(ctx, e)} · add to the list` : `${nameOf(ctx, e)} · ${money(e.fee_amount)} fee`, feeLine(ctx, e, { amount: false }), { go: 'fees' });
   }
-  for (const e of live) for (const r of requestsOf(e)) add('message-square-text', 'blue', `${nameOf(ctx, e)} · ${r.word}`, r.sum, { href: familyHref(e) });
+  for (const e of live) for (const r of requestsOf(e)) add('message-square-text', 'blue', `${nameOf(ctx, e)} · ${r.word}`, r.sum, { href: actHref(e) });
   for (const p of duplicateApplicationPairs(live.filter((e) => e.kennel_id === ctx.kennel.id), { contactsById: ctx.contactsById, dismissed: ctx.samePair })) {
     const reason = matchReasonText(p);
-    add('copy', 'amber', `${nameOf(ctx, p.b)} may have applied twice`, `${reason.charAt(0).toUpperCase()}${reason.slice(1)} as an older application`.replace(/^The same/, 'Same'), { href: familyHref(p.b) });
+    add('copy', 'amber', `${nameOf(ctx, p.b)} may have applied twice`, `${reason.charAt(0).toUpperCase()}${reason.slice(1)} as an older application`.replace(/^The same/, 'Same'), { href: `waitlist-details.html?id=${enc(p.b.id)}&s=same&with=${enc(p.a.id)}` });
   }
   return out;
 }

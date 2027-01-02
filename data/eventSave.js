@@ -19,7 +19,7 @@
 // name) the picker replaces. Show Tracking Spec §2.4: a field `default` seeds a new event,
 // `titleFrom` fills the title until she types her own, `prefill.event_date` seeds the date.
 import { HistoryEvent, doneReminderChanges } from './eventRepo.js';
-import { TEST_TYPE_FIELDS, testResultSuggestions } from './healthTestLog.js';
+import { TEST_TYPE_FIELDS, testResultSuggestions, carryTestDetails } from './healthTestLog.js';
 import { expenseRepo, splitBill } from './expenseRepo.js';
 import { contactRepo } from './contactRepo.js';
 import { kennelRepo } from './kennelRepo.js';
@@ -202,6 +202,8 @@ export function applyFieldDefaults(draft) {
 /** Changing the type: an empty title takes the type's name; the cost category follows unless she chose one. */
 export function switchType(draft, type) {
   const prevDefault = defaultExpenseCategoryFor(draft.event_type);
+  // A health test keeps its name and result under the new type's fields.
+  draft.details = carryTestDetails(draft.details, draft.event_type, type);
   draft.event_type = type;
   if (!draft.title) draft.title = descriptor(EVENT_TYPES, type).label;
   if (draft.expenseCategory === prevDefault) draft.expenseCategory = defaultExpenseCategoryFor(type);

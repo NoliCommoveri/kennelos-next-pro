@@ -10,7 +10,9 @@
 //   - in memory: status `deceased`;
 //   - hers: everything else not archived;
 //   - co-owns & leases: ownership Co-owned, Leased in or Leased out;
-//   - guardian home: hers and living with someone else (`lives_with_contact_id`);
+//   - coming home: hers and not home yet (vocab.isNotHomeYet): in Coming home and All my dogs,
+//     never among the breeding dogs, next generation or pups;
+//   - guardian home: hers and living with someone else (`lives_with_contact_id`), coming home aside;
 //   - next generation: hers, kept (disposition Keeping) and not yet Active breeding; "you bred"
 //     when it's from one of her litters, else from outside lines (an Acquisition event gives
 //     where from and what it cost);
@@ -20,6 +22,7 @@
 //   - on your website: `show_on_website`, while a site is linked;
 //   - at stud: her Active breeding males; `at_stud.offered` is the owner's At stud setting
 //     (2026-11-25), and bookings are stud services on him Arranged or In progress.
+import { isNotHomeYet } from './vocab.js';
 import { addDaysToYMD } from './dateUtils.js';
 
 export const SELLING = ['available', 'undecided', 'health_hold'];
@@ -93,7 +96,7 @@ export function dogModel(data) {
   const isHers = (d) => !d.is_archived && !isOut(d) && !isMemory(d) && !isGone(d);
   const coKind = (d) => (d.ownership_type === 'co_owned' ? 'Co-own' : ['leased_in', 'leased_out'].includes(d.ownership_type) ? 'Lease' : '');
   const coWith = (d) => contactName((d.co_owner_contact_ids || [])[0]) || contactName(d.owner_contact_id);
-  const guardianOf = (d) => (d.lives_with_contact_id ? contactName(d.lives_with_contact_id) || 'a guardian home' : '');
+  const guardianOf = (d) => (d.lives_with_contact_id && !isNotHomeYet(d) ? contactName(d.lives_with_contact_id) || 'a guardian home' : '');
   const fromHerLitter = (d) => litterById.has(d.litter_id);
   // Where a dog she's keeping came from, only when something on record says so: bought, bred by
   // another kennel or leased in ('outside'); her litter or her kennel ('mine'); else ''.
@@ -104,9 +107,10 @@ export function dogModel(data) {
     if (fromHerLitter(d) || k?.is_own_kennel) return 'mine';
     return k || d.ownership_type === 'leased_in' ? 'outside' : '';
   };
-  const isNextGen = (d) => isHers(d) && d.disposition === 'keeping' && d.status !== 'active_breeding';
-  const isForSale = (d) => isHers(d) && d.status === 'puppy' && SELLING.includes(d.disposition || 'undecided');
-  const isGoingHome = (d) => isHers(d) && d.status === 'puppy' && d.disposition === 'placed';
+  const isComing = (d) => isHers(d) && isNotHomeYet(d);
+  const isNextGen = (d) => isHers(d) && !isComing(d) && d.disposition === 'keeping' && d.status !== 'active_breeding';
+  const isForSale = (d) => isHers(d) && !isComing(d) && d.status === 'puppy' && SELLING.includes(d.disposition || 'undecided');
+  const isGoingHome = (d) => isHers(d) && !isComing(d) && d.status === 'puppy' && d.disposition === 'placed';
   const onSite = (d) => isHers(d) && Boolean(d.show_on_website);
   const canStud = (d) => isHers(d) && d.sex === 'male' && d.status === 'active_breeding';
   const bookingsOf = (d) => studServices.filter((s) => !s.is_archived && s.our_dog_id === d.id && LIVE_BOOKING.includes(s.status)).length;
@@ -154,6 +158,11 @@ export function dogModel(data) {
       return { sub: o ? [o.fee != null ? usd(o.fee) : '', howText(o).join(', ').toLowerCase()].filter(Boolean).join(' · ') || 'Offered' : 'Not offered', end: o ? plural(n, 'booking') : null, pill: o ? ['At stud', 'violet'] : null,
         facts: [['Fee', o && o.fee != null ? usd(o.fee) : '—'], ['How', o ? howText(o).join(', ') || '—' : '—'], ['Open to', o ? openText(o) : '—'], ['Bookings', String(n)]] };
     }
+    if (isComing(d) && (k === 'cominghome' || k === 'all')) {
+      const w = contactName(d.lives_with_contact_id), due = fmtDate(d.expected_home_date);
+      return { sub: [w && `With ${w}`, due ? `expected ${due}` : 'no date yet'].filter(Boolean).join(' · '), end: null, pill: k === 'all' ? ['Not home yet', 'amber'] : null,
+        facts: [['With', w || '—'], ['Expected', due || '—'], ['Age', a || '—'], ['Sex', sexWord(d)]] };
+    }
     const kind = coKind(d);
     if (k === 'coowns' && kind) {
       const w = coWith(d);
@@ -188,15 +197,16 @@ export function dogModel(data) {
   // The lists: title, icon, what's in it, its sections in order (each dog in the first that
   // takes it), and where Add dog starts.
   const LISTS = {
-    breeding: { title: 'Breeding dogs', icon: 'heart', items: () => dogs.filter((d) => isHers(d) && d.status === 'active_breeding'), groups: [['Sires', (d) => d.sex === 'male'], ['Dams', () => true]] },
+    breeding: { title: 'Breeding dogs', icon: 'heart', items: () => dogs.filter((d) => isHers(d) && !isComing(d) && d.status === 'active_breeding'), groups: [['Sires', (d) => d.sex === 'male'], ['Dams', () => true]] },
     nextgen: { title: 'Next generation', icon: 'sprout', items: () => dogs.filter(isNextGen), groups: [['You bred', (d) => originOf(d) === 'mine'], ['From outside lines', (d) => originOf(d) === 'outside'], ['No breeder entered', () => true]] },
     forsale: { title: 'Pups', icon: 'tag', litterSwitch: true, items: () => dogs.filter((d) => isForSale(d) || isGoingHome(d)), groups: [['Available', (d) => d.disposition === 'available'], ['Undecided', (d) => (d.disposition || 'undecided') === 'undecided'], ['Health hold', (d) => d.disposition === 'health_hold'], ['Sold · going home', () => true]] },
     coowns: { title: 'Co-owns & leases', icon: 'heart-handshake', items: () => dogs.filter((d) => isHers(d) && coKind(d)), groups: [['Co-owns', (d) => coKind(d) === 'Co-own'], ['Leases', () => true]] },
     website: { title: 'On your website', icon: 'globe', items: () => dogs.filter(onSite), groups: [['Breeding dogs', (d) => d.status === 'active_breeding'], ['Puppies', (d) => d.status === 'puppy'], ['Others', () => true]] },
     stud: { title: 'At stud', icon: 'concierge-bell', items: () => dogs.filter(canStud), groups: [['Offered', (d) => Boolean(studOffer(d))], ['Not offered', () => true]] },
     all: { title: 'All my dogs', icon: 'dog', archived: true, items: () => dogs.filter((d) => d.is_archived ? !d.pedigree_only : isHers(d)),
-      groups: [['Co-owns & leases', (d) => Boolean(coKind(d))], ['Sires', (d) => d.status === 'active_breeding' && d.sex === 'male' && !guardianOf(d)], ['Dams', (d) => d.status === 'active_breeding' && !guardianOf(d)], ['Next generation', isNextGen], ['Puppies', (d) => d.status === 'puppy'], ['Retired', (d) => d.status === 'retired_breeding'], ['Pet & guardian homes', () => true]], order: [1, 2, 3, 4, 5, 6, 0] },
+      groups: [['Coming home', isComing], ['Co-owns & leases', (d) => Boolean(coKind(d))], ['Sires', (d) => d.status === 'active_breeding' && d.sex === 'male' && !guardianOf(d)], ['Dams', (d) => d.status === 'active_breeding' && !guardianOf(d)], ['Next generation', isNextGen], ['Puppies', (d) => d.status === 'puppy'], ['Retired', (d) => d.status === 'retired_breeding'], ['Pet & guardian homes', () => true]], order: [2, 3, 4, 5, 6, 7, 1, 0] },
     pastpups: { title: 'Past pups', icon: 'house', items: () => dogs.filter(isGone), byLitter: true },
+    cominghome: { title: 'Coming home', icon: 'house-plus', items: () => dogs.filter(isComing).sort((a, b) => (a.expected_home_date || '9999').localeCompare(b.expected_home_date || '9999')), groups: [['', () => true]] },
     guardian: { title: 'Guardian homes', icon: 'hand-heart', items: () => dogs.filter((d) => isHers(d) && guardianOf(d)), groups: [['', () => true]] },
     outside: { title: 'Outside studs & dams', icon: 'building-2', items: () => dogs.filter(isOut), groups: [['Studs you’ve used', (d) => siresUsed.has(d.id) && d.sex === 'male'], ['In pedigrees only', () => true]], extra: true },
     memory: { title: 'In memory', icon: 'flower-2', items: () => dogs.filter(isMemory), groups: [['', () => true]] }
@@ -255,10 +265,11 @@ export function dogModel(data) {
       websiteLinked && web.length && { key: 'website', icon: 'globe', title: 'On your website', n: web.length, sub: webLitters ? `${plural(webLitters, 'litter')} too` : 'Dogs shown on your site' },
       st.length && { key: 'stud', icon: 'concierge-bell', title: 'At stud', n: st.length, sub: `${andList(st.map(name))} · ${plural(st.reduce((n, d) => n + bookingsOf(d), 0), 'booking')}` }
     ].filter(Boolean);
-    const all = LISTS.all.items().filter((d) => !d.is_archived), past = LISTS.pastpups.items(), gu = LISTS.guardian.items(), out = LISTS.outside.items(), mem = LISTS.memory.items();
+    const all = LISTS.all.items().filter((d) => !d.is_archived), past = LISTS.pastpups.items(), gu = LISTS.guardian.items(), coming = LISTS.cominghome.items(), out = LISTS.outside.items(), mem = LISTS.memory.items();
     const used = outsideStuds().length, damsN = studDams().length;
     const rows = [
       { key: 'all', icon: 'dog', title: 'All my dogs', sub: `${plural(all.length, 'dog')}${co.length ? ' · co-owns and leases kept separate' : ''}` },
+      coming.length && { key: 'cominghome', icon: 'house-plus', title: 'Coming home', sub: coming.map((d) => `${name(d)}${contactName(d.lives_with_contact_id) ? ` with ${contactName(d.lives_with_contact_id)}` : ''}`).join(' · ') },
       { key: 'pastpups', icon: 'house', title: 'Past pups', sub: past.length ? `${past.length} placed from ${plural(new Set(past.map((d) => d.litter_id)).size, 'litter')}` : 'Pups who’ve gone home land here' },
       gu.length && { key: 'guardian', icon: 'hand-heart', title: 'Guardian homes', sub: gu.map((d) => `${name(d)} with ${guardianOf(d)}`).join(' · ') },
       { key: 'outside', icon: 'building-2', title: 'Outside studs & dams', sub: [used && `${plural(used, 'stud')} used`, damsN && `${plural(damsN, 'female')} bred to yours`, out.length - used && `${out.length - used} in pedigrees`].filter(Boolean).join(' · ') || 'Dogs from other kennels' },
@@ -275,12 +286,12 @@ export function dogModel(data) {
 export const EMPTY_LIST = {
   breeding: 'Your sires and dams show here.', nextgen: 'Dogs you’re keeping to breed show here.', forsale: 'Pups you’re placing show here.',
   coowns: 'Dogs you co-own or lease show here.', website: 'Dogs on your website show here.', stud: 'Males you offer at stud show here.',
-  all: 'Your dogs show here.', pastpups: 'Pups who’ve gone home show here.', guardian: 'Dogs in guardian homes show here.',
+  all: 'Your dogs show here.', pastpups: 'Pups who’ve gone home show here.', guardian: 'Dogs in guardian homes show here.', cominghome: 'Dogs still on their way to you show here.',
   outside: 'Studs and dams from other kennels show here.', memory: 'Dogs you’ve lost are remembered here.'
 };
 
 // Live's old Dogs addresses (Kels, the Today page, other pages' links): bucket → list.
-export const BUCKET_LIST = { puppies: 'forsale', breeding: 'breeding', not_breeding: 'all', external: 'outside' };
+export const BUCKET_LIST = { puppies: 'forsale', breeding: 'breeding', not_breeding: 'all', external: 'outside', coming_home: 'cominghome' };
 export const listFromAddress = (params) => {
   const l = params.get('list');
   if (l) return l === 'pups' ? 'forsale' : l; // the old Current puppies list

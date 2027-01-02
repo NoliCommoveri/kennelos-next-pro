@@ -84,7 +84,7 @@ function draw() {
   const note = noteHtml();
   paint(`${who}<div id="who-note" class="stack"${note ? '' : ' style="display:none"'}>${note}</div><div id="rest" class="stack"${taken() ? ' style="display:none"' : ''}>${rest}</div>
     <button type="button" class="set-link" data-href="waitlist-import.html?kennel=${enc(ctx.kennel.id)}">${icon('sheet')}Bringing a list over? Import a spreadsheet</button>
-    <button type="button" class="set-link" data-href="waitlist-entry.html?new=1&kennel=${enc(ctx.kennel.id)}">${icon('file-pen-line')}Type in their whole application</button>`);
+    <button type="button" class="set-link" data-type>${icon('file-pen-line')}Type in their whole application</button>`);
 }
 
 // Someone already on the list has nothing to fill in below; no note takes no room.
@@ -115,6 +115,14 @@ async function save() {
   } catch (e) { saving = false; toast(e.message || String(e)); }
 }
 
+// Their whole application instead, with who they are carried over. What's typed goes after the #,
+// which a browser never sends anywhere.
+function typeWhole() {
+  const who = form.pick ? '' : new URLSearchParams(['name', 'email', 'phone', 'address'].filter((k) => form[k].trim()).map((k) => [k, form[k].trim()])).toString();
+  settleForms();
+  location.replace(`waitlist-application.html?new=1&kennel=${enc(ctx.kennel.id)}${form.pick ? `&contact=${enc(form.pick)}` : ''}${who ? `#${who}` : ''}`);
+}
+
 const redrawNote = () => { document.getElementById('who-note').innerHTML = noteHtml(); showParts(); };
 function wire() {
   wireForm(screen, kit, {
@@ -132,6 +140,7 @@ function wire() {
     else if (b.dataset.use) { touch(form, 'pick'); form.pick = b.dataset.use; draw(); }
     else if ('new' in b.dataset) { form.who = 'new'; redrawNote(); }
     else if ('change' in b.dataset) { touch(form, 'pick'); form.pick = ''; draw(); }
+    else if ('type' in b.dataset) typeWhole();
     else if (b.hasAttribute('data-save')) save();
     else if (b.hasAttribute('data-cancel')) shellBack(`waitlist.html?kennel=${enc(ctx.kennel.id)}`);
   });

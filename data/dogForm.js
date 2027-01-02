@@ -34,12 +34,15 @@ export const blankDog = () => ({
   date_of_death: '', breed: '', color_markings: '', registry: '', registration_number: '',
   microchip_id: '', url: '', photos_online: false, show_on_website: false, heats_online: false, waitlist_tests: '',
   sire_id: '', dam_id: '', ownership_type: '', owner_contact_id: '',
-  co_owner_contact_ids: [], lives_with_contact_id: '', litter_id: '', breeder_kennel_id: '', kennel_id: '', status: '', status_date: '', disposition: '', intended_registration: '', notes: '',
+  co_owner_contact_ids: [], lives_with_contact_id: '', lives_with_reason: '', expected_home_date: '', litter_id: '', breeder_kennel_id: '', kennel_id: '', status: '', status_date: '', disposition: '', intended_registration: '', notes: '',
   planned_tests: [], additional_registrations: [], imported: false, import_country: '',
   titles: [], country_of_origin: ''
 });
 
 export const countryOfOrigin = (d) => String(d?.country_of_origin || '').trim() || (d?.imported ? String(d.import_country || '').trim() : '');
+
+// Hers, or co-owned, and living with somebody else.
+export const livesElsewhere = (d) => ['owned', CO_OWNED].includes(d?.ownership_type) && Boolean(d.lives_with_contact_id);
 
 /** A draft of a saved dog; `bringIn` clears ownership and status to be chosen (§5.7 item 1). */
 export function draftFrom(dog, { bringIn = false } = {}) {
@@ -50,7 +53,7 @@ export function draftFrom(dog, { bringIn = false } = {}) {
     titles: (Array.isArray(dog.titles) ? dog.titles : []).map((t) => ({ ...t })),
     country_of_origin: countryOfOrigin(dog)
   };
-  for (const k of ['call_name', 'registered_name', 'date_of_birth', 'date_of_death', 'breed', 'color_markings', 'registry', 'registration_number', 'microchip_id', 'url', 'notes', 'sire_id', 'dam_id', 'litter_id', 'breeder_kennel_id', 'kennel_id', 'owner_contact_id', 'lives_with_contact_id', 'disposition', 'intended_registration', 'waitlist_tests']) {
+  for (const k of ['call_name', 'registered_name', 'date_of_birth', 'date_of_death', 'breed', 'color_markings', 'registry', 'registration_number', 'microchip_id', 'url', 'notes', 'sire_id', 'dam_id', 'litter_id', 'breeder_kennel_id', 'kennel_id', 'owner_contact_id', 'lives_with_contact_id', 'lives_with_reason', 'expected_home_date', 'disposition', 'intended_registration', 'waitlist_tests']) {
     if (d[k] == null) d[k] = '';
   }
   if (bringIn) Object.assign(d, { ownership_type: '', status: '' });
@@ -194,8 +197,10 @@ export function candidateFrom(draft, { original = null, pedigreeOnlyEdit = false
     breeder_kennel_id: orNull(draft.breeder_kennel_id),
     owner_contact_id: orNull(draft.owner_contact_id),
     co_owner_contact_ids: [...(draft.co_owner_contact_ids || [])],
-    // Only a co-owned dog lives with a co-owner (dogRepo clears any other on save).
-    lives_with_contact_id: draft.ownership_type === CO_OWNED ? orNull(draft.lives_with_contact_id) : null,
+    // An owned or co-owned dog's only (dogRepo.livesWithFix clears what doesn't fit on save).
+    lives_with_contact_id: livesElsewhere(draft) ? draft.lives_with_contact_id : null,
+    lives_with_reason: livesElsewhere(draft) ? orNull(draft.lives_with_reason) || (draft.ownership_type === 'owned' ? 'not_home_yet' : null) : null,
+    expected_home_date: livesElsewhere(draft) ? orNull(draft.expected_home_date) : null,
     kennel_id: orNull(draft.kennel_id),
     photos_online: Boolean(draft.photos_online),
     show_on_website: Boolean(draft.show_on_website),

@@ -26,6 +26,10 @@
 //    (lives_with_contact_id), and its co-owners' kennels, only outside kennels she
 //    ticked Name this kennel on my website, by name and website. Never a co-owner
 //    as a person: no name, email, phone, address, contract or money.
+//  - Not home yet (not_home section): whether a dog of hers is still to come home
+//    (vocab.isNotHomeYet), yes or no. Never who has it, or when it's expected.
+//  - Registration numbers (registration_numbers section): a dog's, and with lineage each
+//    ancestor's registry and number. KennelPort shows them only in a pedigree she turns on.
 //  - Outside dogs (outside_dogs section): a dog that isn't hers (External, Leased in)
 //    goes while it is the sire or dam of a litter or pairing she shows, with no mark
 //    of its own, and leaves with the last of them. It goes as her own dogs do, plus
@@ -40,7 +44,7 @@
 //    abbreviations (titles_detail).
 //  - Origin and lineage (contract C4, C7): a dog's `imported` and `import_country`
 //    as she set them (origin), and its `breed`, `sire_id`, `dam_id` and `ancestors`
-//    to four generations (lineage). Ancestors go by name and titles only, pedigree-
+//    to four generations, five with lineage_five (lineage). Ancestors go by name and titles only, pedigree-
 //    only dogs and dogs that aren't hers included: never an owner, a contact, a
 //    kennel or a date of birth. Import-descended is KennelPort's to work out from
 //    the ancestors' `imported` (sent on each with both sections). A dog's
@@ -63,14 +67,19 @@ import { hasOwnList, methodsFor, payOptions, websiteMethods } from './payMethods
 import { methodDiscount } from './discounts.js';
 import { kennelChargeList } from './extraCharges.js';
 import { addDaysToYMD } from './dateUtils.js';
-import { DISPOSITION, ACCOUNT_TYPE } from './vocab.js';
-import { ancestorsOf, MAX_GENERATIONS } from './pedigreeWalk.js';
+import { DISPOSITION, ACCOUNT_TYPE, isNotHomeYet } from './vocab.js';
+import { ancestorsOf } from './pedigreeWalk.js';
 
 export const SITE_BUNDLE_FORMAT = 1;
 
 // KennelPort's caps (bundle.js MAX). Over one, the website would refuse the whole
 // bundle, so siteExport says so first, in words.
-export const SITE_MAX = { dogs: 200, litters: 100, puppies: 30, pairings: 50, heats: 50, health: 60, extras: 100, products: 50, steps: 20, titles: 20, partner_kennels: 50, co_owner_kennels: 10, ancestors: 30 };
+export const SITE_MAX = { dogs: 200, litters: 100, puppies: 30, pairings: 50, heats: 50, health: 60, extras: 100, products: 50, steps: 20, titles: 20, partner_kennels: 50, co_owner_kennels: 10, ancestors: 62 };
+// How long a registry may be: 30, or 80 to a Worker that lists registry_names, so a club's
+// full name goes whole.
+const registryRoom = (sections) => (has(sections, 'registry_names') ? 80 : 30);
+// Generations of ancestors sent: four, or five to a Worker that lists lineage_five.
+const lineageDepth = (sections) => (has(sections, 'lineage_five') ? 5 : 4);
 
 // The website's own heat rules (KennelPort plan 5.3), not the public list's.
 export const HEAT_KEEP_DAYS = 60; // a heat no pairing uses stays this long after its date
@@ -106,7 +115,8 @@ export const DOG_KEYS = ['id', 'call_name', 'registered_name', 'sex', 'date_of_b
 // `registry` (a dog's and a puppy's, "AKC"…) goes only to a Worker whose answer
 // lists the 'registry' section: an older one refuses a field it doesn't know.
 const withRegistry = (keys, on) => (on ? [...keys, 'registry'] : keys);
-const registryOf = (d, on) => (on ? { registry: line(d.registry, 30) } : {});
+// `on`: how long a registry's name may be (registryRoom), 0 when it isn't sent.
+const registryOf = (d, on) => (on ? { registry: line(d.registry, on) } : {});
 // `disposition` (a puppy-status dog's: keeping, available, placed, health_hold,
 // undecided) goes only to a Worker whose answer lists the 'disposition' section. The
 // website doesn't show it: its owner's rule picks which puppies go on the site by it.
@@ -119,6 +129,11 @@ const withHeat = (keys, on) => (on ? [...keys, 'heat_id'] : keys);
 // A dog's co-owned fields and the kennels they name go only to a Worker whose
 // answer lists the 'partner_kennels' section.
 export const CO_OWNED_KEYS = ['co_owned', 'lives_away', 'lives_with_kennel_id', 'co_owner_kennel_ids'];
+// Whether a dog of hers is still to come home (not_home section).
+export const NOT_HOME_KEYS = ['not_home_yet'];
+// Registration numbers (registration_numbers section): a dog's own, and each ancestor's with
+// its registry, for the pedigree she shows on her website.
+export const ANCESTOR_REGISTRATION_KEYS = ['registry', 'registration_number'];
 export const PARTNER_KENNEL_KEYS = ['id', 'name', 'website'];
 const withCoOwned = (keys, on) => (on ? [...keys, ...CO_OWNED_KEYS] : keys);
 export const HEALTH_KEYS = ['id', 'test', 'result', 'normal', 'date'];
@@ -271,22 +286,23 @@ const titlesSent = (titles, id, detail) => (detail
   : (titles.get(id) || []).map((t) => line(t, 30)).filter(Boolean).slice(0, SITE_MAX.titles));
 
 // A dog's lineage (lineage section): its breed, parents' ids, and its ancestors to
-// four generations, nearest first, by name and titles only; with the origin
+// `generations`, nearest first, by name and titles (and registration, with that section); with the origin
 // section each ancestor also says whether it was imported.
-function lineageOf(dog, { dogsById, titles, titlesDetail, origin, originCountry }) {
-  const ancestors = ancestorsOf(dog, dogsById, { generations: MAX_GENERATIONS }).slice(0, SITE_MAX.ancestors).map(({ dog: a, path }) => assertOnlyKeys({
+function lineageOf(dog, { dogsById, titles, titlesDetail, origin, originCountry, regNumbers, generations }) {
+  const ancestors = ancestorsOf(dog, dogsById, { generations }).slice(0, SITE_MAX.ancestors).map(({ dog: a, path }) => assertOnlyKeys({
     id: a.id,
     path,
     call_name: line(a.call_name, 40),
     registered_name: sentRegName(a, 120),
     titles: titlesSent(titles, a.id, titlesDetail),
     ...(origin ? originOf(a) : {}),
-    ...(originCountry ? originCountryOf(a) : {})
-  }, [...ANCESTOR_KEYS, ...(origin ? ORIGIN_KEYS : []), ...(originCountry ? ORIGIN_COUNTRY_KEYS : [])], 'ancestor'));
+    ...(originCountry ? originCountryOf(a) : {}),
+    ...(regNumbers ? { registry: line(a.registry, regNumbers), registration_number: line(a.registration_number, 40) } : {})
+  }, [...ANCESTOR_KEYS, ...(regNumbers ? ANCESTOR_REGISTRATION_KEYS : []), ...(origin ? ORIGIN_KEYS : []), ...(originCountry ? ORIGIN_COUNTRY_KEYS : [])], 'ancestor'));
   return { breed: line(dog.breed, 60), sire_id: dog.sire_id || null, dam_id: dog.dam_id || null, ancestors };
 }
 
-function dogEntry(dog, titles, tests, registry = false, coOwned = null, disposition = false, healthType = false, titlesDetail = false, lineage = null, origin = false, originCountry = false, outside = null) {
+function dogEntry(dog, titles, tests, registry = false, coOwned = null, disposition = false, healthType = false, titlesDetail = false, lineage = null, origin = false, originCountry = false, outside = null, notHome = false, regNumbers = false) {
   const done = (tests.get(dog.id) || []).slice(0, SITE_MAX.health);
   return assertOnlyKeys({
     id: dog.id,
@@ -318,11 +334,13 @@ function dogEntry(dog, titles, tests, registry = false, coOwned = null, disposit
     }, plus(HEALTH_KEYS, 'type', healthType), 'health')),
     ...(coOwned ? coOwnership(dog, coOwned) : {}),
     ...dispositionOf(dog, disposition),
+    ...(regNumbers ? { registration_number: line(dog.registration_number, 40) } : {}),
+    ...(notHome && !outside ? { not_home_yet: isNotHomeYet(dog) } : {}),
     ...(origin ? originOf(dog) : {}),
     ...(originCountry ? originCountryOf(dog) : {}),
-    ...(lineage ? lineageOf(dog, { ...lineage, titles, titlesDetail, origin, originCountry }) : {}),
+    ...(lineage ? lineageOf(dog, { ...lineage, titles, titlesDetail, origin, originCountry, regNumbers }) : {}),
     ...(outside || {})
-  }, [...withDisposition(withCoOwned(withRegistry(DOG_KEYS, registry), Boolean(coOwned)), disposition), ...(origin ? ORIGIN_KEYS : []), ...(originCountry ? ORIGIN_COUNTRY_KEYS : []), ...(lineage ? LINEAGE_KEYS : []), ...(outside ? OUTSIDE_KEYS : [])], 'dog');
+  }, [...withDisposition(withCoOwned(withRegistry(DOG_KEYS, registry), Boolean(coOwned)), disposition), ...(origin ? ORIGIN_KEYS : []), ...(originCountry ? ORIGIN_COUNTRY_KEYS : []), ...(lineage ? LINEAGE_KEYS : []), ...(outside ? OUTSIDE_KEYS : []), ...(notHome ? NOT_HOME_KEYS : []), ...(regNumbers ? ['registration_number'] : [])], 'dog');
 }
 
 // The dogs she shows: her own kennel's, marked, with a status the website has.
@@ -746,7 +764,7 @@ function coOwnedGaps(kennel, dogs, contacts, kennels, outsideDogs = []) {
 const PUPPY_WORDS = { available: 'Available', placed: 'Spoken for', staying: 'Staying with us', undecided: 'Still deciding', hidden: 'Hidden' };
 const DOG_WORDS = { puppy: 'up and coming', active_breeding: 'at home', for_sale: 'looking for a home', retired_breeding: 'retired', deceased: 'in memory' };
 const FIELD_WORDS = {
-  call_name: 'name', registered_name: 'registered name', registry: 'registry', sex: 'sex', date_of_birth: 'birthday', color: 'colour', died_on: 'date of death',
+  call_name: 'name', registered_name: 'registered name', registry: 'registry', registration_number: 'registration number', sex: 'sex', date_of_birth: 'birthday', color: 'colour', died_on: 'date of death',
   titles: 'titles', health: 'health results', name: 'name', dam_id: 'dam', sire_id: 'sire', dam_name: 'dam', sire_name: 'sire',
   expected_on: 'expected date', born_on: 'birth date', ready_on: 'going-home date', deposits_on: 'deposits date', prices: 'prices',
   planned_on: 'planned date', month: 'month', pairing_id: 'pairing', registration: 'registration',
@@ -773,7 +791,8 @@ export function bundleChanges(before = {}, after = {}) {
     if ('lives_away' in d && (Boolean(was.lives_away) !== Boolean(d.lives_away) || (d.lives_away && (was.lives_with_kennel_id ?? null) !== (d.lives_with_kennel_id ?? null)))) {
       out.push(`${d.call_name}: now living ${d.lives_away ? `with ${kennelName(d.lives_with_kennel_id)}` : 'with you'}`);
     }
-    const ks = fields(was, d, ['id', 'status', 'lives_away', 'lives_with_kennel_id']);
+    if (Boolean(was.not_home_yet) !== Boolean(d.not_home_yet)) out.push(`${d.call_name}: ${d.not_home_yet ? 'not home yet' : 'home now'}`);
+    const ks = fields(was, d, ['id', 'status', 'lives_away', 'lives_with_kennel_id', 'not_home_yet']);
     if (ks.length) out.push(`${d.call_name}: ${words(ks)} changed`);
   }
   for (const [id, d] of d0) if (!d1.has(id)) out.push(`${d.call_name}: off the site`);
@@ -842,14 +861,14 @@ export function buildSiteBundle({ kennel, dogs = [], litters = [], pairings = []
   const titles = titlesDetail ? titleDetailsByDog(events, dogs) : titlesByDog(events, dogs);
   const tests = completedTestsByDog(events);
   const config = waitlistConfig(kennel);
-  const registry = has(sections, 'registry');
+  const registry = has(sections, 'registry') ? registryRoom(sections) : 0;
   const heatOf = Array.isArray(sections) && sections.includes('heat_id') ? heatUse(kennel, { dogs, events, pairings, today }).heatOf : null;
   const ctx = { dogsById, pairingsById, dogs, prices, registry, heatOf, litterStatus: has(sections, 'litter_status'), rawDisposition: has(sections, 'pup_disposition'), kennel, coverFees: has(sections, 'cost_cover') };
   const kennelsById = new Map(kennels.map((k) => [k.id, k]));
   const kennelMaps = { contactsById: new Map(contacts.map((c) => [c.id, c])), kennelsById };
   const coOwned = has(sections, 'partner_kennels') ? kennelMaps : null;
   const entry = (d, outside = null) => dogEntry(d, titles, tests, registry, coOwned, has(sections, 'disposition'), has(sections, 'health_detail'), titlesDetail,
-    has(sections, 'lineage') ? { dogsById } : null, has(sections, 'origin'), has(sections, 'origin_country'), outside);
+    has(sections, 'lineage') ? { dogsById, generations: lineageDepth(sections) } : null, has(sections, 'origin'), has(sections, 'origin_country'), outside, has(sections, 'not_home'), has(sections, 'registration_numbers') && registryRoom(sections));
   const outsideDogs = has(sections, 'outside_dogs') ? websiteOutsideDogs(kennel, { dogs, litters, pairings }) : [];
 
   const shown = {

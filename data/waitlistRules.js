@@ -568,8 +568,12 @@ function priorityGroup(entry, programsById) {
   return p && p.priority === 'ahead' ? 0 : 1;
 }
 
-// Total order: priority group, anchor date, then the moment the fee was recorded
-// (fee_received_at — so two families who paid on the same day stay in the order
+// The time that orders families sharing a date: the one a move set (or gave them to
+// make room beside them, moveToPlace), else the moment the fee was recorded.
+export const placeTime = (entry) => entry.position_anchor_at || entry.fee_received_at || '';
+
+// Total order: priority group, anchor date, then placeTime (a move's time, else
+// fee_received_at — so two families who paid on the same day stay in the order
 // they paid, never the order they applied), approved_date, created_at, then id so
 // two identical rows can never swap places between renders. An entry with no
 // fee_received_at (imported, or recorded before it existed) sorts first among its
@@ -580,10 +584,57 @@ export function compareEntries(a, b, programsById) {
     // A record with no date at all (only a restore or a sync of a row written
     // elsewhere makes one) goes to the end of its group, never to #1.
     || (anchorDate(a) || NO_ANCHOR).localeCompare(anchorDate(b) || NO_ANCHOR)
-    || (a.fee_received_at || '').localeCompare(b.fee_received_at || '')
+    || placeTime(a).localeCompare(placeTime(b))
     || (a.approved_date || '').localeCompare(b.approved_date || '')
     || (a.created_at || '').localeCompare(b.created_at || '')
     || String(a.id).localeCompare(String(b.id));
+}
+
+// --- Moving a family to a place typed as a number (UI redesign plan D53) -------------
+// The number is an instruction, never a fact: it finds the two families they go
+// between, becomes a date and time that hold that spot, and is stored nowhere. Programs
+// that go ahead always come first, so each family moves only within its own group.
+// The numbers are the ones shown (numberedList), so families with a pup selected count.
+
+const placeGroup = (entry, entries, programsById, lists) => {
+  const others = numberedList(entries, entry.kennel_id, programsById, lists).filter((e) => e.id !== entry.id);
+  const mine = priorityGroup(entry, programsById);
+  // A family with no date at all sorts last and can't be stood behind.
+  return { others, peers: others.filter((e) => priorityGroup(e, programsById) === mine && anchorDate(e)), ahead: mine ? others.filter((e) => !priorityGroup(e, programsById)).length : 0 };
+};
+
+// → { from, to, current, programsAhead }: the numbers they can have, and where they are.
+export function placeRange(entry, entries, programsById = new Map(), lists = {}) {
+  const { peers, ahead } = placeGroup(entry, entries, programsById, lists);
+  return { from: ahead + 1, to: ahead + 1 + peers.length, current: overallPositions(entries, entry.kennel_id, programsById, lists).get(entry.id) ?? null, programsAhead: ahead };
+}
+
+const shiftTime = (iso, ms) => new Date(Date.parse(iso) + ms).toISOString();
+
+// What moving them to `place` writes, or null when that isn't a place they can have.
+// → { date, at, room: [{ id, at }], after, before }: `after`/`before` are the families
+// they land between (null at an end of the list); `room` gives a time to families on the
+// same date who had none to stand between, in the order they already stand.
+//   first: the day before whoever is first · last, or nobody else on that date behind
+//   them: just after the family before · between two on one date: a time between theirs
+export function placeSpot(entry, entries, place, programsById = new Map(), lists = {}) {
+  const { others, peers, ahead } = placeGroup(entry, entries, programsById, lists);
+  const i = place - 1 - ahead;
+  if (!Number.isInteger(place) || i < 0 || i > peers.length) return null;
+  const prev = peers[i - 1], next = peers[i];
+  const spot = { date: '', at: null, room: [], after: others[place - 2] || null, before: others[place - 1] || null };
+  if (!prev) return { ...spot, date: next ? addDaysToYMD(anchorDate(next), -1) : anchorDate(entry) };
+  spot.date = anchorDate(prev);
+  const sameDay = next && anchorDate(next) === spot.date;
+  const lo = placeTime(prev), hi = sameDay ? placeTime(next) : '';
+  if (!sameDay) return { ...spot, at: shiftTime(lo || `${spot.date}T00:00:00.000Z`, 1000) };
+  if (!lo && hi) return { ...spot, at: shiftTime(hi, -1000) };
+  const gap = lo && hi ? Date.parse(hi) - Date.parse(lo) : 0;
+  if (gap >= 2) return { ...spot, at: shiftTime(lo, Math.floor(gap / 2)) };
+  // No room between them: everyone on that date gets a time, a minute apart.
+  const day = peers.filter((e) => anchorDate(e) === spot.date);
+  const times = day.map((e, k) => ({ id: e.id, at: shiftTime(`${spot.date}T00:00:00.000Z`, (k + 1) * 60000) }));
+  return { ...spot, room: times, at: shiftTime(times[day.indexOf(prev)].at, 30000) };
 }
 
 // Families she just put on the list, in the order SHE wants them (Kels's Add people,
@@ -1474,9 +1525,9 @@ export function nextFamilyForLitter(entries, offers, litter, pups, sales, opts =
 
 export const PASS_REASON_TEXT_MAX = 200;
 export const DEFAULT_PASS_REASONS = Object.freeze([
-  { id: 'timing', label: 'The timing isn\'t right for us', message: 'Thank you for letting us know. You keep your place for future litters.' },
+  { id: 'timing', label: 'The timing isn\'t right', message: 'Thank you for letting us know. You keep your place for future litters.' },
   { id: 'finances', label: 'Financial reasons', message: 'We appreciate your feedback. Please contact us if you\'d like to discuss options for payment plans on your next turn.' },
-  { id: 'fit', label: 'These pups aren\'t the right fit for us', message: 'Thank you for letting us know. You keep your place for future litters.' }
+  { id: 'fit', label: 'These pups aren\'t the right fit', message: 'Thank you for letting us know. You keep your place for future litters.' }
 ]);
 export const OTHER_PASS_REASON = Object.freeze({ id: 'other', label: 'Other', message: 'Thank you for letting us know. You keep your place for future litters.' });
 

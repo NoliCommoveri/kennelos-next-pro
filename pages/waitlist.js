@@ -8,17 +8,15 @@
 //   - ?s=bought&id=<entry>&sale=<sale>: a family who bought and is still on the list (item 33);
 //   - ?preview=<litter> reopens the picks preview; ?kennel=<id> shows that kennel's list.
 // Its words and rules are data/waitlistTab.js, what it reads data/waitlistNeeds.js, every change
-// data/waitlistActions.js. A family's row opens waitlist-entry.html. Pro and Demo (proPages.js).
+// data/waitlistActions.js. A family's row opens waitlist-family.html. Pro and Demo (proPages.js).
 import { loadWaitlistTab } from '../data/waitlistNeeds.js';
 import { resolveWaitlistKennel } from '../data/waitlistKennel.js';
 import * as W from '../data/waitlistTab.js';
 import * as actions from '../data/waitlistActions.js';
-import { contactMatches, contactMatchReason, privateName, publicName, publicSourceName, soonFamiliesForKennel, whelpNotes, waitlistLitters, nextTurnPrepassNote, describeOfferChanges } from '../data/waitlistRules.js';
+import { soonFamiliesForKennel, whelpNotes, waitlistLitters, nextTurnPrepassNote, describeOfferChanges } from '../data/waitlistRules.js';
 import { offerSpecs, midTurn } from '../data/waitlistOutbox.js';
-import { formQuestions } from '../data/waitlistForm.js';
-import { programSuggestions, suggestionWhy } from '../data/programSuggest.js';
 import { doNotSellRepo } from '../data/doNotSellRepo.js';
-import { entryDoNotSellMatches, doNotSellWarning } from '../data/doNotSell.js';
+import { doNotSellWarning } from '../data/doNotSell.js';
 import { applicationMatches } from '../data/applicationDuplicates.js';
 import { creditsOf, feeCharge, allocateCredits } from '../data/receivedCredits.js';
 import { PAYMENT_METHODS } from '../data/vocab.js';
@@ -29,6 +27,7 @@ import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
 import { isWaitlistOnlineOffered } from '../data/cloud/cloudConfig.js';
 import { openSoonNotice } from '../assets/waitlistUI.js';
 import { offerEmails } from '../assets/waitlistEmailUI.js';
+import { applicationAnswers } from '../assets/applicationAnswers.js';
 import { openPicksPreview, previewParam } from '../assets/picksPreviewModal.js';
 import { esc, param } from '../assets/ui.js';
 import { repaint } from '../assets/forestPaint.js';
@@ -50,6 +49,7 @@ const iconPill = ([t, tone, ic]) => (ic ? `<span class="pill ${esc(tone)}">${ico
 const btnLink = (label, attr, ic) => `<button type="button" class="set-link" ${attr}>${icon(ic)}${esc(label)}</button>`;
 
 let ctx = null;   // waitlistNeeds.loadWaitlistTab's, with { own, doNotSell }
+const answers = applicationAnswers({ ctx: () => ctx, refresh: () => refresh() });
 let needs = [];
 let filter = null;
 
@@ -114,7 +114,7 @@ function sellingHtml() {
   const cards = W.sellCards(ctx);
   if (!cards.length) return '';
   const turns = W.turnsNow(ctx), starters = W.canStart(ctx);
-  const turnRow = (t) => { const e = entryOf(t.entry_id); return row({ icon: t.offers.some((o) => o.chosen_dog_id) ? 'wallet' : 'clock', tone: 'amber', title: `${name(e)}’s turn`, sub: turns.length > 1 ? `${W.turnCovers(ctx, t)} · ${W.turnLine(ctx, t)}` : W.turnLine(ctx, t), href: e ? W.familyHref(e) : '' }); };
+  const turnRow = (t) => { const e = entryOf(t.entry_id); return row({ icon: t.offers.some((o) => o.chosen_dog_id) ? 'wallet' : 'clock', tone: 'amber', title: `${name(e)}’s turn`, sub: turns.length > 1 ? `${W.turnCovers(ctx, t)} · ${W.turnLine(ctx, t)}` : W.turnLine(ctx, t), href: e ? W.actHref(e) : '' }); };
   const several = cards.filter((c) => c.litter.picks_opened_date).length > 1;
   const turnHtml = turns.length > 1
     ? `<section class="card"><div class="section-h"><h2>${icon('clock')}Deciding now</h2><span class="fcount">${turns.length}</span></div><div class="rows">${turns.map(turnRow).join('')}</div></section>`
@@ -177,23 +177,20 @@ function drawList() {
 }
 
 // --- Applications -------------------------------------------------------------------------------
-const suggestion = (e) => programSuggestions(e, formQuestions(ctx.config), ctx.programs)[0] || null;
-const dnsOf = (e) => entryDoNotSellMatches(e, ctx.doNotSell);
 const closedHtml = (from) => {
   const l = W.closedLately(ctx, from);
   return l.length ? `<div class="group-label">Closed this week</div><section class="card"><div class="rows">${l.map((x) => `<div class="row" style="cursor:default"><span class="row-main"><span class="row-t">${esc(name(x.entry))}</span><span class="row-s">${esc(x.line)}</span></span><button type="button" class="btn-2" style="width:auto;padding:8px 12px" data-reopen="${esc(x.entry.id)}">Reopen</button></div>`).join('')}</div></section>` : '';
 };
 function appHtml(e) {
-  const s = suggestion(e), dns = dnsOf(e), quote = W.appQuote(e);
+  const s = answers.suggestion(e), dns = answers.dnsOf(e), quote = W.appQuote(e);
   const dup = applicationMatches(e, ctx.entries, { contactsById: ctx.contactsById, dismissed: ctx.samePair })[0];
   const prog = ctx.programs.get(e.waitlist_program_id);
-  const waived = s && Number(s.program.fee_override) === 0 && s.program.fee_override !== null && s.program.fee_override !== '';
   return `<section class="card app-card">
     <div class="sell-top"><b>${esc(name(e))}</b>${e.applied_date ? pill([`Applied ${W.say(e.applied_date)}`, 'violet']) : ''}${e.fee_paid_online?.date ? pill(['Fee paid online', 'green']) : ''}${prog ? iconPill([prog.name, 'violet', 'award']) : ''}${s ? iconPill([`${s.program.name}?`, 'violet', 'award']) : ''}${dup ? pill([dup.strength === 'certain' ? 'Likely applied twice' : 'Maybe applied twice', 'amber']) : ''}</div>
     <div class="hub-line">${esc([W.wantsLine(ctx, e), e.application?.heard_from].filter(Boolean).join(' · '))}</div>
     ${dns.length ? `<div class="stub-note warn">${icon('ban')}<span>${esc(doNotSellWarning(dns))}</span></div>` : ''}
     ${quote ? `<div class="quote">${esc(quote)}</div>` : ''}
-    ${s ? `<div class="stub-note">${icon('award')}<span><b>Add to ${esc(s.program.name)}?</b> ${esc(suggestionWhy(s))}${waived ? ' Its fee is waived.' : ''} <button type="button" class="link" data-prog="yes|${esc(e.id)}|${esc(s.program.id)}">Add them</button> · <button type="button" class="link" data-prog="no|${esc(e.id)}|${esc(s.program.id)}">No</button></span></div>` : ''}
+    ${answers.suggestionHtml(e)}
     <div class="actions-2"><button type="button" class="btn-2" data-decline="${esc(e.id)}">${icon('x')}Decline</button><button type="button" class="primary-btn" data-approve="${esc(e.id)}">${icon('check')}Approve</button></div>
     ${btnLink('Their page and full application', `data-href="${esc(W.familyHref(e))}"`, 'user-round')}
     ${btnLink('They withdrew', `data-withdrew="${esc(e.id)}"`, 'x')}
@@ -246,38 +243,6 @@ function draw() {
 const say = (title, lines) => ask({ title, text: lines, ok: 'OK', no: '' });
 const changeWords = { nameOf: (id) => name(entryOf(id)), litterOf: (id) => W.litterName(ctx, litterOf(id)), fmtDate: W.day };
 
-// Approving asks only what needs her answer (item 36): someone she already has who may be them,
-// a private listing they asked for, a Do not sell match. With none of those it's one tap.
-async function approve(e) {
-  const matches = e.contact_id ? [] : contactMatches(e.application || {}, ctx.contacts.filter((c) => !c.is_archived));
-  const asksPrivate = actions.hasPendingRequest(e, 'private_request');
-  const dns = dnsOf(e), full = publicSourceName(e, ctx.contactsById.get(e.contact_id));
-  let given = { date: ctx.today, contactId: null };
-  if (matches.length || asksPrivate || dns.length) {
-    const programs = [...ctx.programs.values()].filter((p) => !p.is_archived || p.id === e.waitlist_program_id);
-    const why = (m) => `${contactMatchReason(m)}${m.contact.email ? ` · ${m.contact.email}` : ''}`;
-    given = await formSheet({
-      title: `Approve ${name(e)}?`, ok: 'Approve',
-      state: { who: matches[0]?.strength === 'certain' ? matches[0].contact.id : matches.length ? '' : 'new', priv: '', program: e.waitlist_program_id || '', on: ctx.today },
-      body: (k) => `${dns.length ? `<div class="stub-note warn">${icon('ban')}<span>${esc(doNotSellWarning(dns))}</span></div>` : ''}
-        ${matches.length ? k.formCard('', k.fChips('who', matches.length === 1 ? `${matches[0].contact.name}: ${why(matches[0])}` : 'Someone you already have?', [...matches.slice(0, 4).map((m) => [m.contact.id, matches.length === 1 ? `Use ${m.contact.name}` : `${m.contact.name} (${contactMatchReason(m).toLowerCase()})`]), ['new', 'Someone new']])) : ''}
-        ${asksPrivate ? k.formCard('', k.fChips('priv', 'They asked to be listed privately', [['yes', `List as ${privateName(full)}`], ['no', `List as ${publicName(full)}`]])) : ''}
-        ${k.formCard('', `${k.fSel('program', 'Program', [['', 'None'], ...programs.map((p) => [p.id, p.name])])}${k.fIn('on', 'Approved on', { type: 'date' })}`)}`,
-      run: (f) => {
-        if (matches.length && !f.who) throw new Error('Pick who they are, or Someone new.');
-        if (asksPrivate && !f.priv) throw new Error('Choose how they’re listed.');
-        return { date: f.on || ctx.today, contactId: f.who === 'new' ? null : f.who, programId: f.program || null, ...(asksPrivate ? { privateListing: f.priv === 'yes' } : {}) };
-      }
-    });
-    if (!given) return;
-  }
-  const saved = await actions.approve(e.id, given);
-  await refresh();
-  toast(saved.status === 'active' ? `${name(saved)} is on the list${numberOf(saved)}` : saved.fee_amount == null ? `Approved. Add ${name(saved)} to the list from Fees due.` : `Approved. ${W.money(saved.fee_amount)} fee due${saved.fee_due_date ? ` ${W.day(saved.fee_due_date)}` : ''}.`);
-  await offerEmails([{ entryId: e.id, kind: saved.status === 'active' ? 'on_list' : 'approved', extra: {} }]);
-}
-const numberOf = (e) => { const n = W.listRows(ctx).find((r) => r.entry.id === e.id)?.no; return n ? `: #${n}` : ''; };
-
 async function feeReceived(e) {
   const noFee = e.fee_amount == null;
   const part = noFee ? 0 : allocateCredits(creditsOf(e), feeCharge({ ...e, fee_received_date: null })).byKey.fee || 0;
@@ -296,7 +261,7 @@ async function feeReceived(e) {
   });
   if (!done) return;
   await refresh();
-  toast(`${name(done)} is on the list${numberOf(done)}`);
+  toast(`${name(done)} is on the list${answers.numberOf(done)}`);
   await offerEmails([{ entryId: e.id, kind: 'on_list', extra: {} }]);
 }
 
@@ -409,16 +374,14 @@ screen.addEventListener('click', (ev) => {
   else if (d.need) goTo(d.need);
   else if (d.openpicks) (isReadOnly() ? openPicksPreview({ litterId: d.openpicks }) : act(() => preview(d.openpicks)));
   else if (d.offer) act(() => offer(...d.offer.split('|')));
-  else if (d.approve) act(() => approve(entryOf(d.approve)));
+  else if (d.approve) act(() => answers.approve(entryOf(d.approve)));
   else if (d.decline) act(() => close(entryOf(d.decline), 'decline'));
   else if (d.withdrew) act(() => close(entryOf(d.withdrew), 'withdraw'));
   else if (d.close) act(() => askClose(entryOf(d.close)));
   else if (d.reopen) act(() => reopen(entryOf(d.reopen)));
   else if (d.fee) act(() => feeReceived(entryOf(d.fee)));
-  else if (d.prog) {
-    const [yes, id, pid] = d.prog.split('|');
-    act(async () => { await (yes === 'yes' ? actions.addSuggestedProgram(id, pid) : actions.declineSuggestedProgram(id, pid)); await refresh(); toast(yes === 'yes' ? `Added to ${ctx.programs.get(pid)?.name || 'the program'}` : 'Left out of it'); });
-  } else if ('notsame' in d) act(() => settleBought('no'));
+  else if (d.prog) act(() => answers.answerProgram(d.prog));
+  else if ('notsame' in d) act(() => settleBought('no'));
   else if ('linkthem' in d) act(() => settleBought('link'));
   else if ('pageonly' in d) act(() => settleBought('page'));
 });

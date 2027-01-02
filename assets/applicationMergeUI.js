@@ -16,7 +16,8 @@ import { waitlistEntryRepo } from '../data/waitlistEntryRepo.js';
 import { waitlistOfferRepo } from '../data/waitlistOfferRepo.js';
 import { contactRepo } from '../data/contactRepo.js';
 import { kennelRepo } from '../data/kennelRepo.js';
-import { waitlistConfig, entryName, anchorDate, prefValueText } from '../data/waitlistRules.js';
+import { waitlistConfig, entryName, prefValueText } from '../data/waitlistRules.js';
+import * as M from '../data/familyMerge.js';
 import { formQuestions, entryQuestions, answerText } from '../data/waitlistForm.js';
 import { mergeConflicts, mergeBlocker } from '../data/recordMerge.js';
 import {
@@ -48,12 +49,8 @@ async function loadList(kennelId) {
   };
 }
 
-// Where an entry stands, in words: "On the list since Oct 3", "Approved Oct 3", "Applied Oct 3".
-function placeText(e) {
-  if (e.status === 'active') return `on the list since ${fmtDate(anchorDate(e))}`;
-  if (e.status === 'approved') return `approved ${fmtDate(e.approved_date)}, fee not received yet`;
-  return `applied ${fmtDate(e.applied_date)}, not reviewed yet`;
-}
+// Where an entry stands, in words: "on the list since Oct 3", "applied Oct 3, not reviewed yet".
+const placeText = (e) => M.placeText(e, fmtDate);
 
 function detailsText(e, list) {
   const c = list.contactsById.get(e.contact_id);
@@ -171,18 +168,8 @@ async function confirmMerge(entryA, entryB, list) {
       const keep = byId[side];
       const drop = byId[side === 'a' ? 'b' : 'a'];
       const blocker = applicationMergeBlocker(keep, drop, list.offers);
-      const offers = list.offers.filter((o) => o.entry_id === drop.id && !o.is_archived).length;
-      const fee = paidFeeCredit(drop);
-      const keepPaid = Boolean((keep.fee_received_date && keep.fee_payment_method !== 'Waived') || keep.fee_paid_online?.date);
-      const lines = [
-        `<strong>${esc(list.name(keep))}</strong> keeps their own place: ${esc(placeText(keep))}.`,
-        `<strong>${esc(list.name(drop))}</strong>'s application (applied ${esc(fmtDate(drop.applied_date))}) is deleted. This can't be undone.`,
-        offers ? `Its ${offers === 1 ? 'offer moves' : `${offers} offers move`} to the one you keep.` : '',
-        drop.status_token ? `The status-page link sent for the one you delete stops working.${keep.status_token ? ' They use the kept one\'s link.' : ''}` : '',
-        fee ? `The ${esc(fmtMoney(fee.amount))} they paid on it becomes a credit on the one you keep${keepPaid
-          ? '. They paid the fee twice: the credit counts toward their deposit and what they owe. If you\'d rather refund it, remove the credit after you refund.'
-          : ', toward their application fee and what they owe.'}` : ''
-      ].filter(Boolean);
+      const lines = M.mergeOutcome(keep, drop, { offers: list.offers, name: list.name, fmtDate, fmtMoney })
+        .map((l) => `${l.who ? `<strong>${esc(l.who)}</strong>` : ''}${esc(l.text)}`);
       el.querySelector('#am-what').innerHTML = `<p style="margin:0 0 4px;"><strong>What happens</strong></p><ul style="margin:0; padding-left:20px;">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>`;
       el.querySelector('.fm-error').innerHTML = blocker ? `<div class="inline-error">${esc(blocker)}</div>` : '';
       okBtn.disabled = Boolean(blocker);

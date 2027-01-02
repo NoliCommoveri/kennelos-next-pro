@@ -38,7 +38,8 @@ import { pairingWarnings } from '../data/pairingWarnings.js';
 import { titlesOf } from '../data/dogTitles.js';
 import { collarLabel, isCollar } from '../data/collarColor.js';
 import { websiteLinkOffered, goesWithLitters } from '../data/kennelportApi.js';
-import { SEX, DOG_STATUS, DISPOSITION, OWNERSHIP_TYPE, REGISTRATION_TYPE, COI_METHOD_SUGGESTIONS, descriptor } from '../data/vocab.js';
+import { SEX, DOG_STATUS, DISPOSITION, OWNERSHIP_TYPE, REGISTRATION_TYPE, COI_METHOD_SUGGESTIONS, descriptor, LIVES_WITH_REASON, isNotHomeYet } from '../data/vocab.js';
+import { registryLabel } from '../data/registryCountries.js';
 import { hubHead, hubStage, hubAttention, hubTiles, oldAddressTarget, isOwned } from '../data/dogHub.js';
 import { contractGroups, relativesOf } from '../data/dogSections.js';
 import { esc, param, safeHref } from '../assets/ui.js';
@@ -136,6 +137,7 @@ function drawHub() {
   const top = [];
   if (dog.pedigree_only && !dog.is_archived) top.push(rowHtml({ icon: 'house-plus', tone: 'green', title: 'Bring into use', sub: `Make ${head.name} one of your dogs: choose an ownership and status`, href: `dog-edit.html?id=${enc(dog.id)}&bringin=1` }));
   if (!ro && dog.is_archived && editionFlags.manualDogArchive) top.push(rowHtml({ icon: 'folder', tone: 'gray', title: 'Bring back', sub: `Archived. Bring ${him} back into your lists`, attr: 'data-unarchive' }));
+  if (!ro && !dog.is_archived && isNotHomeYet(dog)) top.push(rowHtml({ icon: 'house-plus', tone: 'green', title: 'Home now', sub: [contactName(dog.lives_with_contact_id) && `Still with ${contactName(dog.lives_with_contact_id)}`, dog.expected_home_date ? `expected ${fmt(dog.expected_home_date)}` : 'no date yet'].filter(Boolean).join(' · '), attr: 'data-homenow' }));
   paint(`<div id="scope-notice"></div>
     <section class="card hub-head"><div class="hub-pills">${head.sex ? `<span class="sex ${head.sex}" aria-label="${head.sex === 'm' ? 'Male' : 'Female'}">${head.sex === 'm' ? 'M' : 'F'}</span>` : ''}${head.pills.map(pill).join('')}</div>${head.reg ? `<div class="hub-reg">${esc(head.reg)}</div>` : ''}${head.line ? `<div class="hub-line">${esc(head.line)}</div>` : ''}</section>
     ${top.length ? `<section class="card big-rows"><div class="rows">${top.join('')}</div></section>` : ''}
@@ -188,7 +190,7 @@ function drawDetails() {
   const titles = titlesOf(d, D.events.filter((e) => e.event_type === 'title_earned' && !e.is_archived)).map((t) => t.abbr).filter(Boolean);
   const country = String(d.country_of_origin || '').trim() || (d.imported ? String(d.import_country || '').trim() : '');
   const regs = (d.additional_registrations || []).filter((r) => r && (r.registry || r.registration_number))
-    .map((r) => esc([r.registry, r.registration_number].filter(Boolean).join(' · ')) + (r.registered_name ? ` <small>as ${esc(r.registered_name)}</small>` : '')).join('<br>');
+    .map((r) => esc([registryLabel(r.registry, country), r.registration_number].filter(Boolean).join(' · ')) + (r.registered_name ? ` <small>as ${esc(r.registered_name)}</small>` : '')).join('<br>');
   const coi = d.recorded_coi && d.recorded_coi.value != null ? d.recorded_coi : null;
   const coiText = coi ? `${esc(coi.value)}%${coi.method || coi.source ? ` <small>${esc([coi.method, coi.source, coi.as_of_date && fmt(coi.as_of_date)].filter(Boolean).join(' · '))}</small>` : ''}` : '';
   const coOwners = (d.co_owner_contact_ids || []).map(contactName).filter(Boolean).join(', ');
@@ -203,7 +205,7 @@ function drawDetails() {
       ['Collar', showsCollar(d) && isCollar(d.collar_color) ? esc(collarLabel(d.collar_color)) : ''], ['Titles', esc(titles.join(' '))]
     ])}
     ${ui.coi ? coiForm() : factCard('Registration', [
-      ['Registry', esc(d.registry)], ['Number', esc(d.registration_number)], ['Other registrations', regs],
+      ['Registry', esc(registryLabel(d.registry, country))], ['Number', esc(d.registration_number)], ['Other registrations', regs],
       ['Microchip', esc(d.microchip_id)], ['Imported', d.imported ? 'Yes' : ''], ['Country of origin', esc(country)], ['Recorded COI', coiText]
     ], coiChange)}
     ${factCard('Family', [['Sire', dogLink(d.sire_id)], ['Dam', dogLink(d.dam_id)], ['Litter', litterText(d.litter_id)], ['Breeder kennel', esc(D.kennelsById.get(d.breeder_kennel_id)?.kennel_name || '')]])}
@@ -212,7 +214,8 @@ function drawDetails() {
       ['Plan', d.status === 'puppy' ? esc(label(DISPOSITION, d.disposition || 'undecided')) : ''],
       ['Intended registration', d.status === 'puppy' ? esc(label(REGISTRATION_TYPE, d.intended_registration)) : ''],
       ['Ownership', esc(label(OWNERSHIP_TYPE, d.ownership_type))], ['Owner', esc(contactName(d.owner_contact_id))], ['Co-owners', esc(coOwners)],
-      ['Lives with', d.ownership_type === 'co_owned' ? esc(d.lives_with_contact_id ? contactName(d.lives_with_contact_id) : 'You') : ''],
+      ['Lives with', d.ownership_type === 'co_owned' || d.lives_with_contact_id ? esc(d.lives_with_contact_id ? contactName(d.lives_with_contact_id) : 'You') + (d.lives_with_reason ? ` <small>${esc(label(LIVES_WITH_REASON, d.lives_with_reason).toLowerCase())}</small>` : '') : ''],
+      ['Expected home', isNotHomeYet(d) ? esc(fmt(d.expected_home_date)) || 'No date yet' : ''],
       ['Kennel', editionFlags.multiKennel ? esc(D.kennelsById.get(d.kennel_id)?.kennel_name || '') : '']
     ]) : ''}
     ${mine ? factCard('Online', [
@@ -250,6 +253,16 @@ screen.addEventListener('click', async (e) => {
   if (b.dataset.href) { location.href = b.dataset.href; return; }
   if (b.hasAttribute('data-stage')) { ui.stageOpen = !ui.stageOpen; drawHub(); return; }
   if (b.dataset.disp) { setDisposition(b.dataset.disp); return; }
+  if (b.hasAttribute('data-homenow')) {
+    b.disabled = true; // a double tap never logs two Came home events
+    try {
+      await (await import('../data/homecoming.js')).dogIsHome(D.dog.id);
+      D = await load(D.dog.id);
+    } catch (err) { b.disabled = false; toast(err.message || String(err)); return; }
+    drawHub();
+    toast(`${nameOf(D.dog)} is home`);
+    return;
+  }
   if (b.hasAttribute('data-unarchive')) {
     try { D.dog = await dogRepo.unarchive(D.dog.id); } catch (err) { toast(err.message || String(err)); return; }
     drawHub();

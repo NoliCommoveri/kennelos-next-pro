@@ -109,6 +109,10 @@ export const waitlistEntryRepo = {
     // `by: 'request'`) passes `pref_change_log` and is trusted with it.
     const lines = existing.status === 'applied' || changes.pref_change_log !== undefined ? [] : prefChangeLines(existing, changes, { date: todayYMD() });
     if (lines.length) changes = { ...changes, pref_change_log: [...(existing.pref_change_log || []), ...lines] };
+    // A time given to hold a spot on one date (waitlistRules.placeSpot) goes with that
+    // date: a new fee date drops it, unless the family was moved (their place stays).
+    if (existing.position_anchor_at && !merged.position_anchor_date && changes.position_anchor_at === undefined
+      && changes.fee_received_date !== undefined && changes.fee_received_date !== existing.fee_received_date) changes = { ...changes, position_anchor_at: null };
     const saved = await base.update(id, changes);
     // archive()/unarchive() route through here too, so is_archived changes resync.
     await syncContact(saved.contact_id);

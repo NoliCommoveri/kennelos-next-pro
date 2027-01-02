@@ -54,7 +54,7 @@ import { replaceAndDelete, mergeDuplicate, mergeBlocker } from './recordMerge.js
 import { CLOUD_DATA_CHANGED_EVENT } from './settings.js';
 import { RELEASED_SALE_STATUSES, SALE_END_REASON, BOARDING_FREQUENCY_OPTIONS, registrationsForPurposes, descriptor } from './vocab.js';
 import {
-  waitlistConfig, openDays, businessDays, closedDates, liveClosedDates, feeForEntry, feeDueDate, anchorDate, canUndoRemoval, canUndoWithdrawal, canUndoDecline, canUndoExpire, canUndoFeeReceived, passToForgive,
+  waitlistConfig, openDays, businessDays, closedDates, liveClosedDates, feeForEntry, feeDueDate, anchorDate, placeRange, placeSpot, overallPositions, canUndoRemoval, canUndoWithdrawal, canUndoDecline, canUndoExpire, canUndoFeeReceived, passToForgive,
   respondByDate, respondBy, deadlineKey, isTimeOfDay, countsAsPass, shouldRemoveForPasses, maxPassesFor, passesUsed, isPupAvailable,
   turnSpent, eligiblePupsFor, isAwaitingDeposit, canSwitchAcceptedPick, undoPassBlocker, autoOffers, closingTrigger,
   prefChangeLines, turnIdOf, turnOffers, openTurns, nextTurn, nextTurns, turnLittersFor, joinsOpenTurn, joinsOpenTurns, aheadInTheWay, undoPassHolders,
@@ -506,7 +506,29 @@ export const setPositionAnchor = atomic(async function setPositionAnchor(entryId
     // Without a date of theirs, "with them" would clear her override instead.
     if (!anchor) throw new Error('That family has no date in line yet, so there\'s nothing to place them with. Pick a date instead.');
   }
-  return waitlistEntryRepo.update(entryId, { position_anchor_date: anchor });
+  return waitlistEntryRepo.update(entryId, { position_anchor_date: anchor, position_anchor_at: null });
+});
+
+// Move them to the place typed as a number (UI redesign plan D53; the rules are
+// waitlistRules.placeSpot). Only the date and time that hold the spot are saved, never
+// the number. The real fee date stays; setPositionAnchor(id) with no date undoes the move.
+// → { entry, place }: the place they have now.
+export const moveToPlace = atomic(async function moveToPlace(entryId, place) {
+  const entry = await load(entryId);
+  requireStatus(entry, ['active'], 'move');
+  const [entries, programs, sales, dogs] = await Promise.all([
+    waitlistEntryRepo.getAll(), waitlistProgramRepo.getAll({ includeArchived: true }),
+    saleRepo.getAll({ includeArchived: true }), dogRepo.getAll({ includeArchived: true })
+  ]);
+  const programsById = new Map(programs.map((p) => [p.id, p])), lists = { sales, dogs };
+  const range = placeRange(entry, entries, programsById, lists);
+  const spot = placeSpot(entry, entries, place, programsById, lists);
+  if (!spot) throw new Error(`Type a place from #${range.from} to #${range.to}.`);
+  if (place === range.current) return { entry, place };
+  for (const r of spot.room) await waitlistEntryRepo.update(r.id, { position_anchor_at: r.at });
+  const moved = await waitlistEntryRepo.update(entryId, { position_anchor_date: spot.date, position_anchor_at: spot.at });
+  const now = overallPositions(await waitlistEntryRepo.getAll(), entry.kennel_id, programsById, lists).get(entryId);
+  return { entry: moved, place: now };
 });
 
 // "It's almost your turn" was sent (Spec §15.5): stamp each family with the date
@@ -528,8 +550,9 @@ export const markSoonNotified = atomic(async function markSoonNotified(litterIds
 // Then everything that named the other entry (its offers) names the kept one and
 // the other is deleted (recordMerge.replaceAndDelete). `mergeContacts` (when each
 // had its own contact) merges the other's contact into the kept one's in the same
-// step, `contactChoices` as recordMerge's. → { entry, moved, contactsMerged }.
-export const mergeApplications = atomic(async function mergeApplications(keepId, dropId, { choices = {}, mergeContacts = false, contactChoices = {}, date = todayYMD(), dropName = '' } = {}) {
+// step, `contactChoices` as recordMerge's. `details` (name, email, phone, address): who they
+// are as she chose it, for the contact the kept one ends up with. → { entry, moved, contactsMerged }.
+export const mergeApplications = atomic(async function mergeApplications(keepId, dropId, { choices = {}, mergeContacts = false, contactChoices = {}, details = null, date = todayYMD(), dropName = '' } = {}) {
   const [keep, drop] = await Promise.all([waitlistEntryRepo.getById(keepId), waitlistEntryRepo.getById(dropId)]);
   if (!keep || !drop) throw new Error('One of those applications no longer exists.');
   const offers = [...await waitlistOfferRepo.getByEntry(keepId), ...await waitlistOfferRepo.getByEntry(dropId)];
@@ -552,6 +575,7 @@ export const mergeApplications = atomic(async function mergeApplications(keepId,
     await mergeDuplicate('contacts', keep.contact_id, drop.contact_id, contactChoices);
     contactsMerged = true;
   }
+  if (details) await saveEntryEdits(keepId, {}, details);
   return { entry: await waitlistEntryRepo.getById(keepId), moved, contactsMerged };
 });
 
@@ -2090,6 +2114,21 @@ async function endPauseEarly(entryId, { date }) {
   return waitlistEntryRepo.update(entryId, { paused_until: addDaysToYMD(date, -1) });
 }
 
+// Her own pause, from Offers & passes: no turns through `until`, their place kept, with a
+// reason or none (an older pause's reason is never carried over). Ending it puts them back
+// in line today.
+export const pauseFamily = atomic(async function pauseFamily(entryId, { until, reason = '', date } = {}) {
+  const entry = await load(entryId);
+  date ??= await kennelDay(entry.kennel_id);
+  requireStatus(entry, ['active'], 'pause');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(until || '')) || until < date) throw new Error('Pick a date from today on.');
+  return waitlistEntryRepo.update(entryId, { paused_until: until, pause_reason: String(reason || '').trim() });
+});
+export const endPause = atomic(async function endPause(entryId, { date } = {}) {
+  const entry = await load(entryId);
+  return endPauseEarly(entryId, { date: date ?? await kennelDay(entry.kennel_id) });
+});
+
 // Their answers that apply now, logged as theirs (`by: 'family'`); the rest, if
 // any, become their one waiting request (it replaces an older one, as a new
 // request from their page always does).
@@ -2944,7 +2983,7 @@ export const approveBackOut = atomic(async function approveBackOut(entryId, { ou
   if (outcome === 'move') {
     result.entry = await waitlistEntryRepo.update(entry.id, {
       ...closed,
-      status: 'active', placed_sale_id: null, position_anchor_date: date, back_out_request: decided,
+      status: 'active', placed_sale_id: null, position_anchor_date: date, position_anchor_at: nowISO(), back_out_request: decided,
       ...(carry > 0 ? withCarry(entry, carriedCredit({ amount: carry, date: sale.deposit_date || date, fromSaleId: sale.id, pupName: (await dogRepo.getById(sale.dog_id))?.call_name || '' })) : {}),
       notes: appendNote(entry.notes, `${note} ${carry > 0 ? `${money(carry)} of what they paid is a credit toward their next pup` : 'Nothing they paid carries to their next pup'}; back on the list at the end of the line.`)
     });

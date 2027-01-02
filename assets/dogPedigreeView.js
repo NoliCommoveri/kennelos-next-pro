@@ -17,7 +17,7 @@ import { editionFlags } from '../data/editionConfig.js';
 import { isReadOnly, readOnlyWhy } from '../data/demoMode.js';
 import { titlesOf, displayName } from '../data/dogTitles.js';
 import { ROLE_FIELD, spotCandidates, sexCorrectable, spotFixable, litterParentMismatch, setParent, addNewParent } from '../data/pedigreeEdit.js';
-import { esc } from './ui.js';
+import { esc, safeHref } from './ui.js';
 import { icon } from './icon.js';
 import { toTop } from './forestPaint.js';
 import { formKit, wireForm, settleForms } from './forestForm.js';
@@ -139,6 +139,7 @@ export async function mountPedigree({ screen, paint, dog: start }) {
     const known = cols.reduce((n, c) => n + c.filter((x) => x.dog).length, 0);
     const { name } = names(root);
     const sx = root.sex === 'male' ? 'm' : root.sex === 'female' ? 'f' : '';
+    const akcUrl = root.pedigree_links?.[0]?.url;
     const roots = dogs.filter((d) => !d.is_archived || d.id === root.id).sort(byName).map((d) => [d.id, dogName(d) || '(unnamed)']);
     const kids = offspringByLitter(root.id, dogs, litters, byId);
     const fixable = spotFixable(root, editionFlags) && !isReadOnly();
@@ -151,7 +152,8 @@ export async function mountPedigree({ screen, paint, dog: start }) {
       ${kids.length ? `<div class="group-label" id="offspring" style="scroll-margin-top:16px">Offspring</div>${kids.map((l) => `<section class="card"><div class="section-h"><h2>${esc(l.title)}</h2><span class="hub-line">${l.pups.length} ${l.pups.length === 1 ? 'puppy' : 'puppies'}</span></div><div class="rows">${l.pups.map((p) => `<button type="button" class="row"${canOpen(p) ? ` data-href="dog.html?id=${enc(p.id)}"` : ''}><span class="row-ic">${icon('dog')}</span><span class="row-main"><span class="row-t">${esc(dogName(p) || '(unnamed)')}</span><span class="row-s">${p.sex === 'male' ? 'Male' : p.sex === 'female' ? 'Female' : 'Sex not recorded'}</span></span><span class="row-end">${chev}</span></button>`).join('')}</div></section>`).join('')}` : ''}
       <section class="card"><div class="rows">
         <button type="button" class="row" data-href="dog.html?id=${enc(root.id)}"><span class="row-ic">${icon('dog')}</span><span class="row-main"><span class="row-t">Open ${esc(name)}</span><span class="row-s">Dog record</span></span><span class="row-end">${chev}</span></button>
-        <button type="button" class="row" data-href="pedigree-import.html"><span class="row-ic">${icon('arrow-down-up')}</span><span class="row-main"><span class="row-t">Import pedigrees</span><span class="row-s">From a file</span></span><span class="row-end">${chev}</span></button>
+        <button type="button" class="row" data-href="pedigree-import.html"><span class="row-ic">${icon('arrow-down-up')}</span><span class="row-main"><span class="row-t">Import pedigrees</span><span class="row-s">From a file or an AKC link</span></span><span class="row-end">${chev}</span></button>
+        ${akcUrl ? `<a class="row" href="${esc(safeHref(akcUrl))}" target="_blank" rel="noopener noreferrer"><span class="row-ic">${icon('globe')}</span><span class="row-main"><span class="row-t">See the AKC pedigree</span><span class="row-s">Opens on the AKC’s site</span></span></a>` : ''}
       </div></section>`);
   }
 

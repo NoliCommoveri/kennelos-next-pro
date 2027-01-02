@@ -57,7 +57,7 @@ export const PRO_ONLY_PAGES = [
   // Show tracking — the Shows page (Show Tracking Spec §5.2/§7)
   'shows.html',
   // Waitlist (Waitlist Spec §11) — the list, one family, and programs
-  'waitlist.html', 'waitlist-add.html', 'waitlist-entry.html', 'waitlist-programs.html', 'waitlist-import.html',
+  'waitlist.html', 'waitlist-add.html', 'waitlist-entry.html', 'waitlist-family.html', 'waitlist-application.html', 'waitlist-details.html', 'waitlist-programs.html', 'waitlist-import.html',
   // ...and her application form editor (Waitlist Spec §15.1)
   'waitlist-form.html',
   // ...and publishing the list: online, or as text to copy (Spec §15.3)
@@ -103,6 +103,9 @@ export const PRO_ONLY_STANDALONE = [
   // The "Email the family?" preview (W2 step 6), imported by the waitlist pages,
   // the picks panel and (dynamically) Today's waitlist nudges.
   'assets/waitlistEmailUI.js',
+  // Approving an application, on the Waitlist tab and a family's own page.
+  'assets/applicationAnswers.js',
+  'assets/familyOffersScreen.js',
   // The Settings page's Notifications card (app alerts and the email digest), imported
   // only with a server and editionFlags.waitlist.
   'assets/notificationsUI.js',

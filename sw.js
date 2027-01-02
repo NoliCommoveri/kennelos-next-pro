@@ -6,7 +6,7 @@
 // never re-fetches a stale precached file on its own; only a CACHE_NAME change
 // (which changes these bytes, so the browser detects a new service worker,
 // installs it, and purges the old cache in `activate`) rolls it over.
-const CACHE_NAME = 'kennelos-pro-shell-v198-next-90cf129';
+const CACHE_NAME = 'kennelos-pro-shell-v204-next-b8a20d2';
 
 const PRECACHE_URLS = [
   './',
@@ -144,6 +144,8 @@ const PRECACHE_URLS = [
   'assets/waitlistOnlineUI.js',
   'assets/notificationsUI.js',
   'assets/waitlistEmailUI.js',
+  'assets/applicationAnswers.js',
+  'assets/familyOffersScreen.js',
   'assets/waitlistPicksPanel.js',
   'assets/picksPreviewModal.js',
   'assets/saleBuyers.js',
@@ -160,6 +162,7 @@ const PRECACHE_URLS = [
   'data/assistantStore.js',
   'data/assistantSync.js',
   'data/awayBoard.js',
+  'data/homecoming.js',
   'data/breedFeedingScheduleRepo.js',
   'data/cloud/cloudApi.js',
   'data/cloud/cloudAssist.js',
@@ -282,6 +285,7 @@ const PRECACHE_URLS = [
   'data/dogSearch.js',
   'data/findRecords.js',
   'data/fosteredPups.js',
+  'data/registryNames.js',
   'data/guidedDogs.js',
   'data/guidedPeople.js',
   'data/guidedForm.js',
@@ -321,6 +325,7 @@ const PRECACHE_URLS = [
   'data/pedigreeImport.js',
   'data/pedigreeParse.js',
   'data/pedigreeReader.js',
+  'data/akcPedigreePage.js',
   'data/pdfBuild.js',
   'data/processingFees.js',
   'data/referralShare.js',
@@ -389,6 +394,10 @@ const PRECACHE_URLS = [
   'data/waitlistKennel.js',
   'data/waitlistNeeds.js',
   'data/waitlistTab.js',
+  'data/familyHub.js',
+  'data/familyMerge.js',
+  'data/familyOffers.js',
+  'data/applicationForm.js',
   'data/waitlistReview.js',
   'data/wizardState.js',
   'data/wizardSteps.js',
@@ -576,6 +585,12 @@ const PRECACHE_URLS = [
   'pages/year-review.js',
   'pages/waitlist-entry.html',
   'pages/waitlist-entry.js',
+  'pages/waitlist-family.html',
+  'pages/waitlist-family.js',
+  'pages/waitlist-application.html',
+  'pages/waitlist-application.js',
+  'pages/waitlist-details.html',
+  'pages/waitlist-details.js',
   'pages/waitlist-form.html',
   'pages/waitlist-form.js',
   'pages/waitlist-publish.html',
